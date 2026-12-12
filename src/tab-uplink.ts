@@ -9,6 +9,11 @@
  * on one WebSocket to /api/ingest/browser-tab (user, 2026-12-09: a page of browser-tab 204s, 25 POSTs a second). A TAP
  * without the socket: POST, one at a time (the page has six connections to the TAP); what comes in meanwhile waits and
  * goes with the next; more than 200 ms waiting, the oldest goes. ~40 ms late in the TAP (its queue) plus the trip.
+ *
+ * Any named ingest of the TAP the same way (user, 2026-12-12: "and then another called web browser microphone"; XTM #83,
+ * Browser.WBSps.ca): `path` and `channels` say which (the microphone: /api/ingest/browser-mic, mono). The tab's own
+ * uplink is one for the whole page (sharedTabUplink): the router's CH 2 and the BROWSER rack's WEB BROWSER RECEIVER
+ * drive the same one, so a tab is never sent twice.
  */
 
 const RATE = 48000;
@@ -18,24 +23,25 @@ const CHUNK = 1920;
 const MAX_WAIT = 9600;
 /** a TAP that refused: try again after this */
 const BACKOFF_MS = 2000;
-const PATH = '/api/ingest/browser-tab';
+export const TAB_PATH = '/api/ingest/browser-tab';
 
-const WORKLET = `
-class WbsTabUplink extends AudioWorkletProcessor {
-  constructor() { super(); this.b = new Float32Array(${CHUNK * 2}); this.n = 0; }
+/** the worklet for `ch` channels (1: the left and right summed, half each) */
+const worklet = (ch: 1 | 2) => `
+class WbsUplink${ch} extends AudioWorkletProcessor {
+  constructor() { super(); this.b = new Float32Array(${CHUNK * ch}); this.n = 0; }
   process(inputs) {
     const i = inputs[0];
     if (i && i.length) {
       const l = i[0], r = i[1] || i[0];
       for (let k = 0; k < l.length; k++) {
-        this.b[this.n++] = l[k]; this.b[this.n++] = r[k];
-        if (this.n === this.b.length) { this.port.postMessage(this.b, [this.b.buffer]); this.b = new Float32Array(${CHUNK * 2}); this.n = 0; }
+        ${ch === 2 ? 'this.b[this.n++] = l[k]; this.b[this.n++] = r[k];' : 'this.b[this.n++] = i[1] ? (l[k] + r[k]) * 0.5 : l[k];'}
+        if (this.n === this.b.length) { this.port.postMessage(this.b, [this.b.buffer]); this.b = new Float32Array(${CHUNK * ch}); this.n = 0; }
       }
     }
     return true;
   }
 }
-registerProcessor('wbs-tab-uplink', WbsTabUplink);
+registerProcessor('wbs-uplink-${ch}', WbsUplink${ch});
 `;
 
 export class TabUplink {
@@ -48,7 +54,10 @@ export class TabUplink {
   private quietUntil = 0;
   /** the resampler's carry: where the next output frame is (input frames, -1 … 0 = between the last frame and this) */
   private rsT = 0;
-  private rsPrev: [number, number] = [0, 0];
+  private rsPrev: number[] = [0, 0];
+  /** each channel's peak, held and falling (the BROWSER rack's meters read it) */
+  private held: number[] = [];
+  private heldAt = 0;
   /** the socket the audio goes on (null: not open yet, or POSTs) */
   private ws: WebSocket | null = null;
   /** the socket failed: POST instead until this time */
@@ -56,7 +65,13 @@ export class TabUplink {
   /** bumped on every start / stop: a start still opening when stopped does not go on */
   private gen = 0;
 
-  constructor(private readonly daemonUrl: () => string) {}
+  constructor(private readonly daemonUrl: () => string, private readonly path = TAB_PATH, private readonly ch: 1 | 2 = 2) {}
+
+  /** Each channel's peak in dBFS, held and falling ~20 dB a second (−120: nothing). */
+  peakDb(): number[] {
+    const fall = Math.pow(0.1, (performance.now() - this.heldAt) / 1000);
+    return Array.from({ length: this.ch }, (_, c) => { const p = (this.held[c] ?? 0) * fall; return p > 1e-6 ? 20 * Math.log10(p) : -120; });
+  }
 
   /** Send `stream` (the shared tab) or, null, nothing. */
   sync(stream: MediaStream | null): void {
@@ -76,6 +91,7 @@ export class TabUplink {
     this.ctx = null;
     this.wait = [];
     this.waitFrames = 0;
+    this.held = [];
     this.closeSocket();
   }
 
@@ -90,7 +106,7 @@ export class TabUplink {
     if (this.ws) return this.ws.readyState === WebSocket.OPEN ? this.ws : null;
     if (performance.now() < this.postUntil) return null;
     let ws: WebSocket;
-    try { ws = new WebSocket(`${this.daemonUrl().replace(/^http/, 'ws')}${PATH}`); } catch { this.postUntil = performance.now() + 30_000; return null; }
+    try { ws = new WebSocket(`${this.daemonUrl().replace(/^http/, 'ws')}${this.path}`); } catch { this.postUntil = performance.now() + 30_000; return null; }
     ws.binaryType = 'arraybuffer';
     const gen = this.gen;
     let opened = false;
@@ -109,7 +125,7 @@ export class TabUplink {
     const gen = ++this.gen;
     this.stream = stream;
     this.rsT = 0;
-    this.rsPrev = [0, 0];
+    this.rsPrev = Array(this.ch).fill(0);
     // 48 kHz where the browser takes a stream at another rate (Chrome); else its own rate, resampled here (Firefox)
     let ctx: AudioContext;
     let src: MediaStreamAudioSourceNode;
@@ -130,10 +146,10 @@ export class TabUplink {
     let node: AudioNode | null = null;
     if (ctx.audioWorklet) {
       try {
-        const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+        const url = URL.createObjectURL(new Blob([worklet(this.ch)], { type: 'application/javascript' }));
         try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
         if (gen !== this.gen) return;
-        const w = new AudioWorkletNode(ctx, 'wbs-tab-uplink', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+        const w = new AudioWorkletNode(ctx, `wbs-uplink-${this.ch}`, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [this.ch] });
         w.port.onmessage = (e: MessageEvent<Float32Array>) => take(e.data);
         node = w;
       } catch { node = null; }
@@ -142,9 +158,11 @@ export class TabUplink {
     if (!node) {
       const sp = ctx.createScriptProcessor(2048, 2, 2);
       sp.onaudioprocess = (e) => {
-        const l = e.inputBuffer.getChannelData(0), r = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : l;
-        const b = new Float32Array(l.length * 2);
-        for (let k = 0; k < l.length; k++) { b[2 * k] = l[k]; b[2 * k + 1] = r[k]; }
+        const two = e.inputBuffer.numberOfChannels > 1;
+        const l = e.inputBuffer.getChannelData(0), r = two ? e.inputBuffer.getChannelData(1) : l;
+        const b = new Float32Array(l.length * this.ch);
+        if (this.ch === 2) for (let k = 0; k < l.length; k++) { b[2 * k] = l[k]; b[2 * k + 1] = r[k]; }
+        else for (let k = 0; k < l.length; k++) b[k] = two ? (l[k] + r[k]) * 0.5 : l[k];
         take(b);
       };
       node = sp;
@@ -155,27 +173,35 @@ export class TabUplink {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
-  /** Interleaved stereo at `rate` → 48 kHz, linear, carried across chunks. */
+  /** Interleaved frames at `rate` → 48 kHz, linear, carried across chunks. */
   private resample(b: Float32Array, rate: number): Float32Array {
-    const n = b.length / 2, step = rate / RATE;
+    const ch = this.ch, n = b.length / ch, step = rate / RATE;
     const out: number[] = [];
     let t = this.rsT;
     while (t < n - 1) {
       const i = Math.floor(t), f = t - i;
-      const l0 = i < 0 ? this.rsPrev[0] : b[2 * i], r0 = i < 0 ? this.rsPrev[1] : b[2 * i + 1];
-      out.push(l0 + (b[2 * i + 2] - l0) * f, r0 + (b[2 * i + 3] - r0) * f);
+      for (let c = 0; c < ch; c++) {
+        const v0 = i < 0 ? this.rsPrev[c]! : b[ch * i + c]!;
+        out.push(v0 + (b[ch * (i + 1) + c]! - v0) * f);
+      }
       t += step;
     }
     this.rsT = t - n;
-    if (n > 0) this.rsPrev = [b[2 * n - 2], b[2 * n - 1]];
+    if (n > 0) this.rsPrev = Array.from(b.subarray(ch * (n - 1), ch * n));
     return Float32Array.from(out);
   }
 
   private chunk(b: Float32Array): void {
     if (!b.length) return;
+    // the peak: the held one fallen since, or this chunk's if higher
+    const fall = Math.pow(0.1, (performance.now() - this.heldAt) / 1000);
+    const pk = Array.from({ length: this.ch }, (_, c) => (this.held[c] ?? 0) * fall);
+    for (let k = 0; k < b.length; k++) { const c = k % this.ch, v = Math.abs(b[k]!); if (v > pk[c]!) pk[c] = v; }
+    this.held = pk;
+    this.heldAt = performance.now();
     this.wait.push(b);
-    this.waitFrames += b.length / 2;
-    while (this.waitFrames > MAX_WAIT && this.wait.length > 1) this.waitFrames -= this.wait.shift()!.length / 2;
+    this.waitFrames += b.length / this.ch;
+    while (this.waitFrames > MAX_WAIT && this.wait.length > 1) this.waitFrames -= this.wait.shift()!.length / this.ch;
     this.send();
   }
 
@@ -185,20 +211,27 @@ export class TabUplink {
     const ws = this.socket();
     // opening: the chunks wait (the oldest go past 200 ms)
     if (!ws && this.ws) return;
-    const body = new Float32Array(this.waitFrames * 2);
+    const body = new Float32Array(this.waitFrames * this.ch);
     let at = 0;
     for (const b of this.wait) { body.set(b, at); at += b.length; }
     this.wait = [];
     this.waitFrames = 0;
     if (ws) {
       // more than 200 ms not yet gone out: the network can't keep up, this one is dropped
-      if (ws.bufferedAmount < MAX_WAIT * 8) ws.send(body);
+      if (ws.bufferedAmount < MAX_WAIT * 4 * this.ch) ws.send(body);
       return;
     }
     this.busy = true;
-    fetch(`${this.daemonUrl()}${PATH}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body, cache: 'no-store' })
+    fetch(`${this.daemonUrl()}${this.path}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body, cache: 'no-store' })
       .then((r) => { if (!r.ok) this.quietUntil = performance.now() + BACKOFF_MS; })
       .catch(() => { this.quietUntil = performance.now() + BACKOFF_MS; })
       .finally(() => { this.busy = false; if (this.waitFrames >= CHUNK) this.send(); });
   }
+}
+
+/** The page's one tab uplink (the router's CH 2 and the BROWSER rack's WEB BROWSER RECEIVER share it: a tab is sent
+ *  once). The first caller's TAP address is the one it sends to. */
+let tabOne: TabUplink | null = null;
+export function sharedTabUplink(daemonUrl: () => string): TabUplink {
+  return (tabOne ??= new TabUplink(daemonUrl));
 }

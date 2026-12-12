@@ -40,7 +40,7 @@ import {
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
   IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW, ROW_RX, saveRowRx, TAB_FLOW,
 } from './kit';
-import { TabUplink } from './tab-uplink';
+import { sharedTabUplink } from './tab-uplink';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -438,7 +438,7 @@ export class WebRouter {
    *  there it is the flow wbs-flow-browser-tab that router outputs, fader channels, PLACEMENT positions and meters
    *  all take, so it goes whatever picks it (sharing is the user's own act). Unshared or no TAP: nothing sent.
    *  Checked on each route and every tick of the daemon timer, on screen or not. */
-  private tabUplink = new TabUplink(() => this.daemonUrl);
+  private tabUplink = sharedTabUplink(() => this.daemonUrl);
   private syncTabUplink(): void {
     this.tabUplink.sync(this.daemonOnline ? this.audio?.tabStream?.() ?? null : null);
   }
