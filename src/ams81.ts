@@ -163,8 +163,10 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     holdT = window.setTimeout(() => {
       held = b;
       const idx = +row.dataset.ams!;
-      b.classList.add('wr-ams-stored');
-      window.setTimeout(() => b.classList.remove('wr-ams-stored'), 900);
+      // The flash: a white ring on its own layer (web-router.css .wr-ams-flash); only its opacity fades (XTM#74).
+      const flash = b.appendChild(document.createElement('i'));
+      flash.className = 'wr-ams-flash';
+      window.setTimeout(() => flash.remove(), 900);
       host.postAms({ slot: RECEIVERS[idx].slot, store: b.dataset.amsSel, stream: host.rxChoice()[idx] ?? '' }); // the stream goes with it
     }, HOLD_MS);
   });

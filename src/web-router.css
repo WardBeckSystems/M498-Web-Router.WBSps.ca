@@ -1002,9 +1002,10 @@ html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
 body .wr-mix-meter .p22-bg { fill: #08090b; }
 /* The mixer is centred in its receiver module (safe: a wider mixer still scrolls from its left edge) */
 .wr-rx-card .wr-ams-grid:not([hidden]) { display: flex; justify-content: safe center; }
-/* A held preset key has stored the mix: it flashes white once */
-.wr-ams-btn.wr-ams-stored { animation: wrAmsStored 0.9s ease-out; }
-@keyframes wrAmsStored { 0%, 30% { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px rgba(255, 255, 255, 0.8); } 100% { box-shadow: none; } }
+/* A held preset key has stored the mix: it flashes white once
+   (the ring is drawn one time on a layer in the key, src/ams81.ts adds it; only its opacity fades, XTM#74) */
+.wr-ams-flash { position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 2px #fff, 0 0 14px 4px rgba(255, 255, 255, 0.8); pointer-events: none; opacity: 0; animation: wrAmsStored 0.9s ease-out; }
+@keyframes wrAmsStored { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
 /* The PHASE needle (green): full scale in phase, half out of phase, at rest with nothing */
 .wr-meter-needle.wr-meter-needle-p, html body .wr-meter-needle.wr-meter-needle-p { stroke: #16a34a; stroke-width: 1.2; opacity: 0.9; }
 .wr-art-needle-p { stroke: #16a34a; opacity: 0.9; }
