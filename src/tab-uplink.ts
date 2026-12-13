@@ -74,6 +74,9 @@ export class TabUplink {
   /** The peak of each channel, held and falling (the meters of the BROWSER rack read it). */
   private held: number[] = [];
   private heldAt = 0;
+  /** The mean square of each channel, averaged over approx. 300 ms (a VU's time), and its time. */
+  private ms: number[] = [];
+  private msAt = 0;
   /** The socket for the audio (null: not open yet, or POSTs). */
   private ws: WebSocket | null = null;
   /** The socket failed: POST until this time. */
@@ -88,6 +91,19 @@ export class TabUplink {
   peakDb(): number[] {
     const fall = Math.pow(0.1, (performance.now() - this.heldAt) / 1000);
     return Array.from({ length: this.ch }, (_, c) => { const p = (this.held[c] ?? 0) * fall; return p > 1e-6 ? 20 * Math.log10(p) : -120; });
+  }
+
+  /**
+   * Gives the VU level of each channel in dB, as a sine of that level would read: the 300 ms average (RMS) + 3 dB
+   * (−120: nothing). With no chunks it falls with the same 300 ms time.
+   *
+   * Why: a VU reads the average, not the peak. The needles of the BROWSER rack read peakDb before: a peak that jumps
+   * at each 40 ms chunk and falls 20 dB/s made them pulse (user, 2026-12-12: "it is just pulsing"). +3 dB keeps the
+   * calibration: a −18 dBFS tone still reads 0 VU.
+   */
+  vuDb(): number[] {
+    const k = Math.exp(-(performance.now() - this.msAt) / 300);
+    return Array.from({ length: this.ch }, (_, c) => { const m = (this.ms[c] ?? 0) * k * 2; return m > 1e-12 ? 10 * Math.log10(m) : -120; });
   }
 
   /** Sends `stream`, or nothing when it is null. Why: the router and the BROWSER rack call it at each change of the share. */
@@ -234,6 +250,12 @@ export class TabUplink {
     for (let k = 0; k < b.length; k++) { const c = k % this.ch, v = Math.abs(b[k]!); if (v > pk[c]!) pk[c] = v; }
     this.held = pk;
     this.heldAt = performance.now();
+    // The VU average: the mean square of this chunk into the 300 ms average (the chunk's own length as the step).
+    const n = b.length / this.ch, step = 1 - Math.exp(-(n / RATE * 1000) / 300), gap = Math.exp(-Math.max(0, this.heldAt - this.msAt - n / RATE * 1000) / 300);
+    const sq = new Array<number>(this.ch).fill(0);
+    for (let k = 0; k < b.length; k++) sq[k % this.ch]! += b[k]! * b[k]!;
+    this.ms = sq.map((v, c) => (this.ms[c] ?? 0) * gap * (1 - step) + (v / n) * step);
+    this.msAt = this.heldAt;
     this.wait.push(b);
     this.waitFrames += b.length / this.ch;
     while (this.waitFrames > MAX_WAIT && this.wait.length > 1) this.waitFrames -= this.wait.shift()!.length / this.ch;
