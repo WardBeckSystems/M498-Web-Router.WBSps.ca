@@ -232,7 +232,33 @@ export class WebRouter {
     this.exclusive(PRESETS.broadcast.select); // one input per output from the start
   }
 
-  /** Render the router into its container and wire events. Why: the host calls it to show the router. */
+  /**
+   * Starts the router without its grid: the TAP watch, the sound card list and the API hover. It runs one time.
+   *
+   * Why: the monitor knobs, the receivers, the POD-33 and the meter inputs use the router's state at launch, but the
+   * grid (4,500 elements) is built only when the router is first shown (XTM.WBSps.ca#39, lazy mount). Each method that
+   * writes the grid finds no grid before mount() and does nothing.
+   */
+  start(): this {
+    if (this.started) return this;
+    this.started = true;
+    this.watchDaemon();
+    void this.loadSoundCards();
+    if (!this.scWatch && navigator.mediaDevices?.addEventListener) {
+      this.scWatch = true;
+      navigator.mediaDevices.addEventListener('devicechange', () => void this.loadSoundCards());
+    }
+    if (!this.apiHover) { this.apiHover = true; registerApiHover((el) => this.apiOf(el)); }
+    return this;
+  }
+
+  /** True after start(). Why: start() and mount() run its work one time. */
+  private started = false;
+
+  /**
+   * Builds the grid into its container, wires its events and calls start(). Why: the host calls it when it first shows
+   * the router.
+   */
   mount(): this {
     installKnobDefs(); // the square VU's gradients (its card, lamp, case), once in the document
     this.container.innerHTML = this.renderHtml();
@@ -256,13 +282,10 @@ export class WebRouter {
     this.attachEvents();
     this.refresh();
     this.built = true;
-    this.watchDaemon();
+    this.start();
+    this.rxKey = ''; this.inPickKey = ''; // the grid's own pickers are new: fill them
     this.renderRx();
-    void this.loadSoundCards();
-    if (!this.scWatch && navigator.mediaDevices?.addEventListener) {
-      this.scWatch = true;
-      navigator.mediaDevices.addEventListener('devicechange', () => void this.loadSoundCards());
-    }
+    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel)); // the cards start() found
     // Wires follow the layout: fonts loading, the tab being shown, the window resizing.
     this.wireObserver?.disconnect();
     this.wireObserver = new ResizeObserver(() => this.queueWires());
@@ -271,7 +294,6 @@ export class WebRouter {
     this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hw = null;
     this.mountHw();
-    if (!this.apiHover) { this.apiHover = true; registerApiHover((el) => this.apiOf(el)); }
     return this;
   }
 
@@ -1743,7 +1765,8 @@ export class WebRouter {
    * streams and the Tap.
    */
   private renderRx(): void {
-    if (!this.built) return;
+    // the grid or the receivers tab: either can be built first (both are built on first show, XTM.WBSps.ca#39)
+    if (!this.built && !this.rxEl) return;
     // The data tab's marks: ● METER = on the meters (test point), ⇄ ROUTED = the other receiver listens to it
     const pointOf = (id: string) => (id.startsWith('mxl:') ? `mxl|${id.slice(4)}` : `aoip|${id}`);
     const live = Object.keys(RECEIVERS).filter((k) => this.rxStatus[+k]?.active && this.rxStatus[+k]?.ref).map((k) => [+k, this.rxStatus[+k].ref!] as const);
