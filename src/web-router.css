@@ -1357,6 +1357,8 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-crop > svg { width: 100%
    receivers"): each input a red picker over its yellow alias, as an RX-8 line (the same alias screen, .wr-rx8-alias) */
 .wr-grid .wr-in-strip.wr-in-sel { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wr-in-sel .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
+/* two rows of ten, larger dots (user, 2026-12-13: "too small make it two rows") */
+.wr-in-sel .dm-select { height: calc(2 * var(--wbs-row, 22px) - 4px); }
 .wr-in-sel .wr-rx8-alias { height: calc(var(--wbs-row, 22px) - 1px); }
 .wr-in-sel > .wr-strip-top[hidden] { display: none !important; }
 
@@ -1489,6 +1491,10 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 #routerStage .wr-off-btn { display: flex; width: 24px; height: 16px; margin: 0 auto 4px; translate: -9.5px 0; /* under the crosspoint, not its FALL BACK key */ padding: 0; border-width: 1px;
   font: 700 0.5rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.04em; color: var(--wbs-ink, #e6eaee); }
 #routerStage .wr-off-btn:disabled { cursor: default; opacity: 0.3; }
+/* OFF on the meter, left of its tape (user, 2026-12-13): the tape steps right to make room */
+#routerStage .wr-out-strip { position: relative; }
+#routerStage .wr-out-strip > .wr-off-btn { position: absolute; left: 3px; bottom: var(--wr-off-bottom, 6px); margin: 0; translate: none; z-index: 4; }
+#routerStage .wr-out-strip .mtape-chinbox { margin-left: 28px; }
 
 /* ───── TX-8 (tx8.ts): eight AES67 transmitters to a module ─────
    A line per transmitter: its name on two rows of red dot matrix (green while it sends), its latching key beside it.

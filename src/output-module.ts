@@ -20,7 +20,7 @@ import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } fro
 export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
 /** Gives the foot of the module of output `a`: its OFF key, its tag and name, then a screw. Why: each output module ends with it. */
-export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${offKey(a)}${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
+export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
 
 /**
  * Gives the OFF key of an output (product review S10, XTM#51).
@@ -98,6 +98,9 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', _po
         <!-- the tape starts with its tag written on (MTR 1 = the meter's INPUT 1, RTR 5 = router out 5; product audit
              2026-12-10: unnamed outputs had to be hovered); what a hand writes replaces it, written empty it comes back -->
         ${meter(chinHtml(outTapes, `out${idx}`, c.tag, '', true))}
+        <!-- OFF left of the tape (user, 2026-12-13: "move the off to the left of the screen and shuffle all buttons
+             downward"): the keys' rows take the foot it left -->
+        ${offKey(idx)}
         ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
       </div>
     </${cell}>`;

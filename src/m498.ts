@@ -40,10 +40,10 @@ export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INP
 export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (tag: string) => string): string {
   const who = `${c.tag} ${c.name}`;
   const pick = isRxRow(idx)
-    ? `<select class="wr-in-pick" data-rx-pick="${idx}" data-in-pick="${idx}" aria-label="${who}: the stream it receives"><option value="">${c.name}</option></select>`
+    ? `<select class="wr-in-pick" data-dm-rows="2" data-dm-cols="10" data-rx-pick="${idx}" data-in-pick="${idx}" aria-label="${who}: the stream it receives"><option value="">${c.name}</option></select>`
     : idx === IN_SOUNDCARD
-      ? `<select class="wr-in-pick" data-sc-pick data-in-pick="${idx}" aria-label="${who}: the device"><option value="">Default input</option></select>`
-      : `<select class="wr-in-pick" data-in-pick="${idx}" aria-label="${who}: what feeds it"><option value="">${c.name}</option></select>`;
+      ? `<select class="wr-in-pick" data-dm-rows="2" data-dm-cols="10" data-sc-pick data-in-pick="${idx}" aria-label="${who}: the device"><option value="">Default input</option></select>`
+      : `<select class="wr-in-pick" data-dm-rows="2" data-dm-cols="10" data-in-pick="${idx}" aria-label="${who}: what feeds it"><option value="">${c.name}</option></select>`;
   return `<th class="wr-grid-inn wr-grid-two" scope="row">
         <div class="wr-strip wr-in-strip wr-in-sel" id="wrInStrip${idx}" data-in-idx="${idx}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
           <div class="wr-strip-top" hidden>
