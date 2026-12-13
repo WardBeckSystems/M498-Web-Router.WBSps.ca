@@ -11,3 +11,6 @@ export type { RxStream } from './web-router';
 export type { MeterArt } from './vu-meter';
 export * from './types';
 export { vuDbToAngle, renderArtMeterPair, renderMeterPair, artTemplate, PIVOT_L, PIVOT_Y } from './vu-meter';
+// The TX-8: the Tap's AES67 transmitters, eight to a module (the TRANSMITTERS view and the Tap page rack).
+export { Tx8, tx8Module, TX8 } from './tx8';
+export type { Tx8Flow, Tx8Options } from './tx8';

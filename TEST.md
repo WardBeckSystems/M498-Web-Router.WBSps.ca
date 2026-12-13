@@ -17,6 +17,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | Links | Each link in the Markdown and HTML of this repository resolves to a file that git tracks; each `#anchor` is a heading |
 | The XTM, headless, on INPUTS → ROUTING | `.wr-td-crosspoint` and `.wr-matrix-btn` show. No part out of a module, no script error |
 | The XTM, headless, on INPUTS → RECEIVERS | Min. 4 modules; RX-8 and AMS-81 show. No part out of a module, no script error |
+| The XTM, headless, on OUTPUTS → TRANSMITTERS | TX-8 shows, with its 8 keys. With the Tap shut out in the page, a push on a TX-8 key leaves it unlit and shows the yellow alarm NOT SENT |
 | `GET /api/status`, `/api/receiver`, `/api/ams81`, `/api/hw`, `/api/testpoint`, `/api/aes67` (only when the Tap answers on :8467, GET only) | 200 JSON with the listed keys |
 
 Exit 0: each part passed or was skipped. A failure gives the reason below the summary table. The screenshot is in the
@@ -38,6 +39,11 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 6. Open INPUTS → RECEIVERS. Pick a stream on the screen of a receiver: its eye and the AMS-81 bars move. A bad stream
    shows the yellow blinking alarm.
 7. On an AMS-81 pair: move a fader, turn the pan, push CH ON. Tap a preset A–D to recall it; hold it 0.7 s to store.
+8. Open OUTPUTS → TRANSMITTERS. The first modules are TX-8s, eight transmitters each. Switch one transmitter on or
+   off by curl (`curl -X POST localhost:8467/api/aes67 -d '{"flow_id":"wbs-flow-bit-spitter-2","enabled":true}'`):
+   its line goes green (or red) within 1 s. Push its key: it switches, and the key waits until the Tap answers.
+9. Set `"profile": "listen"` in the Tap's `tap.json` on a test Tap (never the live one), restart it, push a TX-8 key:
+   the line shows the yellow alarm REFUSED, its tooltip the profile's reason. Restore the profile after.
 
 Last test by hand: none recorded in the git log.
 

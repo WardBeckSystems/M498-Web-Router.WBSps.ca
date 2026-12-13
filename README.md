@@ -31,6 +31,13 @@ eye (radar screen), then its **AMS-81** fold-down to stereo as four pair modules
 channel's meter beside it, CH ON. Presets A–D (tap recalls, hold 0.7 s stores the stream, faders, CH ONs and pans)
 and Lo/Ro. A fault shows as two lines of big yellow blinking dot matrix (`setDotAlarm`).
 
+**Transmitters** (`Tx8`, the XTM's OUTPUTS → TRANSMITTERS view, first in its rack; the Tap page rack has one): the
+**TX-8**, eight AES67 transmitters of the Tap on one module, in the Tap's order (`by_id`); more transmitters, another
+TX-8. Each line is its name on two rows of red dot matrix with a latching key beside it; green, screen and key, while it
+sends (`GET /api/aes67`, read each second while it shows). A push sends `POST /api/aes67 {flow_id, enabled}`; the key
+waits for the answer. A transmitter that the install profile refuses (409, or its "refused by …" error), or a push the
+Tap did not answer, shows the yellow dot alarm on its line.
+
 Rest the pointer on any control for its API call (the XTM's API card); a crosspoint in the page gives its console
 call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 
@@ -44,6 +51,7 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/output-module.ts` | An **output module**: its meter, tag and name, head and foot, OFF, the crosspoints |
 | `src/receiver.ts` | The module of a **receiver** (presets, stream picker, stream entered by hand, eye, pair keys) and the list of its picker |
 | `src/rx8.ts` | The **RX-8** and the two receiver racks RX 1 … RX 16: the stream and the yellow alias of each line, its fold-down and transmitter in the Tap |
+| `src/tx8.ts` | The **TX-8**: eight AES67 transmitters to a module, their lamps (`/api/aes67`), their on / off keys and their alarms |
 | `src/ams81.ts` | The **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix, their API card |
 | `src/hw-outputs.ts` | **HW OUT**: the module and its grid (`/api/hw`) |
 | `src/tab-uplink.ts` | Sends the shared browser tab to the Tap as the flow `wbs-flow-browser-tab` |
@@ -51,7 +59,7 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/vu-meter.ts` | The strip VU (L black, R red, PHASE green), or the meter art of the host in miniature |
 | `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink`, `BrowserTabInfo` |
 | `src/web-router.css` | The layout; the theme rules are in the XTM `css/themes/<theme>.css` |
-| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names) and the VU helpers |
+| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names), the VU helpers and the TX-8 (`Tx8`, `tx8Module`, `TX8`) |
 | `demo/main.ts`, `index.html` | A standalone demo (`npm run dev`): a logging stub engine and a sine-wobble level source |
 
 Other module repositories do not import these files directly. They use the shell re-exports in the XTM:
