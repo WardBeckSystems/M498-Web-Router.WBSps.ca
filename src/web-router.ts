@@ -1009,7 +1009,9 @@ export class WebRouter {
    * Why: each output module shows its meter.
    */
   private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
-    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over, true));
+    // the window only (the MP8's crop), the tape stuck across its foot: no bezel under it (user, 2026-12-12: "i would
+    // like masking tape to be on top of the meter movement", "then the row 1 buttons can move up")
+    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over, 'crop'));
   }
 
   /** the channel-bar boxes, found again only when the router's markup changed (not every frame: 2026-12-10, a page

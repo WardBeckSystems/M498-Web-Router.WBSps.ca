@@ -1514,3 +1514,14 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 .wr-tapface .wr-tapface-keys .wbs-key { font-size: 0.5rem; }
 .wr-tapface .wr-tapface-keys .wbs-key[aria-busy="true"] { cursor: progress; opacity: 0.7; }
 .wbs-mod.wr-tapface > .wbs-mod-does { margin-top: auto; }
+
+/* POD02: the masking tape ON the meter movement (user, 2026-12-12: "i would like masking tape to be on top of the meter
+   movement", "then the row 1 buttons can move up"). Why: the VU is the window alone (square-vu.ts 'crop', viewBox
+   18 16 364 256) and its tape is stuck across the glass over the pivot's black (y 205-251 of the window, 20-252), under
+   the needles' sweep, so they stay readable above it; the bezel strip that held the tape is gone and row 1 of the keys
+   starts right under the meter. The MP8 fans its VUs on their own spacing (m498.ts fanScreens) and each wire curves to
+   its row wherever the row sits, so the inputs need no move. */
+#routerStage .wr-out-strip .wr-sq-crop > .wr-sq-tag { left: 10%; right: 10%; top: 74%; bottom: 8%; z-index: 1; }
+#routerStage .wr-out-strip .wr-sq-crop > .wr-sq-tag > .mtape-chinbox .mtape-chin { width: 100%; max-height: none; height: 100%; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+/* the window as big as it was in the short case (its 324 of 400 wide there, of 364 here) */
+#routerStage .wr-out-strip .wr-theme-meters-wrap.wr-sq-crop { width: 91%; aspect-ratio: 364 / 256; }

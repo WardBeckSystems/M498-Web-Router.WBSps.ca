@@ -92,7 +92,9 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', _po
     <${cell} class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
         <!-- its tag and name are at the module's foot (outputTagRow) -->
-        <!-- its masking tape on the VU's black (user, 2026-12-09: "then masking tape on the VU") -->
+        <!-- its masking tape stuck on the VU's glass, across the foot of the window under the needles' sweep (user,
+             2026-12-12: "i would like masking tape to be on top of the meter movement"): no bezel under the window, so
+             the keys' row 1 comes up under the meter ("then the row 1 buttons can move up") -->
         <!-- the tape starts with its tag written on (MTR 1 = the meter's INPUT 1, RTR 5 = router out 5; product audit
              2026-12-10: unnamed outputs had to be hovered); what a hand writes replaces it, written empty it comes back -->
         ${meter(chinHtml(outTapes, `out${idx}`, c.tag, '', true))}
