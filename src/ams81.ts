@@ -1,8 +1,10 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * AMS-81: a receiver's fold-down to stereo, as four pair modules (1/2 … 7/8): a pan, a fader with its
- * channel's meter beside it, CH ON (the preset keys A–D and Lo/Ro, and the pair keys, sit on the receiver's
- * module). The router keeps each one's state (GET / POST /api/ams81) and calls these.
+ * AMS-81: the fold-down of a receiver to stereo, as four pair modules (1/2 … 7/8): a pan, a fader with the meter of
+ * its channel beside it, CH ON. The preset keys A–D and Lo/Ro, and the pair keys, are on the module of the receiver.
+ *
+ * Why a separate file: the AMS-81 modules, their keys and their mix are one job. The router keeps the state of each
+ * one (GET / POST /api/ams81) and calls these functions. The shell re-exports ELMA_KNOB (src/modules/elma-knob.ts).
  */
 
 import { INPUTS, RECEIVERS, SPEAKERS, CH_COLS } from './kit';
@@ -11,20 +13,32 @@ import type { ApiTarget } from '../../src/app/api-hover';
 import { PG_CAP, installPgDefs } from '../../src/modules/pg-fader';
 import { elmaKnobSvg, installKnobDefs } from '../../src/modules/insert-rack';
 
-/** A receiver's AMS-81 fold-down, as GET /api/ams81 reports it. */
+/** The fold-down of an AMS-81 as GET /api/ams81 gives it: the gain of each channel into L and into R (dB, null = off). Why: the mixer shows it. */
 export interface AmsMix { L: (number | null)[]; R: (number | null)[] }
-/** live: the selected preset as it plays (the faders move it; holding the preset key stores it) */
+/**
+ * The AMS-81 of a receiver: the selection, the presets, the live mix (the selected preset as it plays: the faders
+ * change it; a hold on the preset key stores it), the flow and the streams of the presets.
+ *
+ * Why: the router keeps one for each receiver from GET /api/ams81.
+ */
 export interface Ams81 { select: string; presets: Record<string, AmsMix>; live?: AmsMix; flow_id: string; streams?: Record<string, string> }
-/** What the mixer shows for selection `sel`: a preset's live mix, a pair's own mix. */
+/** Gives what the mixer shows for selection `sel`: the live mix of a preset, or the mix of a pair. Why: renderAms81 and the API card use it. */
 export const amsMix = (a: Ams81 | undefined, sel: string): AmsMix | undefined =>
   a ? (AMS_PRESETS.includes(sel) && a.live && amsSel(a.select) === sel ? a.live : a.presets[sel]) : undefined;
+/** The pair keys of the AMS-81. Why: each pair has its own module and key. */
 export const AMS_PAIRS = ['1/2', '3/4', '5/6', '7/8'];
+/** The preset keys A–D. Why: the user stores and recalls mixes with them. */
 export const AMS_PRESETS = ['A', 'B', 'C', 'D'];
+/** Gives the API name of a selection ('Lo/Ro' → 'LoRo'). Why: the Tap names it so. */
 export const amsSel = (v: string) => (v === 'Lo/Ro' ? 'LoRo' : v);
 
-/** AMS-81 per-side gains are -15…+15 dB or off; the mixer shows them as a level and a pan. */
+/** The gains of each side of an AMS-81: −15 … +15 dB or off (FADER_OFF). The mixer shows them as a level and a pan. Why: the faders and the Tap use the same range. */
 export const AMS_MIN = -15, AMS_MAX = 15, FADER_OFF = -16;
-/** Level (dB, null = off) and pan (-1 L … +1 R, constant power: centre is -3 dB a side) → L / R dB. */
+/**
+ * Changes a level (dB, null = off) and a pan (−1 L … +1 R, constant power: the centre is −3 dB each side) into L / R dB.
+ *
+ * Why: the mixer shows level and pan, but the Tap takes L / R gains.
+ */
 export function panToLR(level: number | null, pan: number): [number | null, number | null] {
   if (level === null) return [null, null];
   const t = ((Math.max(-1, Math.min(1, pan)) + 1) * Math.PI) / 4;
@@ -34,7 +48,7 @@ export function panToLR(level: number | null, pan: number): [number | null, numb
   };
   return [side(Math.cos(t)), side(Math.sin(t))];
 }
-/** L / R dB → level and pan (the inverse of panToLR). */
+/** Changes L / R dB into a level and a pan (the inverse of panToLR). Why: the mixer shows the gains of the Tap as level and pan. */
 export function lrToPan(l: number | null, r: number | null): { level: number | null; pan: number } {
   if (l === null && r === null) return { level: null, pan: 0 };
   const lin = (d: number | null) => (d === null ? 0 : Math.pow(10, d / 20));
@@ -43,14 +57,18 @@ export function lrToPan(l: number | null, r: number | null): { level: number | n
 }
 
 /**
- * Penny & Giles fader escutcheon, after WBS drawing B 12001 (P&G fader layout, 1979): a 1.59 × 7.50 in
- * matte black plate, silver lettering both sides of the slot, a countersunk screw top and bottom.
- * Drawn 159 × 750 (hundredths of an inch) at 1.2 px/mm (48 × 228 px), the scale the Elma knobs share. The scale follows this
- * fader: +15 at the top, 0, then attenuation 5, 10 and ∞ (off) at the bottom, as P&G print it.
+ * The ends of the slot of the P&G escutcheon, and half the travel inset of the cap (9 px at 228 px tall).
+ *
+ * Why: the escutcheon follows WBS drawing B 12001 (P&G fader layout, 1979): a 1.59 × 7.50 in matte black plate, silver
+ * lettering both sides of the slot, a countersunk screw top and bottom. It is drawn 159 × 750 (hundredths of an inch)
+ * at 1.2 px/mm (48 × 228 px), the scale of the Elma knobs. The scale follows this fader: +15 at the top, 0, then
+ * attenuation 5, 10 and ∞ (off) at the bottom, as P&G print it.
  */
-const PG_TOP = 120, PG_BOT = 630, PG_THUMB = 30;   // slot ends; half the cap's travel inset (9 px at 228 px tall)
+const PG_TOP = 120, PG_BOT = 630, PG_THUMB = 30;
+/** Gives the y of `db` on the escutcheon. Why: the scale marks use it. */
 const pgY = (db: number) =>
   PG_TOP + PG_THUMB + (1 - (db - FADER_OFF) / (AMS_MAX - FADER_OFF)) * (PG_BOT - PG_TOP - 2 * PG_THUMB);
+/** The P&G escutcheon art. Why: the faders of the AMS-81 can show it. */
 export const PG_PLATE = (() => {
   const marks: [number, string][] = [[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']];
   const text = marks.map(([db, t]) => {
@@ -58,31 +76,43 @@ export const PG_PLATE = (() => {
     return `<text x="34" y="${y}">${t}</text>`; // one scale, not the same twice (user: "less repeating")
   }).join('');
   return `<svg class="wr-pg-plate" viewBox="0 0 159 750" preserveAspectRatio="none" aria-hidden="true">`
-    // no escutcheon plate or its screws (user, 2026-12-03): the fader sits straight on the module face
+    // No escutcheon plate and no screws (user, 2026-12-03): the fader is directly on the face of the module.
     + `<rect x="74" y="${PG_TOP}" width="11" height="${PG_BOT - PG_TOP}" rx="5.5" fill="#000"/>`
     + `<g fill="#d6d6d6" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="1" text-anchor="middle">${text}</g>`
     + `</svg>`;
 })();
 /**
- * The modules' black ribbed Elma knob, the EQs' (insert-rack.ts elmaKnobSvg; user, 2026-12-08: "should be the black elma knobs like
- * in the eq"; the McCurdy themes draw it as their grey knob, mccurdy-*.css .ir-knob). Its flutes and pointer turn by --rot
- * on the .wr-pan holding it.
+ * The black ribbed Elma knob of the modules, the knob of the EQs (insert-rack.ts elmaKnobSvg; user, 2026-12-08: "should
+ * be the black elma knobs like in the eq"; the McCurdy themes draw it as their grey knob, mccurdy-*.css .ir-knob). Its
+ * flutes and pointer turn by --rot on the .wr-pan that holds it.
+ *
+ * Why: the pans of the AMS-81 use it. The shell re-exports it (src/modules/elma-knob.ts).
  */
 export const ELMA_KNOB = `<span class="wr-elma ir-knob">${elmaKnobSvg('black')}</span>`;
 if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
-/** Pan -1 … +1 turns the knob -135° … +135°. */
+/** Turns the knob −135° … +135° for a pan of −1 … +1. Why: the pan input moves the knob art. */
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
 
-/** Where the cap sits (0 bottom … 1 top) for a fader value. */
+/** Gives where the cap is (0 bottom … 1 top) for a fader value. Why: the fader art and the faders of other faces use it. */
 export const pgPos = (v: number) => (v - FADER_OFF) / (AMS_MAX - FADER_OFF);
+/** Moves the cap of the fader that holds `t`. Why: the fader input moves the fader art. */
 const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.setProperty('--pos', String(pgPos(+t.value)));
 
-/** One AMS-81 channel strip, built once (renderAms sets its values): the fader with the channel's meter
- *  right beside it (the host's micro POD-22 fills `data-meter-ch`), the pan, CH ON and the number. */
-/* the M470F's P&G fader and the M462's knob (user, 2026-12-08: "should be the same faders and knobs as the eq M462 and
-   the fader of the M470F"): src/modules/pg-fader.ts, ELMA_KNOB; the scale is the AMS-81's own */
+/**
+ * The scale of the AMS-81 fader. The fader is the P&G fader of the M470F and the knob is the knob of the M462 (user,
+ * 2026-12-08: "should be the same faders and knobs as the eq M462 and the fader of the M470F"): src/modules/pg-fader.ts,
+ * ELMA_KNOB.
+ *
+ * Why: the scale is the AMS-81's own (+15 … ∞).
+ */
 const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']] as [number, string][])
   .map(([db, t]) => `<b style="--at:${pgPos(db).toFixed(3)}"${t === '∞' ? ' class="pgf-inf"' : ''}>${t}</b>`).join('')}</span>`;
+/**
+ * Gives one AMS-81 channel strip, made one time (renderAms81 sets its values): the fader with the meter of the channel
+ * beside it (the micro POD-22 of the host fills `data-meter-ch`), the pan, CH ON and the number.
+ *
+ * Why: each pair module has two strips.
+ */
 export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr-mix-none" data-mix-ch="${c + 1}" data-on="">
   <span class="wr-mix-db"></span>
   <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
@@ -93,7 +123,7 @@ export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr
   <span class="wr-mix-n">${c + 1}</span>
 </div>`;
 
-/** A receiver's four AMS-81 pair modules (`meters`: the host fills each channel's meter). */
+/** Gives the four AMS-81 pair modules of a receiver (`meters`: the host fills the meter of each channel). Why: mountReceivers puts them beside the receiver. */
 export function ams81Modules(idx: number, meters: boolean): string {
   const c = INPUTS[idx];
   return `<div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
@@ -107,7 +137,7 @@ export function ams81Modules(idx: number, meters: boolean): string {
         </div>`;
 }
 
-/** What the AMS-81s' keys, faders, pans and CH ONs reach in the router: its state and its calls. */
+/** What the keys, faders, pans and CH ONs of the AMS-81s reach in the router: its state and its calls. Why: ams81.ts does not import web-router.ts. */
 export interface Ams81Host {
   ams81(): Record<string, Ams81>;
   amsMem(): Record<string, { level: number; pan: number }>;
@@ -117,11 +147,11 @@ export interface Ams81Host {
   setReceiver(idx: number, streamId: string): void;
 }
 
-/** The AMS-81s' hands in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, CH ON. */
+/** Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, CH ON. Why: mountReceivers calls it one time. */
 export function wireAms81(el: HTMLElement, host: Ams81Host): void {
-  installKnobDefs(); installPgDefs(); // the knobs' and the fader caps' gradients
-  // AMS-81 presets A-D: a tap recalls the preset (its stored faders, CH ONs and pans); holding the
-  // key stores what is playing now into it (the key flashes when it has taken it).
+  installKnobDefs(); installPgDefs(); // The gradients of the knobs and the fader caps.
+  // AMS-81 presets A-D: a tap recalls the preset (its stored faders, CH ONs and pans). A hold on the key stores what
+  // plays now into it (the key flashes when it took it).
   const HOLD_MS = 700;
   let holdT = 0, held: HTMLElement | null = null;
   el.addEventListener('pointerdown', (e) => {
@@ -140,7 +170,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => window.clearTimeout(holdT));
   el.addEventListener('contextmenu', (e) => { if ((e.target as HTMLElement).closest('.wr-ams-preset')) e.preventDefault(); });
-  // AMS-81: a pair, a preset or Lo/Ro; a pair or preset opens its mixer (a fader and pan a channel)
+  // AMS-81: a pair, a preset or Lo/Ro. A pair or a preset opens its mixer (a fader and a pan for each channel).
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ams-sel]');
     const row = b?.closest<HTMLElement>('[data-ams]');
@@ -151,11 +181,11 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     if (a) a.select = b.dataset.amsSel!;
     host.renderAms();
     host.postAms({ slot: RECEIVERS[idx].slot, select: b.dataset.amsSel });
-    // a preset brings back the stream it was stored on
+    // A preset brings back the stream that it was stored on.
     const stream = a?.streams?.[b.dataset.amsSel!];
     if (stream && stream !== host.rxChoice()[idx]) host.setReceiver(idx, stream);
   });
-  // Mixer: a fader or pan moved → that channel's L / R gains (sent as the hand moves, ~15 a second)
+  // Mixer: a fader or a pan moved → the L / R gains of that channel (sent while the hand moves, approx. 15 each second).
   const sendMix = (t: HTMLInputElement) => {
     const strip = t.closest<HTMLElement>('[data-mix-ch]');
     const grid = t.closest<HTMLElement>('[data-ams-grid]');
@@ -186,7 +216,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     window.clearTimeout(mixTimer);
     mixTimer = window.setTimeout(() => sendMix(t), 60);
   });
-  // Double-click a pan to centre it, a fader to 0 dB
+  // A double-click centres a pan, and sets a fader to 0 dB.
   el.addEventListener('dblclick', (e) => {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.mix) return;
@@ -194,7 +224,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     if (t.dataset.mix === 'lvl') pgSet(t); else elmaSet(t);
     sendMix(t);
   });
-  // CH ON: the lit lamp passes the channel; dark mutes it and keeps the fader and pan for its return
+  // CH ON: the lit lamp passes the channel. Dark mutes it, and keeps the fader and the pan for its return.
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mix-on]');
     const strip = b?.closest<HTMLElement>('[data-mix-ch]');
@@ -212,7 +242,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     if (strip.dataset.on === '1') {
       host.amsMem()[memKey] = { level: +fader.value, pan: +panEl.value };
     } else {
-      // Back where it was; a fader left at the bottom comes back at 0 dB
+      // Back where it was. A fader left at the bottom comes back at 0 dB.
       const lvl = +fader.value <= FADER_OFF ? 0 : +fader.value;
       fader.value = String(lvl);
       pgSet(fader);
@@ -231,7 +261,11 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
   });
 }
 
-/** AMS-81 rows: the lit selection, pairs past the stream's channels dark, the preset's mix grid. */
+/**
+ * Draws the AMS-81 rows: the lit selection, the pairs past the channels of the stream dark, the mix of the preset.
+ *
+ * Why: the router calls it after each change of the AMS-81 state.
+ */
 export function renderAms81(
   rxEl: HTMLElement | null,
   ams81: Record<string, Ams81>,
@@ -247,11 +281,11 @@ export function renderAms81(
     const sel = amsSel(a?.select ?? '');
     const st = rxStatus[idx];
     const chs = st?.active && st.channels ? st.channels : 8;
-    // each channel's name on its screen (user, 2026-12-04: "red dot matrix channel name … changes as needed"): the
-    // stream's own labels when the TAP has them, else the speakers of a 5.1 / 7.1, else CH n
+    // The name of each channel on its screen (user, 2026-12-04: "red dot matrix channel name … changes as needed"): the
+    // labels of the stream when the Tap has them, else the speakers of a 5.1 / 7.1, else CH n.
     grid.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
       const c = +strip.dataset.mixCh! - 1;
-      // the second of a pair against the right of its screen (user, 2026-12-05: "the ch two should be right justified")
+      // The second of a pair is at the right of its screen (user, 2026-12-05: "the ch two should be right justified").
       setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS, 'yellow', 1, c % 2 ? 'right' : 'left');
     });
     row.querySelectorAll<HTMLButtonElement>('[data-ams-sel]').forEach((b) => {
@@ -261,8 +295,8 @@ export function renderAms81(
       b.classList.toggle('active', v === sel);
       b.setAttribute('aria-pressed', String(v === sel));
     });
-    // The eight strips stay (their meters run); a pair's two channels or a preset's eight take the
-    // hand, the rest are dark. Lo/Ro is a fixed fold: every fader dark.
+    // The eight strips stay (their meters run). The two channels of a pair, or the eight of a preset, take the hand;
+    // the others are dark. Lo/Ro is a fixed fold: each fader is dark.
     const mix = amsMix(a, sel);
     const mixEl = grid.querySelector<HTMLElement>('.wr-mix');
     if (!mixEl || mixEl.contains(document.activeElement)) continue;
@@ -300,7 +334,7 @@ export function renderAms81(
   }
 }
 
-/** The API card for an AMS-81 key, fader, pan or CH ON of receiver row `idx` (`a`: its fold-down). */
+/** Gives the API card for an AMS-81 key, fader, pan or CH ON of receiver row `idx` (`a`: its fold-down). Why: the API hover. */
 export function amsApiOf(h: HTMLElement, idx: number, a: Ams81 | undefined): ApiTarget | null {
   const slot = RECEIVERS[idx].slot;
   const module = 'AMS-81 Fold-down';
@@ -322,7 +356,7 @@ export function amsApiOf(h: HTMLElement, idx: number, a: Ams81 | undefined): Api
   const lvl = +strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!.value;
   const pan = +strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!.value;
   const on = strip.dataset.on === '1';
-  // what the hand sends: the fader and pan as they stand; CH ON the other way round
+  // What the hand sends: the fader and the pan as they are; CH ON the opposite.
   const [l, r] = kind === 'on'
     ? (on ? [null, null] : panToLR(lvl <= FADER_OFF ? 0 : lvl, pan))
     : panToLR(lvl <= FADER_OFF ? null : lvl, pan);

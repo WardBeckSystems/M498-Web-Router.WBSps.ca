@@ -1,23 +1,29 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * A receiver (CH 8 Network) in the receivers tab: its module, the AMS-81 presets on top, its
- * eye, then (stuck to the foot) its name, the picker of the RX-8's lines (by their aliases; the RX-8, rx8.ts, picks
- * the streams) and what the TAP says, then the AMS-81 pair keys. The router keeps what each one listens to and calls these.
+ * A receiver (CH 8) in the receivers tab: its module with the AMS-81 presets on top, its eye, then (at the foot) its
+ * name, the picker of the RX-8 lines (by their aliases; the RX-8, rx8.ts, picks the streams), what the Tap tells, and
+ * the AMS-81 pair keys.
+ *
+ * Why a separate file: the markup and the pickers of a receiver are one job. The router keeps what each receiver
+ * listens to and calls these functions (web-router.ts, rx8.ts).
  */
 
 import { INPUTS, RECEIVERS } from './kit';
 import { AMS_PAIRS, AMS_PRESETS } from './ams81';
 
-/** A stream the TAP heard announced (SAP), as offered in a receiver's picker. */
-/** A stream a receiver can listen to: an announced AES67 session (id = session name, addr = multicast)
- *  or an MXL audio flow from any domain (id = `mxl:<flow_id>`, addr = the domain, age / active from the TAP). */
+/**
+ * A stream that a receiver can listen to: an announced AES67 session (id = session name, addr = multicast) or an MXL
+ * audio flow of any domain (id = `mxl:<flow_id>`, addr = the domain, age / active from the Tap).
+ *
+ * Why: the pickers, the RX-8 and the router list the same streams.
+ */
 export interface RxStream { id: string; name: string; addr: string; mxl?: boolean; age?: string; idle?: boolean }
 
-/** A writer's age, compactly: 45s · 29m · 12h · 3d. */
+/** Gives the age of a writer in short form: 45s · 29m · 12h · 3d. Why: the picker shows the age of each MXL flow. */
 export const shortAge = (sec: number): string =>
   sec < 60 ? `${Math.floor(sec)}s` : sec < 3600 ? `${Math.floor(sec / 60)}m` : sec < 86400 ? `${Math.floor(sec / 3600)}h` : `${Math.floor(sec / 86400)}d`;
 
-/** Receiver row `idx`'s module (`eye`: a radar screen the host draws the ring on). */
+/** Gives the module of receiver row `idx` (`eye`: a radar screen on which the host draws the ring). Why: the receivers tab shows it. */
 export function rxModule(idx: number, eye: boolean): string {
   const c = INPUTS[idx];
   return `<div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
@@ -37,7 +43,7 @@ export function rxModule(idx: number, eye: boolean): string {
         </div></div>`;
 }
 
-/** The receivers' stream pickers and hand-entered streams in the receivers tab `el`. */
+/** Connects the stream pickers and the streams entered by hand in the receivers tab `el`. Why: the receiver must listen to the pick. */
 export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, streamId: string): void; relist(): void; current(idx: number): string }): void {
   el.addEventListener('change', (e) => {
     const t = e.target as HTMLSelectElement;
@@ -45,7 +51,7 @@ export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, 
     const idx = +t.dataset.rxPick;
     if (t.value === '__more') { showMoreStreams(t, host.current(idx), () => host.relist()); return; }
     const box = el.querySelector<HTMLElement>(`[data-rx-custom="${idx}"]`);
-    // "Address : port…" / "Paste an SDP…" open the entry under the picker
+    // "Address : port…" / "Paste an SDP…" open the entry below the picker.
     if (t.value === '__ip' || t.value === '__sdp') {
       if (box) {
         box.hidden = false;
@@ -81,13 +87,21 @@ export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, 
   el.addEventListener('input', (e) => (e.target as HTMLInputElement).setCustomValidity?.(''));
 }
 
-/** The MXL flows behind "More…" (product audit 2026-12-10: about 170 flows, some days old, buried the four AES67
- *  sessions): listed in every picker once asked for, until the page reloads. */
+/**
+ * True after the user asked for the MXL flows ("More…"). They show in each picker until the page reloads.
+ *
+ * Why: approx. 170 flows, some days old, hid the four AES67 sessions (product audit 2026-12-10).
+ */
 let mxlShown = false;
+/** Tells if the pickers list the MXL flows. Why: the router and the RX-8 fill their pickers to match. */
 export const mxlListed = (): boolean => mxlShown;
 
-/** "More…" picked on `sel`: every picker lists the MXL flows from now on (`redraw` fills them), `sel` back on `back`
- *  and opened again where the browser allows it. */
+/**
+ * "More…" picked on `sel`: from now on, each picker lists the MXL flows (`redraw` fills them). `sel` goes back to `back`
+ * and opens again where the browser allows it.
+ *
+ * Why: the user asked for more streams and must see them at once.
+ */
 export function showMoreStreams(sel: HTMLSelectElement, back: string, redraw: () => void): void {
   mxlShown = true;
   sel.blur();
@@ -97,8 +111,12 @@ export function showMoreStreams(sel: HTMLSelectElement, back: string, redraw: ()
   try { (sel as HTMLSelectElement & { showPicker?: () => void }).showPicker?.(); } catch { /* no gesture left: the next click opens it */ }
 }
 
-/** A receiver's picker: the announced AES67 / SAP streams first, under their heading; the MXL flows by domain behind
- *  "More…"; the current one if not heard; by hand. */
+/**
+ * Gives the picker of a receiver: the announced AES67 / SAP streams first, below their heading; the MXL flows by domain
+ * behind "More…"; the current stream when it is not heard; by hand.
+ *
+ * Why: the receivers and the RX-8 lines use the same picker.
+ */
 export function rxPickerHtml(all: RxStream[], streams: RxStream[], mxl: RxStream[], cur: string, marks: (id: string) => string): string {
   const curS = all.find((s) => s.id === cur);
   const known = !!curS;

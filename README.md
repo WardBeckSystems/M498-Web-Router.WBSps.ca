@@ -1,10 +1,10 @@
 # Web Router
 
-The Ward-Beck Systems **Web Router**: the XTM's routing rack, 9 inputs × 12 outputs, and its two receivers.
+The Ward-Beck Systems **Web Router**: the XTM's routing rack, 8 inputs × 24 outputs, and its receivers.
 
 | Inputs (rows) | Outputs (columns) |
 |---|---|
-| CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (ABS-1 Bit Spitter) · CH 8 Network · CH 9 MoIP | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · MXL67-1 Repeater (5.1) · MXL67-2 POD-33 1 kHz (5.1) · MXL67-3 POD-33 400 / 100 Hz (5.1) · MXL67-4 Bit Spitter (5.1) · MXL67-5 Network loop out · MXL67-6 MoIP loop out |
+| CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (ABS-1 Bit Spitter) · CH 8 RECEIVERS | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · MXL67-1 Repeater (5.1) · MXL67-2 POD-33 1 kHz (5.1) · MXL67-3 POD-33 400 / 100 Hz (5.1) · MXL67-4 Bit Spitter (5.1) · MXL67-5 Network loop out · MXL67-6 MoIP loop out · RTR 1–12 (the router outputs of the Tap, each an MXL flow and an AES67 transmitter) |
 
 One input per output: a crosspoint replaces the output's source; OFF (under the output's last crosspoint) empties it, Ctrl+Z puts it back. Every crosspoint is a
 button; one that cannot be made is a ghost (`canRoute()`). Without the TAP only CH 1 / CH 2 to the meters and
@@ -18,8 +18,8 @@ Only modules (3U); each output module's two key columns are staggered 5 px up / 
 
 | Module | |
 |---|---|
-| **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in a zigzag from screw to screw, overlapping, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
-| Output modules | two outputs to a module: the first's VU at the top, the second's at the bottom, their crosspoints side by side. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
+| **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in one column from screw to screw, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
+| Output modules | POD02, one output to a module (eight to a rack): its VU at the top, below it one key for each input (one lit), then OFF. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
 | HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the rack (every output has its M475A) |
 
 Every VU has a green PHASE needle (L/R correlation). Click an input's strip or meter to play it on the meters.
@@ -36,19 +36,28 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 
 ## Files
 
-| File | |
+| File | Job |
 |---|---|
-| `src/web-router.ts` | the router: the grid and its wires, routing, receivers' and AMS-81s' state, POD-33 / Bit Buddy state, metering, TAP polling; calls the module files |
-| `src/m498.ts` | **RX-8 + MP8** INPUTS (two modules): each input's screen and meter, line 2 of its screen, the screens fanned to their VUs |
-| `src/output-module.ts` | an **output module** (two outputs): its meters, tags and names, head and foot, the crosspoints |
-| `src/receiver.ts` | a **receiver**'s module (presets, stream picker, hand-entered stream, eye, pair keys) and its picker's list |
-| `src/ams81.ts` | the **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix as drawn and handled, their API card |
+| `src/web-router.ts` | The `WebRouter` class: the grid and its wires, the routing, the state of the receivers and the AMS-81s, the POD-33 / Bit Buddy state, the metering, the poll of the Tap. It calls the module files |
+| `src/presets.ts` | The routing presets (`broadcast`, `pod33`, `bitbuddy`, `all`) and `cloneMatrix` |
+| `src/m498.ts` | **RX-8 + MP8** INPUTS (two modules): the screen and meter of each input, line 2 of its screen, the screens spread to their VUs |
+| `src/output-module.ts` | An **output module**: its meter, tag and name, head and foot, OFF, the crosspoints |
+| `src/receiver.ts` | The module of a **receiver** (presets, stream picker, stream entered by hand, eye, pair keys) and the list of its picker |
+| `src/rx8.ts` | The **RX-8** and the two receiver racks RX 1 … RX 16: the stream and the yellow alias of each line, its fold-down and transmitter in the Tap |
+| `src/ams81.ts` | The **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix, their API card |
 | `src/hw-outputs.ts` | **HW OUT**: the module and its grid (`/api/hw`) |
-| `src/kit.ts` | shared: `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW`, the row and column numbers the modules agree on |
-| `src/vu-meter.ts` | the strip VU (L black, R red, PHASE green), or the host's meter art in miniature |
-| `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink` |
-| `src/web-router.css` | layout; theme rules live in the XTM's `css/themes/<theme>.css` |
-| `src/index.ts` | exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router's outputs by these flow names) and the VU helpers |
+| `src/tab-uplink.ts` | Sends the shared browser tab to the Tap as the flow `wbs-flow-browser-tab` |
+| `src/kit.ts` | Shared data: `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW`, the row and column numbers that the modules agree on |
+| `src/vu-meter.ts` | The strip VU (L black, R red, PHASE green), or the meter art of the host in miniature |
+| `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink`, `BrowserTabInfo` |
+| `src/web-router.css` | The layout; the theme rules are in the XTM `css/themes/<theme>.css` |
+| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names) and the VU helpers |
+| `demo/main.ts`, `index.html` | A standalone demo (`npm run dev`): a logging stub engine and a sine-wobble level source |
+
+Other module repositories do not import these files directly. They use the shell re-exports in the XTM:
+`src/modules/tab-uplink.ts` (`TabUplink`, `sharedTabUplink`, `TAB_PATH`, `BrowserTabInfo`),
+`src/modules/router-flows.ts` (`OUTPUTS`, `MXL_FLOW`, `RouterLink`), `src/modules/elma-knob.ts` (`ELMA_KNOB`) and
+`src/meters/meter-art.ts` (`MeterArt`).
 
 ## Use
 

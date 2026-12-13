@@ -1,53 +1,60 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * Hardware outputs: every sound card output on the host (PipeWire sinks, from the TAP's
- * GET /api/hw), and what each one listens to. Rows are the TAP's outputs to hardware (HW 1
- * Speakers, HW 2 Cue/HP: the router's HW columns) and the hardware inputs,
- * columns are the hardware outputs; each lit crosspoint is a real PipeWire loopback that the
- * TAP makes or breaks (POST /api/hw). Same grid look as the main matrix.
+ * HW OUT: each sound card output of the host (PipeWire sinks, from GET /api/hw of the Tap), and what each one listens
+ * to. The rows are the outputs of the Tap to hardware (HW 1 Speakers, HW 2 Cue/HP: the HW columns of the router) and
+ * the hardware inputs. The columns are the hardware outputs. Each lit crosspoint is a real PipeWire loopback that the
+ * Tap makes or breaks (POST /api/hw). The grid looks as the main matrix.
+ *
+ * Why a separate file: the hardware grid is one job, with its own API. web-router.ts mounts it.
  */
 
 import type { ApiTarget } from '../../src/app/api-hover';
 import { shownEvery, putVar } from '../../src/modules/visible-loop';
 
+/** One hardware output in GET /api/hw. Why: the columns of the grid. */
 interface HwOutput { name: string; label: string; card?: string; card_name?: string; state: string; virtual: boolean; default: boolean }
+/** One source in GET /api/hw (an output of the Tap, a bus or a hardware input). Why: the rows of the grid. */
 interface HwSource { name: string; label: string; tag?: string; card?: string; card_name?: string; detail?: string; kind: 'out' | 'bus' | 'input' }
+/** One PipeWire loopback in GET /api/hw. Why: a lit crosspoint. */
 interface HwLink { module: string; source: string; sink: string; tap: boolean }
+/** The reply of GET /api/hw. Why: `show` draws the grid from it. */
 interface HwStatus { outputs: HwOutput[]; sources: HwSource[]; links: HwLink[] }
 
-/** The HW OUT module at the end of the routing bay (hidden: every output has its M475A in the Monitoring rack). */
+/** The HW OUT module at the end of the routing bay (hidden: each output has its M475A in the Monitoring rack). Why: web-router.ts mounts the grid in it. */
 export const HW_OUT_MODULE = `<section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">HW OUT</div>
             <div class="wr-hw-card"></div>
           </section>`;
 
+/** Escapes text for HTML. Why: device names go into innerHTML. */
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** "GP104 High Definition Audio Controller Digital Stereo (HDMI 2)" → "HDMI 2" */
+/** Gives a short name of an output: "GP104 High Definition Audio Controller Digital Stereo (HDMI 2)" → "HDMI 2". Why: the column heads are narrow. */
 function shortOut(o: HwOutput): string {
   const paren = o.label.match(/\(([^)]+)\)\s*$/);
   if (paren) return paren[1];
   return o.label.replace(/\b(High Definition Audio Controller|Analog Stereo|Digital Stereo)\b/g, '').replace(/\s+/g, ' ').trim() || o.name;
 }
 
-/** Sound card name as ALSA lists it ("HDA NVidia"); the port is added only when a card has several. */
+/** Gives the name of a sound card as ALSA lists it ("HDA NVidia"); the port is added only when a card has several. Why: the heads must tell the cards apart. */
 function cardName(o: HwOutput | HwSource, all: (HwOutput | HwSource)[]): string {
   if (!o.card_name) return o.label;
   const shared = all.filter((x) => x.card === o.card).length > 1;
   return shared ? `${o.card_name} · ${shortOut(o as HwOutput)}` : o.card_name;
 }
 
+/** The HW OUT grid: its poll, its meters and its crosspoints. Why: the router mounts one in the routing bay or its own tab. */
 export class HwOutputs {
   private status: HwStatus | null = null;
   private key = '';
-  /** lazy: the poll and the meters run only while on screen (these stop them) */
+  /** Lazy: the poll and the meters run only while on screen (these functions stop them). */
   private stops: Array<() => void> = [];
   private busy = false;
 
-  /** levelOf("HW 1") → [L, R] in VU dB (0 VU = −18 dBFS): the router's own HW 1 / HW 2 meters. */
+  /** Makes the grid in `el`. `levelOf("HW 1")` gives [L, R] in VU dB (0 VU = −18 dBFS): the meters of HW 1 / HW 2 of the router. Why: web-router.ts makes it. */
   constructor(private el: HTMLElement, private daemonUrl: string, private levelOf?: (tag: string) => [number, number] | null) {}
 
-  /** HW 1 / HW 2 rows carry a small meter pair, fed from the router's output meters. */
+  /** Moves the small meter pairs of the HW 1 / HW 2 rows from the output meters of the router. Why: the rows show their level. */
   private meterTick(): void {
     if (!this.levelOf) return;
     this.el.querySelectorAll<HTMLElement>('[data-hw-bar]').forEach((bar) => {
@@ -60,20 +67,22 @@ export class HwOutputs {
     });
   }
 
+  /** Connects the clicks and starts the poll (each 2.5 s) and the meters while on screen. Why: web-router.ts calls it one time. */
   mount(): this {
     this.el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hw-src]');
       if (b) this.toggle(b.dataset.hwSrc!, b.dataset.hwSink!, !b.classList.contains('connected'));
     });
-    // Poll only while the router is on screen (the grid itself is hidden until it has content)
+    // Poll only while the router is on screen (the grid is hidden until it has contents).
     this.stops.push(shownEvery(this.el.parentElement ?? this.el, 2500, () => this.load()));
     this.stops.push(shownEvery(this.el, 33, () => this.meterTick()));
     return this;
   }
 
+  /** Stops the poll and the meters. Why: the router calls it when it removes the grid. */
   destroy(): void { this.stops.forEach((stop) => stop()); this.stops = []; }
 
-  /** A crosspoint as the TAP takes it (POST /api/hw), for the card a resting pointer opens (the router registers it). */
+  /** Gives a crosspoint as the Tap takes it (POST /api/hw), for the API card that a resting pointer opens (the router registers it). Why: the API hover. */
   apiOf(el: Element): ApiTarget | null {
     if (!this.el.contains(el)) return null;
     const b = el as HTMLElement;
@@ -90,6 +99,7 @@ export class HwOutputs {
     };
   }
 
+  /** Gets GET /api/hw. Why: the poll calls it; `show` draws the reply. */
   private load(): void {
     if (this.busy) return;
     fetch(`${this.daemonUrl}/api/hw`, { cache: 'no-store' })
@@ -98,6 +108,7 @@ export class HwOutputs {
       .catch(() => this.show(null));
   }
 
+  /** Makes or breaks one loopback (POST /api/hw). Why: a click on a crosspoint calls it. */
   private toggle(source: string, sink: string, on: boolean): void {
     this.busy = true;
     fetch(`${this.daemonUrl}/api/hw`, {
@@ -111,6 +122,7 @@ export class HwOutputs {
       .finally(() => { this.busy = false; });
   }
 
+  /** Draws the grid again when the status changed. Why: `load` calls it with each reply. */
   private show(st: HwStatus | null): void {
     const key = JSON.stringify(st);
     if (key === this.key) return;
@@ -140,7 +152,7 @@ export class HwOutputs {
         </th>
         ${st.outputs.map((o) => {
           const l = linked(s.name, o.name);
-          // A sound card never receives itself (that is a feedback loop): no crosspoint
+          // A sound card never receives itself (that is a feedback loop): no crosspoint.
           if (s.kind === 'input' && s.card && s.card === o.card) return '<td class="wr-td-crosspoint"></td>';
           return `<td class="wr-td-crosspoint"><button type="button" class="wr-matrix-btn${l ? ' connected' : ''}"
             data-hw-src="${esc(s.name)}" data-hw-sink="${esc(o.name)}"

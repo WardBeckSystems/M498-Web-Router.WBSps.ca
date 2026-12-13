@@ -1,30 +1,42 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * An output module (POD02): one output, its VU at the top and under it a key per input, one lit (user, 2026-12-08:
- * "each module chooses one of those 8"); a wire runs from the input up to the meter. Eight to a rack.
+ * An output module (POD02): one output, its VU at the top and below it one key for each input, one lit (user,
+ * 2026-12-08: "each module chooses one of those 8"). A wire runs from the input up to the meter. Eight to a rack.
+ *
+ * Why a separate file: the markup of an output module is one job, apart from the routing (web-router.ts), which
+ * calls these functions.
  */
 
 import type { RouterChannel } from './types';
 import { chinHtml, tapeStore } from '../../src/modules/masking-tape';
 import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } from './kit';
 
-/** The module's head (first output `a`): a screw. */
-/** (the switchers are the POD02, user, 2026-12-06: "called these switchers POD02 switchers") */
+/**
+ * Gives the head of the module of output `a`: a screw and the model POD02 (user, 2026-12-06: "called these switchers
+ * POD02 switchers").
+ *
+ * Why: each output module starts with this head.
+ */
 export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
-/** The module's foot (first output `a`): its OFF key, then a screw. */
+/** Gives the foot of the module of output `a`: its OFF key, its tag and name, then a screw. Why: each output module ends with it. */
 export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${offKey(a)}${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
 
 /**
- * The output's OFF (product review S10, XTM#51): a lit crosspoint pressed again does nothing, so emptying an output is
- * this key, under the last crosspoint. Never lit (if it glows it goes); disabled while the output is already empty.
+ * Gives the OFF key of an output (product review S10, XTM#51).
+ *
+ * Why: a lit crosspoint pushed again does nothing, so this key below the last crosspoint empties an output. It is
+ * never lit (if it glows it goes), and it is disabled while the output is empty.
  */
 export const offKey = (a: number): string =>
   `<button type="button" class="wr-matrix-btn wr-off-btn" data-off-col="${a}" disabled title="${OUTPUTS[a].name}: OFF (Ctrl+Z: the last route back)" aria-label="${OUTPUTS[a].name} off">OFF</button>`;
 
 /**
- * An output's tag (MTR 1 … / RTR 1 …) and its name: at the module's foot (its tape is on the VU's black), between the last key and the
- * screw (user, 2026-12-08: "the MTR and RTR can be between the last button and the bottom screw"; was on the VU's black).
+ * Gives the tag (MTR 1 … / RTR 1 …) and the name of an output, at the foot of the module, between the last key and the
+ * screw (user, 2026-12-08: "the MTR and RTR can be between the last button and the bottom screw"; it was on the black
+ * of the VU).
+ *
+ * Why: each output module shows what it is.
  */
 export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 100): string {
   const tag = c.pill === 'mxl'
@@ -33,7 +45,12 @@ export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 10
   return `<div class="wr-out-footbar"><div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div></div>`;
 }
 
-/** Input `idx`'s crosspoints, one per column of `cols` (a rack's eight), lit in the input's colour. */
+/**
+ * Gives the crosspoints of input `idx`, one for each column of `cols` (the eight of a rack), lit in the colour of the
+ * input.
+ *
+ * Why: each row of the grid has one key for each output.
+ */
 export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLS): string {
   return cols.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
       <td class="wr-td-crosspoint wr-p1${col >= OUT_CUE ? ' wr-tap-only' : ''}">
@@ -46,7 +63,12 @@ export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = 
       </td>`).join('');
 }
 
-/** An output's name, beside its meter's tag (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */
+/**
+ * Gives the name of an output beside the tag of its meter (the 400 Hz name switches 400 / 100 Hz; an MXL name opens its
+ * flow).
+ *
+ * Why: the output modules and the API card show it.
+ */
 export function outName(idx: number, pod33LowHz: 400 | 100): string {
   const c = OUTPUTS[idx];
   return idx === OUT_POD33_LOW
@@ -56,10 +78,15 @@ export function outName(idx: number, pod33LowHz: 400 | 100): string {
       : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`;
 }
 
-/** The tapes on the output meters' black (user, 2026-12-08: "ditto this... masking tape"): a click on the black puts one on. */
+/**
+ * The tapes on the black of the output meters (user, 2026-12-08: "ditto this... masking tape"): a click on the black
+ * puts one on.
+ *
+ * Why: the user can label an output by hand.
+ */
 export const outTapes = tapeStore('xtm.router');
 
-/** A module's meter: each output's square VU with its tag and name on the case's black. */
+/** Gives the meter of a module: the square VU of the output with its tag and name on the black of the case. Why: each output module shows its level. */
 export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', _pod33LowHz: 400 | 100, meter: (overlay: string) => string): string {
   return `
     <${cell} class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>

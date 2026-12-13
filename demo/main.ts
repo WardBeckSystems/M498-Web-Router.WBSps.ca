@@ -1,5 +1,9 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/** Standalone demo: a logging stub engine and a sine-wobble level source. */
+/**
+ * Standalone demo of the Web Router: a logging stub engine and a sine-wobble level source.
+ *
+ * Why a separate file: the router can be tried without the XTM audio engine. Used by: index.html (npm run dev).
+ */
 import { WebRouter, type WebRouterAudio } from '../src';
 import '../src/web-router.css';
 

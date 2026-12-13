@@ -1,18 +1,18 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * Web Router — Ward-Beck Systems browser routing console.
+ * Web Router: the browser routing console of Ward-Beck Systems.
  *
- *   One grid: each input row starts with its strip (name · level · VU ·
- *   always listening, click to play) followed by its crosspoints; the bottom row holds each
- *   output's name · VU · level · -20 dB. A crosspoint is the mute: there
- *   are no separate mute or "to speakers" buttons.
+ * What: one grid. Each input row starts with its strip (name · level · VU · always listening, click to play), and its
+ * crosspoints follow. Each output module has its name, VU, level and −20 dB. A crosspoint is the mute: there are no
+ * separate mute or "to speakers" keys. 8 inputs × 16 outputs (MTR 1-4, RTR 1-12). CH 8 is the receiver: the Tap joins
+ * the chosen network stream (AES67 / RAVENNA / SAP, an RX line) into its own MXL ring.
  *
- * The router owns the POD-33 and ABB-1 generator state (CH 3 / CH 4 engage
- * them), but not their control panels: a host can build those against
- * setPod33 / setPod33Config / setBitBuddy / setBitBuddyConfig / onChange.
+ * The router keeps the state of the POD-33 and ABB-1 generators (CH 3 / CH 4 engage them), but not their control
+ * panels: a host can make those with setPod33 / setPod33Config / setBitBuddy / setBitBuddyConfig / onChange.
  *
- * 8 inputs × 16 outputs (MTR 1-4, RTR 1-12). CH 8 is the receiver: the TAP joins the chosen network stream
- * (AES67 / RAVENNA / SAP, an RX line) into its own MXL ring.
+ * Why this file: it holds the WebRouter class, the state of the whole router. The markup of the modules (m498.ts,
+ * output-module.ts, receiver.ts, rx8.ts, ams81.ts, hw-outputs.ts), the presets (presets.ts) and the data (kit.ts,
+ * types.ts) are in their own files. The XTM (src/) and the demo (demo/main.ts) use it through index.ts.
  */
 
 import { onState } from '../../src/state/statebase';
@@ -41,6 +41,7 @@ import {
   IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW, ROW_RX, saveRowRx, TAB_FLOW,
 } from './kit';
 import { sharedTabUplink } from './tab-uplink';
+import { PRESETS, cloneMatrix } from './presets';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -51,71 +52,44 @@ import { chinClick } from '../../src/modules/masking-tape';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
 import { Rx8, rx8Module, rxModules, renderAlias, askAlias } from './rx8';
 
-/** The M498 inputs' aliases (localStorage; the XTM's INPUT captions read the same key: src/app/input-assign.ts) */
+/**
+ * The localStorage key of the aliases of the M498 inputs (src/app/input-assign.ts reads the same key).
+ *
+ * Why: the M498 inputs and the INPUT captions of the XTM read the same key.
+ */
 const IN_ALIAS_KEY = 'wr.inAlias';
-/** what a POD-33 reference can play from its selector, Hz (0 = silence) */
+/**
+ * The frequencies that a POD-33 reference can play from its selector, Hz (0 = silence).
+ *
+ * Why: the POD-33 reference selector offers these.
+ */
 const POD_HZ = [1000, 400, 100, 10000, 0];
-/** the Bit Spitter's patterns on its selector */
+/** The patterns of the Bit Spitter on its selector. Why: the Bit Spitter selector offers these. */
 const BIT_PATTERNS: [BitBuddyConfig['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
 
 export { INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW } from './kit';
 export type { RxStream } from './receiver';
 
+/** The MXL flow of the master bus of the Tap. Why: the meters read this flow when no generator plays. */
 const FLOW_MASTER = 'wbs-flow-master-stereo';
+/** The MXL flow of REF 1 of the POD-33. Why: REF 1 sends on this flow. */
 const FLOW_TONE = 'wbs-flow-ref-tone';
-/** REF n's own flow on the TAP (REF 1 wbs-flow-ref-tone, REF 2 … 4 wbs-flow-ref-tone-2 … -4) */
+/**
+ * Gives the flow of REF n in the Tap (REF 1 wbs-flow-ref-tone, REF 2 … 4 wbs-flow-ref-tone-2 … -4).
+ *
+ * Why: each REF has its own flow.
+ */
 const refFlow = (n: number) => (n ? `${FLOW_TONE}-${n + 1}` : FLOW_TONE);
+/** The localStorage key of the on / off state of the REFs. Why: the REFs stay on or off after a reload. */
 const POD_ON_KEY = 'wr.pod33.on';
+/** The MXL flow of the Bit Spitter. Why: the meters read this flow while the Bit Spitter plays. */
 const FLOW_BITS = 'wbs-flow-bit-spitter';
 
-const PRESETS_4ROW: Record<string, { matrix: boolean[][]; select?: number }> = {
-  broadcast: {
-    select: 1,
-    matrix: [
-      [false, false, false, false, false, false, false, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false],
-      [false, false, false, false, true, false, false, true, false, false],
-      [false, false, false, false, true, false, false, false, false, true],
-    ],
-  },
-  pod33: {
-    select: 2,
-    matrix: [
-      [false, false, false, false, false, false, false, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false],
-      [false, false, false, false, true, true, true, true, false, false],
-      [false, false, false, false, true, false, false, false, false, true],
-    ],
-  },
-  bitbuddy: {
-    select: 3,
-    matrix: [
-      [false, false, false, false, false, false, false, false, false, false],
-      [false, false, false, false, true, false, false, false, false, false],
-      [false, false, false, false, true, false, false, true, false, false],
-      [false, false, false, false, true, true, true, false, false, true],
-    ],
-  },
-  all: {
-    matrix: Array.from({ length: 4 }, () => [false, false, false, false, true, false, false, true, false, true]),
-  },
-};
-
-/** Presets are written with one POD-33 row; AES1 takes its routes, AES2-4 start unrouted. */
-const expandPod33 = (m: boolean[][]): boolean[][] => [
-  ...m.slice(0, IN_POD33 + 1),
-  ...Array.from({ length: POD33_OUTS - 1 }, () => new Array(m[0].length).fill(false)),
-  ...m.slice(IN_POD33 + 1),
-];
-const toRow = (r: number | undefined) => (r === undefined || r <= IN_POD33 ? r : r + POD33_OUTS - 1);
-/** …and the receiver rows start unrouted. */
-const withRx = (m: boolean[][]): boolean[][] => [...m, ...Object.keys(RECEIVERS).map(() => new Array(m[0].length).fill(false))];
-const PRESETS: Record<string, { matrix: boolean[][]; select?: number }> = Object.fromEntries(
-  Object.entries(PRESETS_4ROW).map(([k, p]) => [k, { matrix: withRx(expandPod33(p.matrix)), select: toRow(p.select) }]),
-);
-
-const cloneMatrix = (m: boolean[][]) => m.map((row) => [...row, ...new Array(Math.max(0, OUTPUTS.length - row.length)).fill(false)]);
-
+/**
+ * The router: 8 inputs × 16 outputs, its generators (POD-33, Bit Spitter), its receivers, its meters and its wires.
+ *
+ * Why: the XTM, its tabs and its other modules use one router object for all routing state.
+ */
 export class WebRouter {
   readonly container: HTMLElement;
   private audio: WebRouterAudio | null;
@@ -132,8 +106,15 @@ export class WebRouter {
   rxMxl: RxStream[] = [];
   /** The point on the meters (GET /api/testpoint), as `kind|ref`. */
   private meterPoint = '';
+  /**
+   * Gives all streams: the announced ones and the MXL flows. Why: the pickers and the feedback check use all streams.
+   */
   private rxAll(): RxStream[] { return [...this.rxStreams, ...this.rxMxl]; }
-  /** A stream's name: its RX-8 alias (user, 2026-12-06: "receive name, then new alias"), else the name it came with */
+  /**
+   * A stream's name: its RX-8 alias (user, 2026-12-06: "receive name, then new alias"), else the name it came with
+   *
+   * Why: the router names a stream by the alias that the user gave it.
+   */
   private rxName(ref: string): string | undefined { return this.rx8?.aliasOf(ref) || this.rxAll().find((s) => s.id === ref)?.name; }
   /** What each receiver row is set to (stream id) and the TAP's word on it. */
   rxChoice: Record<number, string> = {};
@@ -229,6 +210,11 @@ export class WebRouter {
   /** The API card's resolver is registered once, however often the router is mounted again. */
   private apiHover = false;
 
+  /**
+   * Makes the router in `container` and reads the picks that this browser kept (receivers, sound card, aliases).
+   *
+   * Why: the host makes one router and mounts it.
+   */
   constructor(container: HTMLElement, opts: WebRouterOptions = {}) {
     this.container = container;
     this.audio = opts.audio ?? null;
@@ -245,7 +231,7 @@ export class WebRouter {
     this.exclusive(PRESETS.broadcast.select); // one input per output from the start
   }
 
-  /** Render the router into its container and wire events. */
+  /** Render the router into its container and wire events. Why: the host calls it to show the router. */
   mount(): this {
     installKnobDefs(); // the square VU's gradients (its card, lamp, case), once in the document
     this.container.innerHTML = this.renderHtml();
@@ -289,14 +275,19 @@ export class WebRouter {
   }
 
   /**
-   * The Speakers' and the Cue/HP's side of their M475As (the Monitoring rack, Monitor.WBSps.ca): their
-   * grid columns are hidden, the M475A's INPUT keys choose the input.
+   * The Speakers' and the Cue/HP's side of their M475As (the Monitoring rack, Monitor.WBSps.ca): their grid columns are
+   * hidden, the M475A's INPUT keys choose the input.
+   *
+   * Why: the M475As in the Monitoring rack choose the input of these outputs.
    */
   monitorLinks(): { speakers: RouterLink; cue: RouterLink } {
     return { speakers: this.outLink(OUT_SPEAKERS), cue: this.outLink(OUT_CUE) };
   }
 
-  /** The hardware grid (TAP outputs → sound cards) in its own tab. */
+  /**
+   * The hardware grid (TAP outputs → sound cards) in its own tab. Why: the host can show the hardware grid in its own
+   * tab.
+   */
   mountHardware(el: HTMLElement): this {
     this.hwEl = el;
     el.innerHTML = `<div class="wr-rack"><div class="wr-grid-card wr-hw-card"></div></div>`;
@@ -304,6 +295,7 @@ export class WebRouter {
     return this;
   }
 
+  /** Makes the HW OUT grid one time, in its card. Why: the grid needs its card and the output meters of the router. */
   private mountHw(): void {
     const card = this.hwEl?.querySelector<HTMLElement>('.wr-hw-card');
     if (!card || this.hw) return;
@@ -311,9 +303,12 @@ export class WebRouter {
       tag === 'HW 1' ? this.outDb[OUT_SPEAKERS] ?? null : tag === 'HW 2' ? this.outDb[OUT_CUE] ?? null : null).mount();
   }
 
-  /** The receivers (CH 8 Network, the RX lines) in their own tab: which flow each one listens to,
-   *  an eye on its ring (drawEye from the host), and a stream entered by hand (address : port,
-   *  or a pasted SDP). */
+  /**
+   * The receivers (CH 8 Network, the RX lines) in their own tab: which flow each one listens to,  an eye on its ring
+   * (drawEye from the host), and a stream entered by hand (address : port,  or a pasted SDP).
+   *
+   * Why: the host shows the receivers in their own tab.
+   */
   mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
     this.rxEl = el;
@@ -368,10 +363,16 @@ export class WebRouter {
     return this;
   }
 
+  /** Sets the audio engine of the page. Why: the host can make the audio engine after the router. */
   setAudio(audio: WebRouterAudio | null): void {
     this.audio = audio;
   }
 
+  /**
+   * Stops the probes, the uplink, the observer and the poll, and empties the container.
+   *
+   * Why: the host calls it when it removes the router.
+   */
   destroy(): void {
     this.closeProbe();
     this.tabUplink.stop();
@@ -384,9 +385,11 @@ export class WebRouter {
   }
 
   /**
-   * Can `row` reach output `col`? Without the TAP the router is only the tab and the sound
-   * card to the meters and speakers: no generators, receivers, cue bus or transmitters, and
-   * nothing passes through the router. With it, the transmitters take only their own source.
+   * Can `row` reach output `col`? Without the TAP the router is only the tab and the sound card to the meters and
+   * speakers: no generators, receivers, cue bus or transmitters, and nothing passes through the router. With it, the
+   * transmitters take only their own source.
+   *
+   * Why: the grid shows a key only for a possible route.
    */
   canRoute(row: number, col: number): boolean {
     if (!this.daemonOnline && (row >= IN_POD33 || col >= OUT_CUE)) return false;
@@ -400,10 +403,11 @@ export class WebRouter {
   }
 
   /**
-   * A source may go to any number of outputs, but never back into itself: a sound card
-   * input that is a monitor / loopback of the outputs cannot feed HW 1 / HW 2, and a receiver
-   * listening to the TAP's own stream cannot go out again on the Repeater (any other received
-   * stream can).
+   * A source may go to any number of outputs, but never back into itself: a sound card input that is a monitor /
+   * loopback of the outputs cannot feed HW 1 / HW 2, and a receiver listening to the TAP's own stream cannot go out
+   * again on the Repeater (any other received stream can).
+   *
+   * Why: a feedback loop must not be possible.
    */
   private feedback(row: number, col: number): boolean {
     if (row === IN_SOUNDCARD && (col === OUT_SPEAKERS || col === OUT_CUE)) {
@@ -424,7 +428,10 @@ export class WebRouter {
   /** What the TAP patches into each router output (the first input's flow), as it last said */
   private routerTap: (string | null)[] = Array(ROUTER_OUTS).fill(null);
 
-  /** Tell the TAP what router output `col` takes (the input on it, or nothing). */
+  /**
+   * Tell the TAP what router output `col` takes (the input on it, or nothing). Why: the Tap makes the routes of the RTR
+   * outputs.
+   */
   private sendRouter(col: number): void {
     const row = this.matrix.findIndex((r) => r[col]);
     const flow = row >= 0 ? ROW_FLOW(row) : null;
@@ -439,12 +446,21 @@ export class WebRouter {
    *  all take, so it goes whatever picks it (sharing is the user's own act). Unshared or no TAP: nothing sent.
    *  Checked on each route and every tick of the daemon timer, on screen or not. */
   private tabUplink = sharedTabUplink(() => this.daemonUrl);
+  /**
+   * Sends the shared tab to the Tap while the Tap is online (see `tabUplink`), else stops it.
+   *
+   * Why: the Tap must have the shared tab while the router or a module uses it.
+   */
   private syncTabUplink(): void {
     this.tabUplink.sync(this.daemonOnline ? this.audio?.tabStream?.() ?? null : null);
   }
 
-  /** The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with
-   *  the one shown, REF 1 … 4, keeps the one shown). */
+  /**
+   * The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with  the
+   * one shown, REF 1 … 4, keeps the one shown).
+   *
+   * Why: each page shows the same routes.
+   */
   private readRouter(d: any): void {
     const outs: any[] = Array.isArray(d?.outputs) ? d.outputs : [];
     // the RTR keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
@@ -470,9 +486,13 @@ export class WebRouter {
   /** Each input's alias (the M498's yellow screens, 8 characters; '' = not named): its name everywhere. */
   inAlias: string[] = INPUTS.map(() => '');
 
-  /** Router output `n` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
-   *  list", "since they are a decision they generate something"): its POD02 module and what is routed into it, e.g.
-   *  "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5"; written on its masking tape: what the tape says. */
+  /**
+   * Router output `n` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
+   * list", "since they are a decision they generate something"): its POD02 module and what is routed into it, e.g.
+   * "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5"; written on its masking tape: what the tape says.
+   *
+   * Why: other lists show what each output makes.
+   */
   routerOutLabel(n: number): string {
     const col = OUT_ROUTER + n - 1;
     // its masking tape is its name (user, 2026-12-09: "all these should have names... this is what the masking tape shall be")
@@ -483,14 +503,22 @@ export class WebRouter {
     return `POD02 RTR ${n}${what ? ` · ${what}` : ''}`;
   }
 
-  /** The receivers' lines for another view's RX key (DISCOVERY, product audit 2026-12-10: a found stream to a receiver
-   *  in two clicks): RX 1 … 16, each its name (alias, else what it receives) and whether it receives already. */
+  /**
+   * The receivers' lines for another view's RX key (DISCOVERY, product audit 2026-12-10: a found stream to a receiver
+   * in two clicks): RX 1 … 16, each its name (alias, else what it receives) and whether it receives already.
+   *
+   * Why: DISCOVERY sends a found stream to a receiver.
+   */
   rxLineList(): { n: number; name: string; busy: boolean; ref: string }[] {
     return this.rx8?.lines() ?? [];
   }
 
-  /** Line `n` (0 … 15) receives a found stream: by its announced name when the pickers list it (an AES67 / SAP
-   *  session), else by its SDP (RAVENNA, NMOS). The ref taken, or null (no RX-8, nothing to receive by). */
+  /**
+   * Line `n` (0 … 15) receives a found stream: by its announced name when the pickers list it (an AES67 / SAP
+   * session), else by its SDP (RAVENNA, NMOS). The ref taken, or null (no RX-8, nothing to receive by).
+   *
+   * Why: DISCOVERY sends a found stream to a receiver in two clicks.
+   */
   receiveFound(n: number, name: string, sdp: string): string | null {
     const ref = this.rxStreams.some((s) => s.id === name) ? name : sdp.trim().startsWith('v=') ? sdp.trim() : '';
     if (!this.rx8 || !ref) return null;
@@ -498,12 +526,19 @@ export class WebRouter {
     return ref;
   }
 
-  /** Input `row`'s name: its alias, else the input's own name. */
+  /**
+   * Input `row`'s name: its alias, else the input's own name. Why: the router, the keys and the transmitters show this
+   * name.
+   */
   inputName(row: number): string {
     return this.inAlias[row] || INPUTS[row]?.name || '';
   }
 
-  /** What feeds router input `row`, by name: its alias, else the shared tab's title, the tone and level, the stream. */
+  /**
+   * What feeds router input `row`, by name: its alias, else the shared tab's title, the tone and level, the stream.
+   *
+   * Why: the screens tell what feeds each input.
+   */
   private sourceName(row: number): string {
     if (this.inAlias[row]) return this.inAlias[row];
     const hz = (f: number) => (f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
@@ -529,7 +564,11 @@ export class WebRouter {
     return INPUTS[row].name;
   }
 
-  /** Each transmitter's name, inherited from what is routed into it (else what it carries). */
+  /**
+   * Each transmitter's name, inherited from what is routed into it (else what it carries).
+   *
+   * Why: each transmitter announces a name that tells what it carries.
+   */
   transmitterNames(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [c, flow] of Object.entries(MXL_FLOW)) {
@@ -543,7 +582,11 @@ export class WebRouter {
     return out;
   }
 
-  /** What is routed into each transmitter's flow, input by input ("Browser Tab: <tab title>"), for its SDP i=. */
+  /**
+   * What is routed into each transmitter's flow, input by input ("Browser Tab: <tab title>"), for its SDP i=.
+   *
+   * Why: the SDP of each transmitter tells what feeds it.
+   */
   routedFrom(): Record<string, string[]> {
     const out: Record<string, string[]> = {};
     for (const [c, flow] of Object.entries(MXL_FLOW)) {
@@ -553,14 +596,21 @@ export class WebRouter {
     return out;
   }
 
-  /** An input as a transmitter's routed_from lists it ("Browser Tab: <tab title>"). */
+  /**
+   * An input as a transmitter's routed_from lists it ("Browser Tab: <tab title>"). Why: routedFrom lists each input by
+   * this name.
+   */
   private routedName(r: number): string {
     const what = this.sourceName(r);
     return what && what !== INPUTS[r].name ? `${INPUTS[r].name}: ${what}` : INPUTS[r].name;
   }
   private sentRoutedFrom = '';
 
-  /** Tell the TAP any transmitter name that changed (its SDP, SAP and Bonjour follow). */
+  /**
+   * Tell the TAP any transmitter name that changed (its SDP, SAP and Bonjour follow).
+   *
+   * Why: the SDP, SAP and Bonjour names follow the routes.
+   */
   private syncTxNames(): void {
     if (!this.daemonOnline) return;
     // what feeds each flow: the TAP writes it into the SDP (i=) and re-announces on a change
@@ -583,7 +633,11 @@ export class WebRouter {
     }
   }
 
-  /** The TAP went away: stop every generator, drop the routes it carried, back to tab / sound card. */
+  /**
+   * The TAP went away: stop every generator, drop the routes it carried, back to tab / sound card.
+   *
+   * Why: without the Tap the router has only the tab and the sound card.
+   */
   private goOffline(): void {
     this.daemonOnline = false;
     this.audio?.stopPod33Generator();
@@ -594,7 +648,12 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Poll the daemon's Bit Buddy so every page shows (and controls) the one shared generator. */
+  /**
+   * Polls the Tap: the Bit Buddy and the POD-33 (so that each page shows and controls the one shared generator), the
+   * transmitters, the MXL flows, the receivers and the router.
+   *
+   * Why: the page must follow the Tap: its generators, transmitters, streams and receivers.
+   */
   private watchDaemon(): void {
     if (this.daemonTimer !== null) return;
     const poll = () => {
@@ -715,13 +774,21 @@ export class WebRouter {
     }, 1500);
   }
 
-  /** The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars"). */
+  /**
+   * The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars").
+   *
+   * Why: the names show as the screens of the modules.
+   */
   private dotNames(root: ParentNode): void {
     root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', FAN_COLS));
     this.renderWhat();
   }
 
-  /** Type input `row`'s alias on the dot keyboard; it names the input everywhere from then on. */
+  /**
+   * Type input `row`'s alias on the dot keyboard; it names the input everywhere from then on.
+   *
+   * Why: the user names each input.
+   */
   private renameInput(row: number): void {
     const c = INPUTS[row];
     if (!c) return;
@@ -735,7 +802,11 @@ export class WebRouter {
     });
   }
 
-  /** The RX-8's lines (the RX-8 module's, else as this browser last kept them): [line, stream ref, name]. */
+  /**
+   * The RX-8's lines (the RX-8 module's, else as this browser last kept them): [line, stream ref, name].
+   *
+   * Why: the input pickers list the RX-8 lines.
+   */
   private rxLines(): [number, string, string][] {
     if (this.rx8) return this.rx8.picks().map((p) => [p.n, p.ref, p.name]);
     try {
@@ -744,7 +815,11 @@ export class WebRouter {
     } catch { return []; }
   }
 
-  /** What any input can receive (user, 2026-12-09: "i want to be able to rx anything"): the RX-8's lines, every stream. */
+  /**
+   * What any input can receive (user, 2026-12-09: "i want to be able to rx anything"): the RX-8's lines, every stream.
+   *
+   * Why: each input can receive a stream.
+   */
   private rxOptions(row: number): string {
     const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
     const lines = this.rxLines();
@@ -758,7 +833,12 @@ export class WebRouter {
         : this.rxMxl.length ? `<option value="__more">More: ${this.rxMxl.length} MXL flows…</option>` : '');
   }
 
-  /** Input `row` receives: an RX-8 line (rx8:n), or a stream (rxs:ref) taken by the RX-8 line under the row (line row + 1). */
+  /**
+   * Input `row` receives: an RX-8 line (rx8:n), or a stream (rxs:ref) taken by the RX-8 line under the row (line row +
+   * 1).
+   *
+   * Why: a pick of a stream on an input starts its receiver.
+   */
   private receiveOn(row: number, v: string): void {
     let n: number;
     if (v.startsWith('rx8:')) n = +v.slice(4);
@@ -780,7 +860,11 @@ export class WebRouter {
     this.renderWhat();
   }
 
-  /** An input selector's pick (not the sound card's or a receiver's, which have their own): the tab, a tone, a pattern. */
+  /**
+   * An input selector's pick (not the sound card's or a receiver's, which have their own): the tab, a tone, a pattern.
+   *
+   * Why: each input picks its own source.
+   */
   private pickInput(row: number, v: string): void {
     if (row === IN_TAB) {
       if (v === '__share') { this.audio?.connectSystemAudio('browser', true); this.selectInput(IN_TAB); }
@@ -795,7 +879,11 @@ export class WebRouter {
 
   private inPickKey = '';
 
-  /** The M498's selectors (their lists, when what they offer changed) and the aliases under them. */
+  /**
+   * The M498's selectors (their lists, when what they offer changed) and the aliases under them.
+   *
+   * Why: the selectors follow what the Tap offers.
+   */
   private renderInPicks(): void {
     const b = this.bitBuddyConfig;
     const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, b.pattern, b.tone, b.fileName ?? '', ROW_RX, this.rxAll().map((x) => x.id), this.rxLines()]);
@@ -810,7 +898,10 @@ export class WebRouter {
     });
   }
 
-  /** One M498 selector's list (input `r`), when what it offers changed. */
+  /**
+   * One M498 selector's list (input `r`), when what it offers changed. Why: the list is made again only when it
+   * changed.
+   */
   private fillInPick(sel: HTMLSelectElement, r: number, fresh: boolean): void {
     const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
     const hz = (f: number) => (!f ? 'Silence' : f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
@@ -839,7 +930,12 @@ export class WebRouter {
     }
   }
 
-  /** Line 2 of an input's screen: what feeds it, without its name again (the receivers' is their stream, set by renderRx). */
+  /**
+   * Line 2 of an input's screen: what feeds it, without its name again (the receivers' is their stream, set by
+   * renderRx).
+   *
+   * Why: the screens tell what feeds each input.
+   */
   private renderWhat(): void {
     this.renderInPicks();
     INPUTS.forEach((_, r) => {
@@ -853,13 +949,14 @@ export class WebRouter {
     });
   }
 
-  /** Put `text` on input `row`'s second line (the M498's screen). */
+  /** Put `text` on input `row`'s second line (the M498's screen). Why: renderWhat and the receivers call it. */
   private setWhat(row: number, text: string): void {
     setWhat(this.container, row, text);
   }
 
   // ───────────────────────────── markup ─────────────────────────────
 
+  /** Gives the markup of the two router racks. Why: mount puts this markup in the container. */
   private renderHtml(): string {
     // two racks (user, 2026-12-08: "X 2", "but with 8 inputs total", "each module chooses one of those 8"): each the
     // M498 (the same eight inputs: the second a mirror, picked and named on either) and eight output modules, one
@@ -894,29 +991,46 @@ export class WebRouter {
       </div>`;
   }
 
-  /** Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow. */
+  /**
+   * Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow.
+   *
+   * Why: each row of the grid starts with its input.
+   */
   private renderInputRow(c: RouterChannel, idx: number, outs: number[], mirror = false): string {
     // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
       ${m498Cells(c, idx, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', idx, tag, 'crop'))}${crosspointCells(c, idx, outs)}</tr>`;
   }
 
-  /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
+  /**
+   * A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot.
+   *
+   * Why: each output module shows its meter.
+   */
   private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
     return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over, true));
   }
 
-  /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
   /** the channel-bar boxes, found again only when the router's markup changed (not every frame: 2026-12-10, a page
    *  too busy to read the TAP's flow) */
   private chBoxes: HTMLElement[] = [];
   /** the crosspoint keys, likewise */
   private xpKeys: HTMLElement[] = [];
+  /**
+   * Gives the boxes of the channel bars, found again only when the markup changed. Why: a search on each frame costs
+   * too much.
+   */
   private chBars(): HTMLElement[] {
     if (!this.chBoxes.length || !this.chBoxes[0].isConnected || !this.chBoxes[this.chBoxes.length - 1].isConnected)
       this.chBoxes = [...this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]')];
     return this.chBoxes;
   }
+  /**
+   * Draws a bar for each channel of a receiver row (5.1 / 7.1 named by speaker), only when its stream has more than two
+   * channels.
+   *
+   * Why: a stream with more than two channels shows each channel.
+   */
   private drawChannelBars(): void {
     this.chBars().forEach((box) => {
       const dbs = box.dataset.outch !== undefined ? this.outCh[+box.dataset.outch] : this.srcCh[+box.dataset.chbars!];
@@ -936,9 +1050,10 @@ export class WebRouter {
   }
 
   /**
-   * A stereo VU of POD-33 reference tone `n` (0-3) drawn into `host` (the Ref Tones page): the same
-   * meter as its router strip, at the level the tone is set to while the POD-33 runs. Returns the
-   * per-frame redraw.
+   * A stereo VU of POD-33 reference tone `n` (0-3) drawn into `host` (the Ref Tones page): the same meter as its router
+   * strip, at the level the tone is set to while the POD-33 runs. Returns the per-frame redraw.
+   *
+   * Why: the Ref Tones page shows the meter of each REF.
    */
   refToneMeter(host: HTMLElement, n: number): () => void {
     let l: Element | null = null, r: Element | null = null, p: Element | null = null;
@@ -955,13 +1070,20 @@ export class WebRouter {
     };
   }
 
-  /** The strip's meter: the small square VU, `tag` on the black of its case. */
+  /**
+   * The strip's meter: the small square VU, `tag` on the black of its case. Why: the inputs and the outputs use the
+   * same meter.
+   */
   private meterPair(prefix: string, idx: number, tag = '', short: boolean | 'crop' = false): string {
     return renderSquareMeterPair(prefix, idx, tag, short);
   }
 
   // ───────────────────────────── events ─────────────────────────────
 
+  /**
+   * Connects one listener for the clicks, changes and keys of the router. Why: the controls of the router must do their
+   * job.
+   */
   private attachEvents(): void {
     const root = this.container;
     // One delegated listener: every control carries a data-* attribute.
@@ -1048,8 +1170,10 @@ export class WebRouter {
   // ───────────────────────────── the API card ─────────────────────────────
 
   /**
-   * What a router control is on the Audio Tap, for the card a resting pointer opens (src/app/api-hover.ts):
-   * the grid, the receivers tab and the hardware outputs. Null outside the router.
+   * What a router control is on the Audio Tap, for the card a resting pointer opens (src/app/api-hover.ts): the grid,
+   * the receivers tab and the hardware outputs. Null outside the router.
+   *
+   * Why: the API hover shows the call for each control.
    */
   private apiOf(el: Element): ApiTarget | null {
     const hw = this.hw?.apiOf(el);
@@ -1059,7 +1183,7 @@ export class WebRouter {
     return this.container.contains(el) ? this.gridApiOf(h) : null;
   }
 
-  /** The crosspoint grid and its input strips. */
+  /** The crosspoint grid and its input strips. Why: apiOf calls it for the grid. */
   private gridApiOf(h: HTMLElement): ApiTarget | null {
     const module = 'M498 Web Router';
     const does = 'Inputs down; the meter\'s INPUT 1–4 and the MXL67 transmitters across. One input per output.';
@@ -1133,7 +1257,7 @@ export class WebRouter {
       : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
   }
 
-  /** A receiver row: the stream it listens to (POST /api/receiver). */
+  /** A receiver row: the stream it listens to (POST /api/receiver). Why: the API cards of the receivers use it. */
   private rxApi(idx: number, ref: string, control = 'STREAM'): ApiTarget {
     const c = INPUTS[idx], slot = RECEIVERS[idx].slot, st = this.rxStatus[idx];
     const cur = this.rxChoice[idx] ?? '';
@@ -1145,7 +1269,11 @@ export class WebRouter {
     };
   }
 
-  /** The Receivers tab: the stream pickers, the hand-entered stream, the AMS-81 keys, faders, pans and CH ONs. */
+  /**
+   * The Receivers tab: the stream pickers, the hand-entered stream, the AMS-81 keys, faders, pans and CH ONs.
+   *
+   * Why: apiOf calls it for the receivers tab.
+   */
   private rxApiOf(h: HTMLElement): ApiTarget | null {
     if (h.matches('select[data-rx-pick]')) {
       const idx = +h.dataset.rxPick!, v = (h as HTMLSelectElement).value;
@@ -1173,12 +1301,20 @@ export class WebRouter {
   /** The transmitters' names and routed-from, one POST at a time (user, 2026-12-09: "no tap for a few seconds"): each
    *  re-announces its SDP (~0.2 s in the TAP), and twenty at once held all six of the page's connections to the TAP */
   private aesChain: Promise<unknown> = Promise.resolve();
+  /**
+   * Sends one POST /api/aes67 after the one before it. Why: many POSTs at one time held all connections of the page to
+   * the Tap (see `aesChain`).
+   */
   private postAes(body: unknown): void {
     this.aesChain = this.aesChain.then(() => fetch(`${this.daemonUrl}/api/aes67`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }).catch(() => {}));
   }
 
+  /**
+   * Sends a JSON POST to the Tap and ignores the reply. Why: the router sends many controls to the Tap; a fault is not
+   * shown.
+   */
   private post(path: string, body?: unknown): void {
     fetch(`${this.daemonUrl}${path}`, {
       method: 'POST',
@@ -1187,16 +1323,21 @@ export class WebRouter {
     }).catch(() => {});
   }
 
+  /** Resumes the audio context. Why: a browser starts the audio context suspended until a hand acts. */
   private resumeAudio(): void {
     const ctx = this.audio?.ctx;
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
+  /** Gives the speaker gain: the level, −20 dB when dimmed. Why: the speakers use the level and the dim together. */
   private monitorGain(): number {
     return this.speakerLevel * (this.outDims[OUT_SPEAKERS] ? 0.1 : 1);
   }
 
-  /** Set the speaker level (0…1); the -20 dB dim still applies on top. */
+  /**
+   * Set the speaker level (0…1); the -20 dB dim still applies on top. Why: the strip fader and Settings → Monitor
+   * Volume set it.
+   */
   setSpeakerLevel(v: number): void {
     const lvl = Math.max(0, Math.min(1, isFinite(v) ? v : this.speakerLevel));
     if (lvl === this.speakerLevel) return;
@@ -1205,7 +1346,9 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Re-derive the physical monitor (speakers) state from the matrix. */
+  /**
+   * Re-derive the physical monitor (speakers) state from the matrix. Why: the speakers and Cue/HP follow the routes.
+   */
   private syncMonitor(): void {
     if (!this.audio) return;
     // Speakers: through the TAP's HW 1 bus when it runs (the hardware tab picks the card)
@@ -1222,15 +1365,21 @@ export class WebRouter {
   }
 
   /**
-   * After any route or generator change: check what the TAP is actually doing against what
-   * the router asked for, and re-send whatever did not take (twice: right away and once the
-   * TAP's workers have had time to start). The router's word wins here.
+   * After any route or generator change: check what the TAP is actually doing against what the router asked for, and
+   * re-send whatever did not take (twice: right away and once the TAP's workers have had time to start). The router's
+   * word wins here.
+   *
+   * Why: a change can fail to take in the Tap.
    */
   private kick(): void {
     for (const t of this.kickTimers) clearTimeout(t);
     this.kickTimers = [400, 1600].map((ms) => window.setTimeout(() => void this.reconcile(), ms));
   }
 
+  /**
+   * Compares the Tap with the router and sends again what did not take (see `kick`). Why: the Tap must do what the
+   * router asked.
+   */
   private async reconcile(): Promise<void> {
     if (this.daemonOnline) {
       try {
@@ -1257,6 +1406,10 @@ export class WebRouter {
     this.refresh();
   }
 
+  /**
+   * Tells the host which flow plays now (the Bit Spitter, a REF or the master bus). Why: the meters read the flow of
+   * what plays.
+   */
   private hintFlow(): void {
     const ref = isPod33Row(this.activeInput) ? this.activeInput - IN_POD33 : -1;
     const flow = this.bitBuddyEngaged && (this.activeInput === IN_BITBUDDY || ref < 0)
@@ -1278,6 +1431,11 @@ export class WebRouter {
   /** output → since when its input has been silent (or, on fall-back, back) */
   private fbSince = new Map<number, number>();
 
+  /**
+   * Sets or clears input `row` as the fall-back of output `col` (kept in this browser).
+   *
+   * Why: the user picks the fall-back input of an output.
+   */
   toggleFallback(row: number, col: number): void {
     if (this.fallback[col] === row) { delete this.fallback[col]; if (this.onFb.has(col)) { const m = this.onFb.get(col)!; this.onFb.delete(col); this.toggleCrosspoint(m, col); } }
     else this.fallback[col] = row;
@@ -1285,6 +1443,7 @@ export class WebRouter {
     this.paintFallback();
   }
 
+  /** Lights the fall-back keys. Why: the fall-back keys show which input is the fall-back and if it is in use. */
   private paintFallback(): void {
     this.container.querySelectorAll<HTMLElement>('.wr-fb-btn[data-fb-row]').forEach((b) => {
       const r = +b.dataset.fbRow!, c = +b.dataset.fbCol!;
@@ -1296,8 +1455,12 @@ export class WebRouter {
     });
   }
 
-  /** Each frame: an output whose input has been silent (below −60 dBFS) 3 s takes its fall-back (if that has
-   *  signal); on its fall-back, its own input back for 1 s returns it. */
+  /**
+   * Each frame: an output whose input has been silent (below −60 dBFS) 3 s takes its fall-back (if that has  signal);
+   * on its fall-back, its own input back for 1 s returns it.
+   *
+   * Why: an output must not stay silent when a second input has signal.
+   */
   private fallbackTick(rowDb: [number, number][]): void {
     const now = performance.now(), loud = (r: number) => Math.max(...(rowDb[r] ?? [-120, -120])) > -60;
     for (const [k, fb] of Object.entries(this.fallback)) {
@@ -1319,11 +1482,16 @@ export class WebRouter {
   /** One step back (product audit 2026-12-10: a lit crosspoint pressed by mistake emptied a route, no way back): the
    *  output last changed by a hand and what fed it before. Ctrl+Z (⌘Z) while the router or the monitors show. */
   private undoStep: { col: number; row: number } | null = null;
+  /** Keeps what fed output `col` before a hand changes it. Why: undoRoute puts it back. */
   private remember(col: number): void {
     this.undoStep = { col, row: this.matrix.findIndex((r) => r[col]) };
   }
 
-  /** Undo the last crosspoint or output source a hand changed (one step); false when there is none. */
+  /**
+   * Undo the last crosspoint or output source a hand changed (one step); false when there is none.
+   *
+   * Why: a crosspoint pushed by mistake can empty a route.
+   */
   undoRoute(): boolean {
     const u = this.undoStep;
     if (!u) return false;
@@ -1334,7 +1502,11 @@ export class WebRouter {
     return true;
   }
 
-  /** OFF under an output's crosspoints: the input on it taken off (Ctrl+Z puts it back). */
+  /**
+   * OFF under an output's crosspoints: the input on it taken off (Ctrl+Z puts it back).
+   *
+   * Why: a lit crosspoint pushed again does nothing, so this is the only way to empty an output.
+   */
   outputOff(col: number): void {
     const cur = this.matrix.findIndex((r) => r[col]);
     if (cur < 0) return;
@@ -1343,6 +1515,12 @@ export class WebRouter {
     this.toggleCrosspoint(cur, col);
   }
 
+  /**
+   * Routes input `row` to output `col` (one input on each output): the meters, the speakers, the transmitters and the
+   * RTR outputs.
+   *
+   * Why: a click on a crosspoint calls it.
+   */
   toggleCrosspoint(row: number, col: number): void {
     if (!this.canRoute(row, col)) return;
     if (col < METERS) {
@@ -1374,13 +1552,17 @@ export class WebRouter {
     this.kick();
   }
 
-  /** Exclusive 1:1: putting `row` on output `col` takes every other input off it. */
+  /** Exclusive 1:1: putting `row` on output `col` takes every other input off it. Why: an output takes one input. */
   private route(row: number, col: number, on: boolean): void {
     if (on) this.matrix.forEach((r, i) => { r[col] = i === row; });
     else this.matrix[row][col] = false;
   }
 
-  /** Presets may list several sources per output: keep one (the selected input, else the first). */
+  /**
+   * Presets may list several sources per output: keep one (the selected input, else the first).
+   *
+   * Why: an output takes one input.
+   */
   private exclusive(prefer?: number): void {
     const cols = this.matrix[0]?.length ?? 0;
     for (let c = 0; c < cols; c++) {
@@ -1389,6 +1571,10 @@ export class WebRouter {
     }
   }
 
+  /**
+   * Plays input `idx`: the tab, the sound card, a generator or a receiver. Why: a click on an input strip or a meter
+   * key plays that input.
+   */
   selectInput(idx: number): void {
     if (!this.daemonOnline && idx >= IN_POD33) return; // generators and receivers need the TAP
     // One input at a time for the Bit Spitter; the POD-33's REFs each run on their own (only the one picked is listened to)
@@ -1422,7 +1608,11 @@ export class WebRouter {
 
   private scWatch = false;
 
-  /** CH 1's list: every sound card input the browser offers (names appear once audio is allowed). */
+  /**
+   * CH 1's list: every sound card input the browser offers (names appear once audio is allowed).
+   *
+   * Why: the user picks the sound card of CH 1.
+   */
   private async loadSoundCards(): Promise<void> {
     try {
       const devs = await navigator.mediaDevices.enumerateDevices();
@@ -1433,7 +1623,7 @@ export class WebRouter {
     this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel));
   }
 
-  /** One CH 1 selector (both racks' M498s): the sound cards. */
+  /** One CH 1 selector (both racks' M498s): the sound cards. Why: each M498 has the same sound card picker. */
   private fillScPick(sel: HTMLSelectElement): void {
     if (document.activeElement === sel) return;
     const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -1451,7 +1641,7 @@ export class WebRouter {
     sel.value = ROW_RX[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RX[IN_SOUNDCARD]}` : this.scDevice;
   }
 
-  /** Choose CH 1's sound card input; it plays straight away. */
+  /** Choose CH 1's sound card input; it plays straight away. Why: the picker of CH 1 calls it. */
   setSoundCard(deviceId: string): void {
     this.scDevice = deviceId;
     this.scDenied = false;
@@ -1462,7 +1652,11 @@ export class WebRouter {
     void this.loadSoundCards(); // names appear once the browser has been allowed the input
   }
 
-  /** Pick the stream a receiver row listens to; a live row switches over straight away. */
+  /**
+   * Pick the stream a receiver row listens to; a live row switches over straight away.
+   *
+   * Why: the pickers of the receivers call it.
+   */
   setReceiver(idx: number, streamId: string): void {
     if (!isRxRow(idx)) return;
     if (streamId) this.rxChoice[idx] = streamId; else delete this.rxChoice[idx];
@@ -1479,7 +1673,10 @@ export class WebRouter {
     this.startReceiver(idx); // listening from now on, played or not
   }
 
-  /** Have the TAP receive the row's stream, then play the receiver's MXL flow. */
+  /**
+   * Have the TAP receive the row's stream, then play the receiver's MXL flow. Why: a receiver row plays only what the
+   * Tap receives.
+   */
   private startReceiver(idx: number): void {
     const rx = RECEIVERS[idx];
     const ref = this.rxChoice[idx];
@@ -1501,7 +1698,11 @@ export class WebRouter {
     });
   }
 
-  /** What POST /api/receiver takes to have receiver row `idx` listen to stream `ref` (none: stop it). */
+  /**
+   * What POST /api/receiver takes to have receiver row `idx` listen to stream `ref` (none: stop it).
+   *
+   * Why: startReceiver and the API card use it.
+   */
   private rxBody(idx: number, ref: string): Record<string, unknown> {
     const slot = RECEIVERS[idx].slot;
     if (!ref) return { slot, stop: true };
@@ -1511,7 +1712,7 @@ export class WebRouter {
     return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label };
   }
 
-  /** Change a receiver's AMS-81 (the TAP saves it); the reply is every fold-down. */
+  /** Change a receiver's AMS-81 (the TAP saves it); the reply is every fold-down. Why: the AMS-81 controls call it. */
   private postAms(body: Record<string, unknown>): void {
     fetch(`${this.daemonUrl}/api/ams81`, {
       method: 'POST',
@@ -1523,12 +1724,19 @@ export class WebRouter {
       .catch(() => {});
   }
 
-  /** AMS-81 rows: the lit selection, pairs past the stream's channels dark, the preset's mix grid. */
+  /**
+   * AMS-81 rows: the lit selection, pairs past the stream's channels dark, the preset's mix grid.
+   *
+   * Why: the AMS-81 controls show the state from the Tap.
+   */
   private renderAms(): void {
     renderAms81(this.rxEl, this.ams81, this.rxStatus, this.amsMem);
   }
 
-  /** Receiver rows: the stream list and what the TAP says about each one. */
+  /**
+   * Receiver rows: the stream list and what the TAP says about each one. Why: the pickers and the screens follow the
+   * streams and the Tap.
+   */
   private renderRx(): void {
     if (!this.built) return;
     // The data tab's marks: ● METER = on the meters (test point), ⇄ ROUTED = the other receiver listens to it
@@ -1592,10 +1800,12 @@ export class WebRouter {
   }
 
   /**
-   * The Speakers (HW 1) or Cue/HP (HW 2) output as its M475A drives it: INPUT keys = the router's
-   * inputs (one at a time: the crosspoint of the hidden column; the lit key pressed again: off).
-   * Choosing an input is the unmute, as the Cue/HP crosspoint always was. On the Speakers the wheel is
-   * the speaker level (monitorGain) and MUTE the router's; Cue/HP keeps the TAP's knob and MUTE.
+   * The Speakers (HW 1) or Cue/HP (HW 2) output as its M475A drives it: INPUT keys = the router's inputs (one at a
+   * time: the crosspoint of the hidden column; the lit key pressed again: off). Choosing an input is the unmute, as the
+   * Cue/HP crosspoint always was. On the Speakers the wheel is the speaker level (monitorGain) and MUTE the router's;
+   * Cue/HP keeps the TAP's knob and MUTE.
+   *
+   * Why: the M475A of each output controls it (monitorLinks).
    */
   private outLink(col: number): RouterLink {
     const cur = () => this.matrix.findIndex((r) => r[col]);
@@ -1625,7 +1835,7 @@ export class WebRouter {
     };
   }
 
-  /** Force a source onto Monitor 1 (speakers) and unmute it. */
+  /** Force a source onto Monitor 1 (speakers) and unmute it. Why: the host can put a source on the speakers. */
   routeToSpeakers(idx: number = this.activeInput): void {
     if (idx !== this.activeInput) this.selectInput(idx);
     this.route(idx, OUT_SPEAKERS, true);
@@ -1636,13 +1846,22 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Mirror the meter's INPUT 1-4 assignments: inputs[n] = router input on button n+1, or null. */
+  /**
+   * Mirror the meter's INPUT 1-4 assignments: inputs[n] = router input on button n+1, or null.
+   *
+   * Why: the meter keys and the meter columns of the router show the same inputs.
+   */
   setMeterInputs(inputs: (number | null)[]): void {
     for (let c = 0; c < METERS; c++) this.matrix.forEach((r, i) => { r[c] = inputs[c] === i; });
     this.meterInputs = inputs.slice(0, METERS);
     if (this.built) this.refresh();
   }
 
+  /**
+   * Sets the grid to preset `name` (presets.ts); the meter columns keep their inputs.
+   *
+   * Why: the host can set the whole grid to a preset.
+   */
   applyPreset(name: string): void {
     const p = PRESETS[name];
     if (!p) return;
@@ -1653,6 +1872,7 @@ export class WebRouter {
     else this.refresh();
   }
 
+  /** Turns the mute or the dim of output `idx` on or off. Why: the keys of an output call it. */
   private toggleOut(kind: 'mute' | 'dim', idx: number): void {
     const arr = kind === 'mute' ? this.outMutes : this.outDims;
     arr[idx] = !arr[idx];
@@ -1663,13 +1883,17 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** The POD-33 the old way (one unit): every REF on or off together. */
+  /** The POD-33 the old way (one unit): every REF on or off together. Why: the old control of one unit stays. */
   setPod33(on: boolean, sync = true): void {
     this.pod33On.forEach((_, n) => this.setPod33Ref(n, on, false));
     if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
   }
 
-  /** REF n on or off by itself (the others untouched): its own flow on the TAP, its own scope and VU. */
+  /**
+   * REF n on or off by itself (the others untouched): its own flow on the TAP, its own scope and VU.
+   *
+   * Why: each REF is a generator by itself.
+   */
   setPod33Ref(n: number, on: boolean, sync = true): void {
     if (n < 0 || n >= POD33_OUTS) return;
     this.pod33On[n] = on;
@@ -1681,35 +1905,52 @@ export class WebRouter {
     this.kick();
   }
 
-  /** The input picked is REF n: the TAP plays it into the input bus too (the others only on their flows). */
+  /**
+   * The input picked is REF n: the TAP plays it into the input bus too (the others only on their flows).
+   *
+   * Why: only the REF picked goes into the input bus.
+   */
   private listening(n: number): boolean {
     return this.activeInput === IN_POD33 + n && this.pod33On[n];
   }
 
-  /** REF n as this page has it, to the TAP. */
+  /** REF n as this page has it, to the TAP. Why: each REF control sends its state. */
   private sendRef(n: number): void {
     this.post('/api/test_tone', { ref: n, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: this.pod33On[n], listen: this.listening(n) });
   }
 
-  /** Every REF to the TAP (it came back, or a reload). */
-  /** On connecting: only the REFs the TAP has differently (reconcile compares each), never all four again (user,
-   *  2026-12-09: "no tap for a few seconds": four POSTs that each restarted the tones held the page's connections) */
+  /**
+   * Sends to the Tap, on connecting, only the REFs that the Tap has differently (reconcile compares each). It never
+   * sends all four again (user, 2026-12-09: "no tap for a few seconds": four POSTs that each restarted the tones held
+   * the connections of the page).
+   *
+   * Why: the Tap must have the REFs as this page has them, without restarting all tones.
+   */
   private pushRefs(): void {
     void this.reconcile();
   }
 
-  /** The browser's own copy plays the REF picked as the input (while on), nothing else. */
+  /**
+   * The browser's own copy plays the REF picked as the input (while on), nothing else.
+   *
+   * Why: without the Tap the page plays the REF itself.
+   */
   private playLocal(): void {
     const n = this.activeInput - IN_POD33;
     if (isPod33Row(this.activeInput) && this.pod33On[n]) this.audio?.startPod33Generator({ ...this.pod33Config, ...this.pod33Outputs[n] });
     else this.audio?.stopPod33Generator();
   }
 
-  /** Another input took over (the meter keys): the POD-33's REFs keep running, only nothing listens to them here. */
+  /**
+   * Another input took over (the meter keys): the POD-33's REFs keep running, only nothing listens to them here.
+   *
+   * Why: another input took over, but the REFs keep running.
+   */
   quietPod33(): void {
     this.audio?.stopPod33Generator();
   }
 
+  /** Turns the Bit Spitter on or off in the Tap and on this page. Why: the Bit Spitter control calls it. */
   setBitBuddy(on: boolean, sync = true): void {
     this.bbLocalAt = Date.now();
     this.post('/api/bitbuddy', on ? this.bitBuddyPayload() : { active: false });
@@ -1717,7 +1958,11 @@ export class WebRouter {
     this.kick();
   }
 
-  /** Local state for the shared Bit Buddy; sound comes from the browser only when the daemon is away. */
+  /**
+   * Local state for the shared Bit Buddy; sound comes from the browser only when the daemon is away.
+   *
+   * Why: each page reflects the one generator.
+   */
   private applyBitBuddy(on: boolean, sync = true): void {
     this.bitBuddyEngaged = on;
     this.route(IN_BITBUDDY, OUT_SPEAKERS, on);
@@ -1728,6 +1973,7 @@ export class WebRouter {
     if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
   }
 
+  /** Gives the body of POST /api/bitbuddy for the settings of this page. Why: setBitBuddy and the restarts send it. */
   private bitBuddyPayload() {
     const b = this.bitBuddyConfig;
     return {
@@ -1738,8 +1984,10 @@ export class WebRouter {
   }
 
   /**
-   * The Bit Spitter's looped file (WAV / MP3, decoded by the page): sent to the TAP as
-   * 16-bit stereo so it plays there too, then selected as the source.
+   * The Bit Spitter's looped file (WAV / MP3, decoded by the page): sent to the TAP as 16-bit stereo so it plays there
+   * too, then selected as the source.
+   *
+   * Why: the user can loop a file on the Bit Spitter.
    */
   async setBitBuddyFile(name: string, l: Float32Array, r: Float32Array, rate: number): Promise<boolean> {
     let ok = true;
@@ -1763,19 +2011,28 @@ export class WebRouter {
   }
 
   /**
-   * ABS-1 SAMPLE RATE = EXT locks to an AES reference. In XTM the reference is
-   * the POD-33 DARS generator: engaged at a rate the CS8412 accepts (30-50 kHz).
+   * ABS-1 SAMPLE RATE = EXT locks to an AES reference. In XTM the reference is the POD-33 DARS generator: engaged at a
+   * rate the CS8412 accepts (30-50 kHz).
+   *
+   * Why: EXT needs a reference to lock to.
    */
   get extRefLocked(): boolean {
     return this.pod33Engaged && this.pod33Config.refClock !== 'int96';
   }
 
-  /** Config handed to the audio engine: `ext` there means "EXT selected and unlocked" (muted). */
+  /**
+   * Config handed to the audio engine: `ext` there means "EXT selected and unlocked" (muted).
+   *
+   * Why: the engine mutes the generator when EXT has no lock.
+   */
   private spitterAudioConfig(): BitBuddyConfig {
     const b = this.bitBuddyConfig;
     return { ...b, ext: b.ext && !this.extRefLocked };
   }
 
+  /**
+   * Restarts the Bit Spitter when it is on EXT. Why: the Bit Spitter must lock again when the POD-33 reference changes.
+   */
   private restartSpitterIfExt(): void {
     if (!this.bitBuddyEngaged || !this.bitBuddyConfig.ext) return;
     // EXT follows the POD-33 reference: the TAP or the browser re-locks (or mutes)
@@ -1783,24 +2040,29 @@ export class WebRouter {
     else this.audio?.startBitBuddyGenerator(this.spitterAudioConfig());
   }
 
-  /** Play POD-33 output n (0-3): its own frequency, level and channel, the unit's reference. */
-  /** Play POD-33 output n (0-3): it becomes the output the POD-33 sends, and the POD-33 runs. */
+  /**
+   * Plays POD-33 output n (0-3): it becomes the output that the POD-33 sends (its own frequency, level and channel, the
+   * reference of the unit), and the POD-33 runs.
+   *
+   * Why: the POD-33 control plays one output.
+   */
   playPod33Output(n: number): void {
     this.usePod33Output(n);
     this.setPod33Ref(n, true);
   }
 
+  /** Makes POD-33 output n the output being played. Why: pod33Config is the output being played. */
   private usePod33Output(n: number): void {
     this.pod33Out = Math.max(0, Math.min(POD33_OUTS - 1, n));
     Object.assign(this.pod33Config, this.pod33Outputs[this.pod33Out]);
   }
 
-  /** The output being played, as the TAP's /api/test_tone takes it. */
+  /** The output being played, as the TAP's /api/test_tone takes it. Why: each REF control sends it. */
   private toneBody(c: Pod33Config = this.pod33Config) {
     return { freq: c.freq, freq_r: c.freqR ?? null, level_db: c.levelDb, channel: c.channelMode, beep_hz: c.beep ?? 0, beep_left: !!c.beepLeft, pps: c.pps ?? 0 };
   }
 
-  /** Update one POD-33 output (0-3); the one playing restarts with it. */
+  /** Update one POD-33 output (0-3); the one playing restarts with it. Why: the POD-33 control changes one output. */
   setPod33Output(n: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
     const out = this.pod33Outputs[n];
     if (!out) return;
@@ -1811,8 +2073,12 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Update POD-33 settings (restarts the generator if it is running). Frequency, level and
-   *  channel apply to the output being played; the reference lock to the whole unit. */
+  /**
+   * Update POD-33 settings (restarts the generator if it is running). Frequency, level and  channel apply to the output
+   * being played; the reference lock to the whole unit.
+   *
+   * Why: the POD-33 control changes the unit.
+   */
   setPod33Config(patch: Partial<Pod33Config>): void {
     const { refClock: _ref, ...perOut } = patch;
     Object.assign(this.pod33Outputs[this.pod33Out], perOut);
@@ -1823,7 +2089,9 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Update ABB-1 settings (restarts the generator if it is running). */
+  /**
+   * Update ABB-1 settings (restarts the generator if it is running). Why: the Bit Spitter control changes its settings.
+   */
   setBitBuddyConfig(patch: Partial<BitBuddyConfig>): void {
     Object.assign(this.bitBuddyConfig, patch);
     if (!this.bitBuddyEngaged) { /* off: just remember the settings */ }
@@ -1832,7 +2100,11 @@ export class WebRouter {
     this.refresh();
   }
 
-  /** Subscribe to state changes (routing, generators, mutes). Returns an unsubscribe function. */
+  /**
+   * Subscribe to state changes (routing, generators, mutes). Returns an unsubscribe function.
+   *
+   * Why: the panels of the host follow the router.
+   */
   onChange(cb: (router: WebRouter) => void): () => void {
     this.listeners.add(cb);
     return () => this.listeners.delete(cb);
@@ -1840,7 +2112,11 @@ export class WebRouter {
 
   // ───────────────────────────── visuals ─────────────────────────────
 
-  /** True while an MXL flow picked elsewhere (Data view) is the meter source instead of a router input. */
+  /**
+   * True while an MXL flow picked elsewhere (Data view) is the meter source instead of a router input.
+   *
+   * Why: the router must not light an input that does not play.
+   */
   get externalSource(): boolean {
     const own = this.inputIsFlow && (this.audio as any)?.mxlFeed?.flowId === 'wbs-flow-master-stereo';
     return this.audio?.sourceType === 'mxl' && !isRxRow(this.activeInput) && !own;
@@ -1850,8 +2126,10 @@ export class WebRouter {
   private inputIsFlow = false;
 
   /**
-   * The meter's INPUT button plays router input `idx` by itself (no source is switched here):
-   * mark it as the router's active input so its strip, its column and its needles follow.
+   * The meter's INPUT button plays router input `idx` by itself (no source is switched here): mark it as the router's
+   * active input so its strip, its column and its needles follow.
+   *
+   * Why: the meter keys play inputs without the router.
    */
   markInput(idx: number): void {
     this.activeInput = idx;
@@ -1860,11 +2138,18 @@ export class WebRouter {
     this.refresh();
   }
 
+  /**
+   * Tells if input `i` has signal now: it plays, or it is a REF or the Bit Spitter that runs.
+   *
+   * Why: a live input glows (if it glows it goes).
+   */
   private isInputLive(i: number): boolean {
     return (i === this.activeInput && !this.externalSource) || (isPod33Row(i) && this.pod33On[i - IN_POD33]) || (i === IN_BITBUDDY && this.bitBuddyEngaged);
   }
 
-  /** Sync every button/LED/class to current state. Cheap; called after each change. */
+  /**
+   * Sync every button/LED/class to current state. Cheap; called after each change. Why: each change must show at once.
+   */
   refresh(): void {
     const root = this.container;
     // Only a possible route is a button; without the TAP only the tab and sound card remain
@@ -1905,15 +2190,18 @@ export class WebRouter {
     this.listeners.forEach((cb) => cb(this));
   }
 
+  /** Draws the wires on the next frame. Why: many changes in one frame draw the wires one time. */
   private queueWires(): void {
     if (this.wireFrame) return;
     this.wireFrame = requestAnimationFrame(() => { this.wireFrame = 0; this.drawWires(); });
   }
 
   /**
-   * The signal flow, drawn: each made crosspoint gets a wire from its input strip, left to
-   * right along the row to the crosspoint, then up the column to the output, in the input's
-   * channel colour. Wires pass behind the other crosspoints (broken around their buttons).
+   * The signal flow, drawn: each made crosspoint gets a wire from its input strip, left to right along the row to the
+   * crosspoint, then up the column to the output, in the input's channel colour. Wires pass behind the other
+   * crosspoints (broken around their buttons).
+   *
+   * Why: the user sees the signal flow.
    */
   private drawWires(): void {
     // each part its own wires (ROUTER 1 / 2): a route crossing from one part to the other runs to that part's edge
@@ -1921,6 +2209,7 @@ export class WebRouter {
     this.container.querySelectorAll<HTMLElement>('.wr-wire-wrap').forEach((wrap) => this.drawPartWires(wrap));
   }
 
+  /** Draws the wires of one part (ROUTER 1 / 2). Why: drawWires calls it for each part. */
   private drawPartWires(wrap: HTMLElement): void {
     const svg = wrap.querySelector<SVGSVGElement>(':scope > .wr-wires:not(.wr-fans)');
     if (!svg) return;
@@ -2029,7 +2318,11 @@ export class WebRouter {
 
   // ───────────────────────────── metering ─────────────────────────────
 
-  /** A POD-33 output's level (VU dB L, R) from its own settings (default: the one playing). */
+  /**
+   * A POD-33 output's level (VU dB L, R) from its own settings (default: the one playing).
+   *
+   * Why: the meters show the generator without the audio.
+   */
   private pod33Db(n = this.pod33Out): [number, number] {
     const { levelDb, channelMode: m, freq, beep, beepLeft, pps } = this.pod33Outputs[n] ?? this.pod33Config;
     const cal = freq === 0 || levelDb <= -100 ? -60 : levelDb + 18; // dBFS → VU (0 VU = -18 dBFS)
@@ -2039,6 +2332,10 @@ export class WebRouter {
     return [m === 'right' || gap ? -60 : cal, m === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
 
+  /**
+   * Gives the level of the Bit Spitter (VU dB L, R) from its settings. Why: the meters show the generator without the
+   * audio.
+   */
   private bitBuddyDb(): [number, number] {
     const b = this.bitBuddyConfig, p = b.pattern;
     if (b.ext && !this.extRefLocked) return [-60, -60]; // EXT with no reference: clock stopped, muted
@@ -2048,6 +2345,7 @@ export class WebRouter {
     return [base + j, bMuted ? -60 : base - j];
   }
 
+  /** Moves the L, R and PHASE needles of one meter. Why: each meter of the router uses it. */
   private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number, p?: Element | null, phase = 0): void {
     const ang = (db: number) => sqAngle(db).toFixed(1);
     const [xl, y] = SQ_PIVOT;
@@ -2061,8 +2359,10 @@ export class WebRouter {
   }
 
   /**
-   * PHASE needle position of a pair on the percentage scale, (correlation + 1) / 2: 1 (100 %) in phase,
-   * 0.5 (50 %) one side only, 0 (0 %) fully out of phase (user, 2026-12-01: "100 % out of phase → 0").
+   * PHASE needle position of a pair on the percentage scale, (correlation + 1) / 2: 1 (100 %) in phase, 0.5 (50 %) one
+   * side only, 0 (0 %) fully out of phase (user, 2026-12-01: "100 % out of phase → 0").
+   *
+   * Why: the PHASE needle needs a position.
    */
   private static phasePos(db: [number, number], kind: 'stereo' | 'invert' | 'one'): number {
     const l = db[0] > -55, r = db[1] > -55;
@@ -2071,7 +2371,11 @@ export class WebRouter {
     return kind === 'invert' ? 0 : 1;
   }
 
-  /** What a row carries, for its PHASE needle (live audio uses the engine's correlation). */
+  /**
+   * What a row carries, for its PHASE needle (live audio uses the engine's correlation).
+   *
+   * Why: the PHASE needle of each row.
+   */
   private rowPhase(i: number, db: [number, number], corr: number | null): number {
     if (isPod33Row(i)) {
       const m = (this.pod33Outputs[i - IN_POD33] ?? this.pod33Config).channelMode;
@@ -2085,13 +2389,20 @@ export class WebRouter {
     return Math.max(0, Math.min(1, (corr + 1) / 2));
   }
 
-  /** The shared tab behind CH 2 (from the audio engine), or null when nothing is shared. */
+  /**
+   * The shared tab behind CH 2 (from the audio engine), or null when nothing is shared.
+   *
+   * Why: the strip of CH 2 names the tab.
+   */
   get tabInfo(): BrowserTabInfo | null {
     const t = this.audio?.tabInfo;
     return t && t.live ? t : null;
   }
 
-  /** Name CH 2 after the shared tab and show its origin, format and live level. */
+  /**
+   * Name CH 2 after the shared tab and show its origin, format and live level. Why: the user sees what the shared tab
+   * is.
+   */
   private renderTabStrip(levels?: WebRouterLevels | null): void {
     const t = this.tabInfo;
     const key = t ? `${t.title}|${t.origin}|${t.sampleRate}|${t.channelCount}|${t.startedAt}` : '';
@@ -2119,6 +2430,11 @@ export class WebRouter {
     this.tabInfoEl.textContent = `${fmt}${lvl}`;
   }
 
+  /**
+   * Gives the tooltip of the shared tab: its origin, track, format, surface and start time.
+   *
+   * Why: the details of the tab are on hover, not on the screen.
+   */
   private tabTooltip(t: BrowserTabInfo): string {
     const lines = [
       `Shared ${t.surface === 'browser' ? 'tab' : t.surface}: ${t.title}`,
@@ -2145,7 +2461,11 @@ export class WebRouter {
     [['wbs-flow-master-stereo', 'MXL67-1'], ['wbs-flow-ref-tone', 'MXL67-2'], ['wbs-flow-ref-tone-low', 'MXL67-3'], ['wbs-flow-bit-spitter', 'MXL67-4'],
       ['wbs-network-ams81', 'MXL67-5'], ['wbs-moip-ams81', 'MXL67-6']].map(([f, t]) => [f, [OUTPUTS.findIndex((o) => o.tag === t)]]));
 
-  /** Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe. */
+  /**
+   * Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe.
+   *
+   * Why: each input is always metered.
+   */
   private listen(): void {
     const now = performance.now();
     if (!this.srcBusy && now - this.srcAt > 200) {
@@ -2189,6 +2509,11 @@ export class WebRouter {
 
   /** CH 2 keeps listening to the shared tab while another input plays (the share stays open). */
   private tabProbe: { ctx: AudioContext; an: AnalyserNode[]; stream: MediaStream } | null = null;
+  /**
+   * Keeps a small analyser on the shared tab (the share stays open) while another input plays.
+   *
+   * Why: the meter of CH 2 shows the tab while another input plays.
+   */
   private probeTab(): void {
     const stream = this.audio?.tabStream?.() ?? null;
     if (this.tabProbe && this.tabProbe.stream !== stream) {
@@ -2217,7 +2542,11 @@ export class WebRouter {
     this.srcDb[IN_TAB] = [prev[0] + (rms(l) - prev[0]) * k, prev[1] + (rms(r) - prev[1]) * k];
   }
 
-  /** CH 1 listens to its sound card all the time (its own small analyser, not the meter's input). */
+  /**
+   * CH 1 listens to its sound card all the time (its own small analyser, not the meter's input).
+   *
+   * Why: the meter of CH 1 shows the sound card all the time.
+   */
   private probeSoundCard(): void {
     const id = this.scDevice || 'default';
     if (this.scProbe && this.scProbe.id !== id) this.closeProbe();
@@ -2251,6 +2580,7 @@ export class WebRouter {
     this.srcDb[IN_SOUNDCARD] = [prev[0] + (rms(l) - prev[0]) * k, prev[1] + (rms(r) - prev[1]) * k];
   }
 
+  /** Stops the sound card probe. Why: destroy and a new sound card stop the old one. */
   private closeProbe(): void {
     this.scProbe?.stream.getTracks().forEach((t) => t.stop());
     void this.scProbe?.ctx.close();
@@ -2258,7 +2588,7 @@ export class WebRouter {
     delete this.srcDb[IN_SOUNDCARD];
   }
 
-  /** Per-frame hook: move needles from the host's live levels. */
+  /** Per-frame hook: move needles from the host's live levels. Why: the host calls it on each frame. */
   render(levels?: WebRouterLevels | null): void {
     if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
     const vuL = levels?.vuDb ? levels.vuDb[0] : -60;

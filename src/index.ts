@@ -1,5 +1,11 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/** Web Router — public entry point. Import the CSS once alongside. */
+/**
+ * The public entry of the Web Router: the WebRouter class, its names of inputs, outputs and flows, its types and the
+ * VU helpers. Import web-router.css one time beside it.
+ *
+ * Why: the XTM (src/app.ts and others) and the shell (src/modules/tab-uplink.ts, src/modules/elma-knob.ts) import the
+ * router from one place.
+ */
 export { WebRouter, INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW } from './web-router';
 export type { RxStream } from './web-router';
 export type { MeterArt } from './vu-meter';

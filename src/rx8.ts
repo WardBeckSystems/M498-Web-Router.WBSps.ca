@@ -1,58 +1,68 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * RX-8: eight receivers on one module, first in the receivers tab (user, 2026-12-06: "a module that is 8 receivers.
- * slot 1. then each is a red drop down" … "8 inputs, 8 ams that are in the back ground" … "when a receiver has a fold
- * down I would like a stereo tx created of its mix" … "r8 is just selectors and renamers. so receive name, then new
- * alias").
+ * RX-8: eight receivers on one module, the first module in the receivers tab.
  *
- * Each line: the red picker (the stream received, by its received name) and under it the yellow alias (8 characters,
- * typed on the dot keyboard). A stream picked = the TAP receives it on its slot rx1…rx8, folds it to stereo with that
- * slot's AMS-81 in the background (preset A, saved in the TAP) and sends the fold-down as its own stereo AES67
- * transmitter (.23 … .30), named by the alias (s=) and saying what it carries (i=); nothing picked = all three stop.
- * The alias is the receiver's name everywhere it shows: the AMS-81s' pickers (which list the eight lines), the
- * router, the transmitter.
+ * Why: the user asked for it (user, 2026-12-06: "a module that is 8 receivers. slot 1. then each is a red drop down" …
+ * "8 inputs, 8 ams that are in the back ground" … "when a receiver has a fold down I would like a stereo tx created of
+ * its mix" … "r8 is just selectors and renamers. so receive name, then new alias"). Why a separate file: the RX-8
+ * has its own state and API calls. web-router.ts makes it and passes it the replies of the Tap.
  *
- * Two racks of receivers after it (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8", "they
- * should have red drop down selectors, then a vu meter set then a AMS button"): RX 1 … RX 16, a module each (rxModules):
- * the red picker (lines 1-8 the RX-8's own, the same choice), the stream's micro POD-22 bars, and the AMS key that
- * puts the line on CH 8, the AMS-81 and its faders in the first rack (lit while it is there, one line at a time).
- * The TAP receives sixteen (rx1 … rx16), each folded and sent (.23 … .30, .45 … .52).
+ * - Each line has the red picker (the stream received, by its received name) and below it the yellow alias
+ *   (8 characters, typed on the dot keyboard).
+ * - A stream picked: the Tap receives it on its slot rx1 … rx8, folds it to stereo with the AMS-81 of that slot in
+ *   the background (preset A, saved in the Tap), and sends the fold-down as its own stereo AES67 transmitter
+ *   (.23 … .30). The alias names the transmitter (s=), and i= tells what it carries. No stream picked: all three stop.
+ * - The alias is the name of the receiver everywhere: the pickers of the AMS-81s (which list the eight lines), the
+ *   router, the transmitter.
+ *
+ * Two racks of receivers come after it (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8",
+ * "they should have red drop down selectors, then a vu meter set then a AMS button"): RX 1 … RX 16, a module each
+ * (rxModules). Each has the red picker (lines 1-8 are the lines of the RX-8, the same choice), the micro POD-22 bars of
+ * the stream, and the AMS key that puts the line on CH 8, the AMS-81 and its faders in the first rack (lit while it is
+ * there, one line at a time). The Tap receives sixteen (rx1 … rx16), each folded and sent (.23 … .30, .45 … .52).
  */
+
 import { rxPickerHtml, showMoreStreams, type RxStream } from './receiver';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 
-/** the RX-8 module's lines; every line, the two racks' */
+/** The lines of the RX-8 module. Why: the module shows eight lines. */
 export const RX8 = 8;
+/** The lines of the two receiver racks. Why: the Tap receives sixteen (rx1 … rx16). */
 export const RX_LINES = 16;
-/** The TAP slot, its received flow and its AMS-81 fold-down, line `n` (0-7). */
+/** Gives the slot of line `n` (0 …) in the Tap: rx<n+1>. Why: POST /api/receiver names the slot. */
 export const rx8Slot = (n: number) => `rx${n + 1}`;
+/** Gives the AMS-81 fold-down flow of line `n`: wbs-rx<n+1>-ams81. Why: the router and the transmitters take this flow. */
 export const rx8Fold = (n: number) => `wbs-rx${n + 1}-ams81`;
 
+/** The localStorage key of the streams of the lines. Why: the picks stay after a reload. */
 const CHOICE_KEY = 'wr.rx8Choice';
+/** The localStorage key of the aliases. Why: the names stay after a reload. */
 const ALIAS_KEY = 'wr.rx8Alias';
-/** a user's name for a line: 8 characters of yellow dot matrix (shared with the M498's inputs) */
+/** The width of an alias: 8 characters of yellow dot matrix (the same as the inputs of the M498). Why: the alias screens and the keyboard use it. */
 export const ALIAS_COLS = 8;
+/** The indexes of all lines. Why: the state has one entry for each line. */
 const lines = [...Array(RX_LINES).keys()];
+/** The indexes of the lines of the RX-8 module. Why: the module draws these lines. */
 const rx8Lines = [...Array(RX8).keys()];
 
-/** A yellow alias screen (`attr` its data attribute, line `n`, `who` for its labels): the RX-8's and the M498's. */
+/** Gives a yellow alias screen (`attr`: its data attribute, line `n`, `who`: for its labels). Why: the RX-8 and the M498 inputs use it. */
 export function aliasHtml(attr: string, n: number, who: string): string {
   return `<span class="wr-rx8-alias dm-name" ${attr}="${n}" role="button" tabindex="0" aria-label="${who} alias" title="${who}: its name everywhere (click to type it)"></span>`;
 }
 
-/** Draw an alias screen: the name in yellow, or a fault as the yellow dot alarm (its message the tooltip). */
+/** Draws an alias screen: the name in yellow, or a fault as the yellow dot alarm (its message is the tooltip). Why: the RX-8 and the M498 inputs use it. */
 export function renderAlias(el: Element | null, alias: string, error?: string | null): void {
   if (error) setDotAlarm(el, error, ALIAS_COLS);
   else { clearDotAlarm(el); setDotName(el, alias, ALIAS_COLS, 'yellow'); }
 }
 
-/** Type a new alias on the dot keyboard (`others`: the names already given, offered as words). */
+/** Opens the dot keyboard for a new alias (`others`: the names already given, offered as words). Why: a click on an alias screen calls it. */
 export function askAlias(title: string, value: string, others: string[], done: (v: string) => void): void {
   openDotKeyboard({ title, value, max: ALIAS_COLS, words: others.filter(Boolean), done });
 }
 
-/** The module: a red picker and a yellow alias a line. */
+/** Gives the RX-8 module: a red picker and a yellow alias on each line. Why: web-router.ts puts it first in the receivers tab. */
 export function rx8Module(): string {
   return `<section class="wbs-mod wr-rx8" aria-label="RX-8: eight receivers, each folded to stereo and sent">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
@@ -63,8 +73,12 @@ export function rx8Module(): string {
   </section>`;
 }
 
-/** The two racks: RX 1 … RX 16, each a red picker, its stream's bars (`data-rx-meters`, filled by the host) and its
- *  AMS key. The first of each eight starts a rack of its own (rack-ratio.ts). */
+/**
+ * Gives the two racks RX 1 … RX 16: each a red picker, the bars of its stream (`data-rx-meters`, filled by the host)
+ * and its AMS key. The first of each eight starts its own rack (rack-ratio.ts).
+ *
+ * Why: the user asked for two racks of receivers (2026-12-08).
+ */
 export function rxModules(): string {
   return lines.map((n) => `<section class="wbs-mod wr-rxl"${n % 8 ? '' : ' data-rack-break="rack"'} aria-label="RX ${n + 1}: its stream, its meters, the AMS-81">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-${n + 1}</span></div>
@@ -74,25 +88,26 @@ export function rxModules(): string {
   </section>`).join('');
 }
 
-/** What the RX-8 needs from the router. */
+/** What the RX-8 needs from the router. Why: rx8.ts does not import web-router.ts. */
 export interface Rx8Host {
   daemonUrl(): string;
   all(): RxStream[];
   streams(): RxStream[];
   mxl(): RxStream[];
-  /** POST /api/receiver body for `ref` on `slot` (label = what the TAP calls it) */
+  /** Gives the body of POST /api/receiver for `ref` on `slot` (label = the name in the Tap). */
   body(slot: string, ref: string, label: string): Record<string, unknown>;
-  /** the lines changed (names, streams): the router redraws what shows them */
+  /** Tells the router that the lines changed (names, streams), so that it draws what shows them. */
   changed(): void;
-  /** the router's receiver rows (7 = CH 8) listening to stream `ref` */
+  /** Gives the receiver rows of the router (7 = CH 8) that listen to stream `ref`. */
   channels(ref: string): number[];
-  /** set receiver row `idx` to stream `ref` ('' = off) */
+  /** Sets receiver row `idx` to stream `ref` ('' = off). */
   assign(idx: number, ref: string): void;
 }
 
+/** The state of one line from GET /api/receiver. Why: the alias screens show faults from it. */
 interface LineState { active: boolean; ref?: string; error?: string | null; hint?: string | null; status?: string }
 
-/** The RX-8's state: each line's stream and alias, and what the TAP says. */
+/** The state of the RX-8: the stream and the alias of each line, and what the Tap tells. Why: the router makes one in the receivers tab. */
 export class Rx8 {
   private choice: string[] = Array(RX_LINES).fill('');
   private alias: string[] = Array(RX_LINES).fill('');
@@ -100,6 +115,7 @@ export class Rx8 {
   private startedAt: number[] = Array(RX_LINES).fill(0);
   private key = '';
 
+  /** Reads the saved picks and aliases and connects the pickers, the aliases and the keys of `el`. Why: web-router.ts makes it in mountReceivers. */
   constructor(private el: HTMLElement, private host: Rx8Host) {
     try {
       const c = JSON.parse(localStorage.getItem(CHOICE_KEY) || '[]');
@@ -112,7 +128,7 @@ export class Rx8 {
       const n = +t.dataset.rx8Pick;
       if (t.value === '__more') { showMoreStreams(t, this.choice[n], () => { this.key = ''; this.render(); }); return; }
       if (t.value === '__ip' || t.value === '__sdp') {
-        // by hand: one line of text (address : port, or an SDP), as the big receivers took it
+        // By hand: one line of text (address : port, or an SDP), as the large receivers took it.
         const v = prompt(t.value === '__ip' ? 'Address : port (e.g. 239.1.2.3:5004/8ch/L24)' : 'Paste the SDP', '')?.trim();
         if (!v) { t.value = this.choice[n]; return; }
         this.choice[n] = v;
@@ -137,20 +153,20 @@ export class Rx8 {
         this.host.changed();
       });
     };
-    // the CH key beside the alias: CH 8 takes this line (the AMS-81), or none
+    // The CH key beside the alias: CH 8 takes this line (the AMS-81), or none.
     el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rx8-ch]');
       if (!b) return;
       const n = +b.dataset.rx8Ch!, ref = this.choice[n];
       if (!ref) return;
       const on = this.host.channels(ref);
-      const next = on.includes(7) ? -1 : 7; // CH 8 only: CH 9 (MoIP) left the router (2026-12-08)
+      const next = on.includes(7) ? -1 : 7; // CH 8 only: CH 9 (MoIP) left the router (2026-12-08).
       for (const idx of on) this.host.assign(idx, '');
       if (next > 0) this.host.assign(next, ref);
       this.host.changed();
     });
-    // a receiver's AMS key: its line on CH 8 (the AMS-81 and its faders), pressed again off; CH 8 takes one stream,
-    // so one key lit
+    // The AMS key of a receiver: its line on CH 8 (the AMS-81 and its faders); a second push turns it off. CH 8 takes
+    // one stream, so one key is lit.
     el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rx8-ams]');
       if (!b) return;
@@ -164,33 +180,35 @@ export class Rx8 {
     el.addEventListener('keydown', rename);
   }
 
+  /** Keeps the picks and the aliases in this browser. Why: they stay after a reload. */
   private save(): void {
     try { localStorage.setItem(CHOICE_KEY, JSON.stringify(this.choice)); localStorage.setItem(ALIAS_KEY, JSON.stringify(this.alias)); } catch { /* ignore */ }
   }
 
+  /** Sends a POST to the Tap and gives its JSON reply. Why: the start, the stop and the transmitter use it. */
   private post(path: string, body: Record<string, unknown>): Promise<any> {
     return fetch(`${this.host.daemonUrl()}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => (r.ok ? r.json() : Promise.reject()));
   }
 
-  /** The received name of line `n`'s stream (the announced session, the MXL flow, what was typed). */
+  /** Gives the received name of the stream of line `n` (the announced session, the MXL flow, what was typed). Why: a line without an alias shows it. */
   private received(n: number): string {
     const ref = this.choice[n];
     return this.host.all().find((s) => s.id === ref)?.name ?? (ref.startsWith('mxl:') ? ref.slice(4) : ref.startsWith('v=') ? /^s=(.*)$/m.exec(ref)?.[1]?.trim() || 'custom SDP' : ref.split('/')[0]);
   }
 
-  /** Line `n`'s name: its alias, else what it receives. */
+  /** Gives the name of line `n`: its alias, else what it receives. Why: the router and the pickers show it. */
   name(n: number): string {
     return this.alias[n] || (this.choice[n] ? this.received(n) : `RX ${n + 1}`);
   }
 
-  /** The alias of the line receiving `ref` (none: '') — the router names that stream by it. */
+  /** Gives the alias of the line that receives `ref` ('' when none). Why: the router names that stream by it. */
   aliasOf(ref: string): string {
     const n = lines.find((k) => this.choice[k] && this.choice[k] === ref && this.alias[k]);
     return n === undefined ? '' : this.alias[n];
   }
 
-  /** Line n receives `ref` (a router input picked a stream: the RX-8 line under it takes it). */
+  /** Makes line `n` receive `ref` (a router input picked a stream: the RX-8 line below it takes it). Why: the M498 pickers call it. */
   assign(n: number, ref: string): void {
     if (this.choice[n] === ref) return;
     this.choice[n] = ref;
@@ -201,17 +219,17 @@ export class Rx8 {
     this.host.changed();
   }
 
-  /** Every line: its name and whether it receives (DISCOVERY's RX key). */
+  /** Gives each line: its name and if it receives. Why: the RX key of DISCOVERY lists them. */
   lines(): { n: number; name: string; busy: boolean; ref: string }[] {
     return lines.map((n) => ({ n, name: this.name(n), busy: !!this.choice[n], ref: this.choice[n] }));
   }
 
-  /** The lines with a stream, for the AMS-81s' pickers: [stream ref, name]. */
+  /** Gives the lines with a stream, for the pickers of the AMS-81s: [stream ref, name]. Why: the AMS-81 picks from the lines. */
   picks(): { ref: string; name: string; n: number }[] {
     return lines.filter((n) => this.choice[n]).map((n) => ({ ref: this.choice[n], name: this.name(n), n }));
   }
 
-  /** The fold-down's transmitter: on / off, named by the alias (s=), what it carries in routed_from (i=). */
+  /** Turns the transmitter of the fold-down on or off, named by the alias (s=), with what it carries in routed_from (i=). Why: each line with a stream sends its fold-down. */
   private tx(n: number, on: boolean): void {
     const flow = rx8Fold(n);
     const body: Record<string, unknown> = { flow_id: flow, enabled: on, name: on ? this.name(n) : null };
@@ -219,7 +237,7 @@ export class Rx8 {
     this.post('/api/aes67', body).catch(() => {});
   }
 
-  /** Receive, fold (the TAP's AMS-81 of the slot) and transmit the fold-down. */
+  /** Receives the stream of line `n`, folds it (the AMS-81 of the slot in the Tap) and sends the fold-down. Why: a pick starts all three. */
   private start(n: number): void {
     this.startedAt[n] = Date.now();
     this.st[n] = { active: true, status: 'starting', ref: this.choice[n] };
@@ -227,13 +245,14 @@ export class Rx8 {
     this.tx(n, true);
   }
 
+  /** Stops the receiver and the transmitter of line `n`. Why: no pick stops all three. */
   private stop(n: number): void {
     this.st[n] = { active: false };
     this.post('/api/receiver', { slot: rx8Slot(n), stop: true }).then((d) => this.status(d)).catch(() => {});
     this.tx(n, false);
   }
 
-  /** GET /api/receiver's reply: each line's state; a line with a stream that the TAP lost (restart) starts again. */
+  /** Reads the reply of GET /api/receiver: the state of each line. A line with a stream that the Tap lost (a restart) starts again. Why: the router passes each reply. */
   status(d: any): void {
     if (!d || typeof d !== 'object') return;
     lines.forEach((n) => {
@@ -247,7 +266,7 @@ export class Rx8 {
     this.render();
   }
 
-  /** The pickers' lists (when the streams change) and the aliases (yellow; blank = not named yet). */
+  /** Fills the lists of the pickers (when the streams change) and the aliases (yellow; blank = not named yet). Why: the router calls it after each change. */
   render(): void {
     const all = this.host.all();
     const key = JSON.stringify([all, this.choice]);
@@ -270,7 +289,7 @@ export class Rx8 {
         ams.disabled = !this.choice[n];
         ams.closest('.wr-rxl')?.classList.toggle('wr-rxl-live', !!this.choice[n] && st.active);
       }
-      // a fault: the alias screen blinks the yellow alarm, the message its tooltip (the dot alarm rule)
+      // A fault: the alias screen blinks the yellow alarm, with the message as its tooltip (the dot alarm rule).
       const al = this.el.querySelector(`[data-rx8-alias="${n}"]`);
       renderAlias(al, this.alias[n], this.choice[n] ? st.error : null);
       const ch = this.el.querySelector<HTMLButtonElement>(`[data-rx8-ch="${n}"]`);

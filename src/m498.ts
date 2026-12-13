@@ -1,9 +1,12 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * The router's INPUTS (was the M498; user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8"), two modules:
- * the RX-8 (screens) and the MP8 (meters) (user, 2026-12-04: "the M498 should be two modules... meters evenly spaced … then
- * DOT matrix two line to describe each source"): a two-line red dot-matrix screen per input, then its meters,
- * one VU a row. The router's grid puts each input's two cells at the head of its row of crosspoints.
+ * The INPUTS of the router (it was the M498; user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8"), two
+ * modules: the RX-8 (screens) and the MP8 (meters) (user, 2026-12-04: "the M498 should be two modules... meters evenly
+ * spaced … then DOT matrix two line to describe each source"). Each input has a two-line red dot-matrix screen, then
+ * its meter, one VU for each row.
+ *
+ * Why a separate file: the markup and the layout of the input modules are one job. The grid of the router
+ * (web-router.ts) puts the two cells of each input at the head of its row of crosspoints.
  */
 
 import type { RouterChannel } from './types';
@@ -11,21 +14,28 @@ import { FAN_COLS, IN_COLOURS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { aliasHtml } from './rx8';
 
-/** The heads (user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8 … it's an 8 channel"): the screens
- *  module an RX-8 (eight inputs, picked and named as the receivers' RX-8), the meters module the MP8. */
+/**
+ * The heads of the two modules (user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8 … it's an 8
+ * channel"): the screens module is an RX-8 (eight inputs, picked and named as the RX-8 of the receivers), the meters
+ * module is the MP8.
+ *
+ * Why: the grid starts with these heads.
+ */
 export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>RX-8</span></div></th>
                 <th class="wr-grid-inm"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>MP8</span></div></th>`;
 
-/** The MP8's foot: INPUTS and the screws. */
+/** The foot of the MP8: INPUTS and the screws. Why: the grid ends with it. */
 export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>`;
 
 /**
- * Input `idx`'s two cells: its screen and its meter (`meter`, the VU's markup, given what goes on its bezel: the
- * yellow alias, user 2026-12-08: "the Dot Matrix that is yellow should be on top of the meter bezel"). The screen is an input selector, as
- * the RX-8's lines (user, 2026-12-06: "these shall now become input selector" … "just like the receivers"): the red
- * picker (what feeds the input: the sound card, the tab shared, the tone, the pattern, the stream) and under it the
- * yellow alias, 8 characters on the dot keyboard, the input's name everywhere (router, M475A keys, transmitters,
- * the meter's INPUT captions). The tag and name stay in the markup, hidden, for the code that writes them.
+ * Gives the two cells of input `idx`: its screen and its meter (`meter`: the markup of the VU, given what goes on its
+ * bezel: the yellow alias, user 2026-12-08: "the Dot Matrix that is yellow should be on top of the meter bezel").
+ *
+ * Why: the screen is an input selector, as the RX-8 lines (user, 2026-12-06: "these shall now become input selector" …
+ * "just like the receivers"): the red picker (what feeds the input: the sound card, the shared tab, the tone, the
+ * pattern, the stream) and below it the yellow alias, 8 characters on the dot keyboard, the name of the input
+ * everywhere (router, M475A keys, transmitters, the INPUT captions of the meter). The tag and the name stay in the
+ * markup, hidden, for the code that writes them.
  */
 export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (tag: string) => string): string {
   const who = `${c.tag} ${c.name}`;
@@ -47,7 +57,12 @@ export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (
       <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter('')}</div></td>`;
 }
 
-/** Put `text` on input `row`'s second line (a soundcard's picker stays over it, invisible, to choose the device). */
+/**
+ * Puts `text` on the second line of input `row` (the picker of a sound card stays above it, invisible, to choose the
+ * device).
+ *
+ * Why: the screen tells what feeds the input.
+ */
 export function setWhat(container: HTMLElement, row: number, text: string): void {
   const el = container.querySelector<HTMLElement>('#wrInWhat' + row);
   if (!el) return;
@@ -57,46 +72,47 @@ export function setWhat(container: HTMLElement, row: number, text: string): void
 }
 
 /**
- * The MP8's screens and meters fanned out (user, 2026-12-05: "the text here can fan out and have a line fanning to the
- * vu meter"; 2026-12-08: "the inputs and meters spaced out", "larger meters"): each input's screen and its VU side by
- * side, spread evenly down the whole module, from under its head to above its foot; each VU as tall as the spacing
- * allows (--wr-fan-h). The VU's wire then curves back to its own row of crosspoints (drawPartWires). Returns the
- * screen → VU lines.
+ * Spreads the screens and the meters of the MP8 (user, 2026-12-05: "the text here can fan out and have a line fanning
+ * to the vu meter"; 2026-12-08: "the inputs and meters spaced out", "larger meters"): the screen and the VU of each
+ * input side by side, evenly down the whole module, from below its head to above its foot. Each VU is as tall as the
+ * spacing allows (--wr-fan-h). The wire of each VU then curves back to its own row of crosspoints (drawPartWires).
+ *
+ * Why: the user asked for large meters with lines to their screens. It gives the lines from each screen to its VU.
  */
 export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: number; r: number; t: number; b: number }, isLive: (row: number) => boolean): string[] {
   const top = container.querySelector('.wr-mod-top');
   const foot = container.querySelector('tfoot');
   if (!top || !foot) return [];
   const rows = INPUTS.map((_, r) => r).filter((r) => (container.querySelector(`#wrInStrip${r}`)?.closest('tr') as HTMLElement | null)?.offsetHeight);
-  // the last VU down to the MP8's foot screw (user, 2026-12-09: "move them all down so the bottom meter kisses the screw")
+  // The last VU goes down to the foot screw of the MP8 (user, 2026-12-09: "move them all down so the bottom meter kisses the screw").
   const screw = foot.querySelector('.wr-grid-inm .dv-screw');
   const a = rel(top.getBoundingClientRect()).b + 2, b = screw ? rel(screw.getBoundingClientRect()).t - 1 : rel(foot.getBoundingClientRect()).t - 2;
   const n = Math.max(1, rows.length);
-  // the VUs as big as the module allows (user, 2026-12-08: "larger and overlapping … as close to the screw as
-  // needed"): first under the head's screw, last over the foot's, in a zigzag (left, right, left …) so each overlaps
-  // its neighbours top to bottom, side by side (no face hides another); in each side by OVER of their height
-  // no name box on the VU (user, 2026-12-09: "delete the overly on the meter"): meter('') above
-  // one straight column, none overlapping (user, 2026-12-09: "make this a single row"; was a zigzag)
+  // The VUs are as large as the module allows (user, 2026-12-08: "larger and overlapping … as close to the screw as
+  // needed"): the first below the screw of the head, the last above the screw of the foot.
+  // No name box on the VU (user, 2026-12-09: "delete the overly on the meter"): meter('') above.
+  // One straight column, with no overlap (user, 2026-12-09: "make this a single row"; it was a zigzag).
   const firstCell = container.querySelector<HTMLElement>(`#wrInMeter${rows[0]}`)?.closest('td') as HTMLElement | null;
-  // as wide as the MP8 module allows (user, 2026-12-09: "bigger meters"), not its narrower cell: the VU centred on the
-  // cell, spilling past it (web-router.css)
+  // As wide as the MP8 module allows (user, 2026-12-09: "bigger meters"), not as its narrower cell: the VU is centred
+  // on the cell and goes past it (web-router.css).
   const wide = (firstCell ? firstCell.clientWidth : 175) - 4;
-  // the short VU (4:3, cropped: user, 2026-12-09 "can we crop these an redice the padding"): as tall as the spacing
+  // The short VU (4:3, cropped: user, 2026-12-09 "can we crop these an redice the padding"): as tall as the spacing.
   const h = Math.max(24, Math.min(150, wide * 0.7, (b - a) / n - 2));
   const step = n > 1 ? (b - a - h) / (n - 1) : 0;
   const swing = 0;
   if (container.style.getPropertyValue('--wr-fan-h') !== `${h.toFixed(0)}px`) container.style.setProperty('--wr-fan-h', `${h.toFixed(0)}px`);
-  // three passes, not a forced layout per row and per write (XTM#67, a trace 2026-12-11: ~0.7 s a router redraw):
-  // 1. read: each row's header cell and its meter's cell (neither moves: only what is inside them is translated)
+  // Three passes, not a forced layout for each row and each write (XTM#67, a trace 2026-12-11: approx. 0.7 s for each
+  // draw of the router).
+  // 1. Read: the header cell of each row and the cell of its meter (they do not move: only their contents move).
   const at = rows.map((r) => {
     const strip = container.querySelector<HTMLElement>(`#wrInStrip${r}`)!;
     const meter = container.querySelector<HTMLElement>(`#wrInMeter${r}`);
     const mc = meter?.closest('td');
     return { r, strip, meter, cell: rel(strip.closest('th')!.getBoundingClientRect()), mcell: meter && mc ? rel(mc.getBoundingClientRect()) : null, want: 0 };
   });
-  // 2. write: each screen and its VU to its place
-  // room to spare (a few inputs, the VU at its biggest): each beside its own row of crosspoints, not spread to the
-  // head and the foot (user, 2026-12-09: "when it's just the two of them the top meter does not need to be spaced up there")
+  // 2. Write: each screen and its VU to its place.
+  // With space to spare (few inputs, the VU at its largest), each goes beside its own row of crosspoints, not spread
+  // to the head and the foot (user, 2026-12-09: "when it's just the two of them the top meter does not need to be spaced up there").
   const spare = (b - a) / n - 2 > h;
   at.forEach((x, i) => {
     const { cell, mcell } = x;
@@ -104,11 +120,11 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
     x.strip.style.transform = `translateY(${(x.want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
     if (x.meter && mcell) {
       x.meter.style.transform = `translate(${(i % 2 ? swing : -swing).toFixed(1)}px, ${(x.want - (mcell.t + mcell.b) / 2).toFixed(1)}px)`;
-      // the upper over the lower: its bezel (the yellow alias) on top
+      // The upper meter is over the lower one: its bezel (the yellow alias) is on top.
       x.meter.style.zIndex = String(3 + n - i);
     }
   });
-  // 3. read: where each screen and VU face now stand, and the line between them
+  // 3. Read: where each screen and VU face are now, and the line between them.
   const lines: string[] = [];
   for (const { r, strip, want } of at) {
     const m = meterFace(container, r, rel);
@@ -120,7 +136,12 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   return lines;
 }
 
-/** Input `r`'s VU face (the drawn meter, not the box it is centred in: its SVG spans the box at its viewBox's shape). */
+/**
+ * Gives the VU face of input `r` (the drawn meter, not the box around it: its SVG fills the box at the shape of its
+ * viewBox).
+ *
+ * Why: the wires start at the face, not at the box.
+ */
 export function meterFace(container: HTMLElement, r: number, rel: (r: DOMRect) => { l: number; r: number; t: number; b: number }) {
   const svg = [...container.querySelectorAll<SVGSVGElement>(`#wrInMeter${r} svg`)].find((e) => e.getBoundingClientRect().width > 4);
   if (!svg) return null;

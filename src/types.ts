@@ -1,48 +1,68 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/** Web Router public types. The router imports nothing from its host. */
+/**
+ * The public types of the Web Router and the defaults of its generators.
+ *
+ * Why a separate file: the router imports nothing from its host. The host and the router agree on these types only.
+ * Used by web-router.ts, the module files and the XTM (through index.ts).
+ */
 
+/** The settings of one POD-33 output. Why: the router, the POD-33 panel and the audio engine share them. */
 export interface Pod33Config {
-  freq: number;            // 100, 400, 1000, 0 (silence)
-  /** Split tone: the right channel's own frequency (e.g. 1 kHz left / 4 kHz right); null = same as left. */
+  /** 100, 400, 1000, 0 (silence), in Hz. */
+  freq: number;
+  /** Split tone: the frequency of the right channel (for example 1 kHz left / 4 kHz right); null = the same as left. */
   freqR?: number | null;
-  /** Beeps per second (1, 2, 3, 4: a beep every 1/1, 1/2, 1/3, 1/4 s); 0 / absent = steady tone. */
+  /** Beeps each second (1, 2, 3, 4: a beep each 1/1, 1/2, 1/3, 1/4 s); 0 or absent = a steady tone. */
   beep?: number;
-  /** Beep the left channel only (the right stays steady): a stereo ident. */
+  /** Beeps only the left channel (the right stays steady): a stereo ident. */
   beepLeft?: boolean;
-  /** Pulses per second (1, 2, 10): a 10 ms 400 Hz square pulse on each tick of the UTC second; 0 = none */
+  /** Pulses each second (1, 2, 10): a 10 ms 400 Hz square pulse on each tick of the UTC second; 0 = none. */
   pps?: number;
-  levelDb: number;         // 0 … -40, -100 = off
+  /** 0 … −40 dBFS; −100 = off. */
+  levelDb: number;
   refClock: 'video' | 'aes' | 'int48' | 'int96';
   channelMode: 'stereo' | 'left' | 'right' | 'invert';
 }
 
+/** The settings of the ABB-1 Bit Buddy (ABS-1 Bit Spitter). Why: the router, its panel, the engine and the Tap share them. */
 export interface BitBuddyConfig {
-  /** Source: tone, noise, test patterns or a looped WAV / MP3 file. */
+  /** The source: a tone, noise, test patterns or a looped WAV / MP3 file. */
   pattern: 'sweep' | 'tone' | 'pink' | 'white' | 'brown' | 'walk1s' | 'prbs' | 'minmax' | 'file';
   sampleRate: 48000 | 44100 | 32000 | 96000;
-  proMode: boolean;            // true = Professional AES3, false = Consumer S/PDIF
-  audioData: 'audio' | 'data'; // PCM audio or non-audio bitstream
-  /* ABS-1 Bit Spitter front panel (abs1v103.asm PROCESS) */
-  level: 0 | -12 | -20 | null; // AUDIO LEVEL lamps: 0 / -12 / -20 dBFS, null = OFF
-  tone: 1000 | 400;            // TONE: 1KHz / 400Hz
-  ext: boolean;                // SAMPLE RATE stepped to EXT (lock to an AES reference)
-  cycle: boolean;              // CHB CYCLE: channel B on/off every ~0.5 s
-  invert: boolean;             // CHB INVERT: channel B out of phase
-  bOff: boolean;               // CHB OFF: channel B muted
-  invalid: boolean;            // INVALID: validity bit set on the AES stream
+  /** true = Professional AES3, false = Consumer S/PDIF. */
+  proMode: boolean;
+  /** PCM audio or a non-audio bitstream. */
+  audioData: 'audio' | 'data';
+  // The front panel of the ABS-1 Bit Spitter (abs1v103.asm PROCESS).
+  /** The AUDIO LEVEL lamps: 0 / −12 / −20 dBFS; null = OFF. */
+  level: 0 | -12 | -20 | null;
+  /** TONE: 1 kHz / 400 Hz. */
+  tone: 1000 | 400;
+  /** SAMPLE RATE set to EXT (lock to an AES reference). */
+  ext: boolean;
+  /** CHB CYCLE: channel B on and off each approx. 0.5 s. */
+  cycle: boolean;
+  /** CHB INVERT: channel B out of phase. */
+  invert: boolean;
+  /** CHB OFF: channel B muted. */
+  bOff: boolean;
+  /** INVALID: the validity bit set on the AES stream. */
+  invalid: boolean;
   /** A fault on the AES3 line (what the receiver hears). */
   fault: 'clean' | 'noise' | 'badeq' | 'jitter' | 'drop' | 'slip' | 'biphase' | 'noclock';
   /** The looped file's name (pattern 'file'). */
   fileName?: string;
 }
 
+/** The POD-33 defaults: 1 kHz at −18 dBFS (Ward-Beck EBU 0 VU calibration), internal 48 kHz, stereo. Why: a new output starts here. */
 export const DEFAULT_POD33_CONFIG: Pod33Config = {
   freq: 1000,
-  levelDb: -18, // Ward-Beck EBU 0 VU calibration
+  levelDb: -18, // Ward-Beck EBU 0 VU calibration.
   refClock: 'int48',
   channelMode: 'stereo',
 };
 
+/** The Bit Buddy defaults: a sweep at 48 kHz, professional, −20 dBFS, clean. Why: a new page starts here. */
 export const DEFAULT_BITBUDDY_CONFIG: BitBuddyConfig = {
   pattern: 'sweep',
   sampleRate: 48000,
@@ -58,11 +78,14 @@ export const DEFAULT_BITBUDDY_CONFIG: BitBuddyConfig = {
   fault: 'clean',
 };
 
-/** What the user shared through getDisplayMedia (CH 2). */
+/** What the user shared through getDisplayMedia (CH 2). Why: the strip, the WBR module and the tooltip show it. */
 export interface BrowserTabInfo {
-  title: string;            // tab / window title, or a fallback when the browser hides it
-  surface: string;          // 'browser' (tab) | 'window' | 'monitor'
-  origin?: string;          // tab origin via Capture Handle, when the page exposes it
+  /** The title of the tab or window, or a default when the browser hides it. */
+  title: string;
+  /** 'browser' (tab) | 'window' | 'monitor'. */
+  surface: string;
+  /** The origin of the tab through Capture Handle, when the page gives it. */
+  origin?: string;
   audioLabel?: string;
   sampleRate?: number;
   channelCount?: number;
@@ -72,18 +95,22 @@ export interface BrowserTabInfo {
   live: boolean;
 }
 
-/** The audio engine surface the router drives. Any engine with these methods works. */
+/**
+ * The audio engine that the router drives. Any engine with these methods works.
+ *
+ * Why: the router imports nothing from its host; the XTM passes its engine.
+ */
 export interface WebRouterAudio {
   ctx?: { state: string; resume(): Promise<void> } | null;
   setMonitor(enabled: boolean, volume?: number | null): void;
   setMonitorVolume(volume: number): void;
-  /** Cue / HP output on or off (XTM: plays into the TAP's HW 2 bus). */
+  /** Turns the Cue / HP output on or off (XTM: plays into the HW 2 bus of the Tap). */
   setCue?(enabled: boolean): unknown;
-  /** Monitor into the TAP's HW 1 bus (true) or the system default output (false). */
+  /** Sends the monitor into the HW 1 bus of the Tap (true) or to the default output of the system (false). */
   setMonitorSink?(toTap: boolean): unknown;
-  /** The shared tab's stream, playing or parked: CH 2 keeps listening to it. */
+  /** The stream of the shared tab, playing or parked. CH 2 keeps its level. */
   tabStream?(): MediaStream | null;
-  /** Sound card input; deviceId from enumerateDevices (null = the default input). */
+  /** Opens the sound card input; deviceId from enumerateDevices (null = the default input). */
   connectSoundCard(deviceId?: string | null): unknown;
   connectSystemAudio(surface: 'browser', forcePrompt?: boolean): unknown;
   startPod33Generator(config: Pod33Config): void;
@@ -91,43 +118,45 @@ export interface WebRouterAudio {
   startBitBuddyGenerator(config: BitBuddyConfig): void;
   stopBitBuddyGenerator(): void;
   startTestGenerator(type: string): void;
-  /** Current meter source kind; 'mxl' means an MXL flow (picked outside the router) owns the meters. */
+  /** The kind of the current meter source; 'mxl' = an MXL flow (picked outside the router) has the meters. */
   sourceType?: string;
   /** The shared tab / window behind CH 2, if any. */
   tabInfo?: BrowserTabInfo | null;
 }
 
-/** Per-frame meter levels (dB per channel, L then R). */
+/** The meter levels of one frame (dB for each channel, L then R). Why: `render` takes them. */
 export interface WebRouterLevels {
   vuDb?: ArrayLike<number>;
   dbfs?: ArrayLike<number>;
-  /** L/R correlation, -1 (out of phase) … +1 (in phase), for the PHASE needles */
+  /** The L/R correlation, −1 (out of phase) … +1 (in phase), for the PHASE needles. */
   phaseCorrelation?: number;
 }
 
+/** The options of a new WebRouter. Why: the host gives the engine, the Tap and the callbacks. */
 export interface WebRouterOptions {
-  /** Audio engine to drive. Without one the router still renders but routes nothing. */
+  /** The audio engine. Without one, the router draws but routes nothing. */
   audio?: WebRouterAudio | null;
-  /** Base URL of the Ward-Beck Audio Tap. */
+  /** The base URL of the Ward-Beck Audio Tap. */
   daemonUrl?: string;
-  /** Called when the router wants a different MXL flow shown (e.g. POD-33 engaged → ref tone flow). */
+  /** Called when the router wants another MXL flow shown (for example POD-33 engaged → the ref tone flow). */
   onFlowHint?: (flowId: string) => void;
-  /** Clicking an MXL transmitter column opens that flow (XTM: the Transmitters tab). */
+  /** Called when the user clicks an MXL transmitter column: open that flow (XTM: the Transmitters tab). */
   onOpenFlow?: (flowId: string) => void;
-  /** Open the receivers (CH 8's stream name was clicked). */
+  /** Called to open the receivers (the user clicked the stream name of CH 8). */
   onOpenReceivers?: () => void;
   /**
-   * A crosspoint on a Meter Input column was made: router input `input` now feeds the
-   * meter's INPUT button `meter` (1-4). XTM: assigns that button and plays it.
+   * Called when a crosspoint on a Meter Input column is made: router input `input` now feeds the INPUT key `meter`
+   * (1-4) of the meter. XTM: assigns that key and plays it.
    */
   onMeterInput?: (meter: number, input: number) => void;
   /**
-   * A receiver row (CH 8 Network) was engaged: play the TAP's MXL flow `flowId`
-   * (XTM: puts that flow on the meters).
+   * Called when a receiver row (CH 8) is engaged: play the MXL flow `flowId` of the Tap (XTM: puts that flow on the
+   * meters).
    */
   onPlayFlow?: (flowId: string) => void;
 }
 
+/** One input or output of the router. Why: INPUTS and OUTPUTS use this shape. */
 export interface RouterChannel {
   tag: string;
   name: string;
@@ -136,15 +165,17 @@ export interface RouterChannel {
 }
 
 /**
- * The router's side of an M475A (the Speakers and Cue/HP: their grid columns are gone, their M475As
- * choose the input): the router's inputs as INPUT keys, one at a time. `level` / `muted` given: the
- * wheel and MUTE are the router's too (the Speakers' monitor level), not the TAP's.
+ * The side of the router in an M475A (the Speakers and Cue/HP: their grid columns are gone, their M475As choose the
+ * input): the inputs of the router as INPUT keys, one at a time. When `level` / `muted` are given, the wheel and MUTE
+ * are the router's too (the monitor level of the Speakers), not the Tap's.
+ *
+ * Why: Monitor.WBSps.ca draws the M475A with this link (monitorLinks).
  */
 export interface RouterLink {
   inputs(): { row: number; label: string; ok: boolean }[];
-  /** the input on it (-1: none) */
+  /** Gives the input on it (−1: none). */
   selected(): number;
-  /** put `row` on it (-1: off) */
+  /** Puts `row` on it (−1: off). */
   select(row: number): void;
   level?(): number;
   setLevel?(v: number): void;

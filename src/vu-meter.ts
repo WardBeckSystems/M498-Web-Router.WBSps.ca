@@ -1,36 +1,50 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-import { squareVuSvg, sqvuNeedle, dialAngle } from '../../src/modules/square-vu';
 /**
- * Stereo broadcast VU meter (SVG) used on every router strip.
- * One face, one scale, three needles on the same pivot: L is black, R is red, PHASE is green
- * (full scale in phase, half out of phase, at rest with nothing).
- * No scale numbers, channel letters or VU legend.
+ * The VU meters of the router strips (SVG): one face, one scale, three needles on the same pivot. L is black, R is
+ * red, PHASE is green (full scale in phase, half out of phase, at rest with nothing). No scale numbers, channel
+ * letters or VU legend.
+ *
+ * Why a separate file: the meter art is one job, apart from the routing (web-router.ts). Used by web-router.ts, m498.ts,
+ * output-module.ts, receiver.ts and the XTM (through index.ts: vuDbToAngle, renderArtMeterPair, renderMeterPair,
+ * artTemplate, PIVOT_L, PIVOT_Y).
  */
+import { squareVuSvg, sqvuNeedle, dialAngle } from '../../src/modules/square-vu';
 
-/** Needle pivot x for the L and R needles (they share one face), and pivot y. */
+/** The pivot x of the L and R needles (they share one face). Why: the needles turn about it. */
 export const PIVOT_L = 50;
+/** The pivot x of the R needle (the same face as L). Why: the needles turn about it. */
 export const PIVOT_R = 50;
+/** The pivot y of the needles. Why: the needles turn about it. */
 export const PIVOT_Y = 53;
 
-const ARC_R = 40;      // scale arc radius
-const NEEDLE = 45;     // needle length
+/** The radius of the scale arc. Why: the ticks and the arcs use it. */
+const ARC_R = 40;
+/** The length of the needle. Why: the L and R needles use it; PHASE is 0.6 of it. */
+const NEEDLE = 45;
+/** The scale ticks, in dB. Why: the face draws one tick for each. */
 const TICKS = [-20, -10, -5, 0, 3];
 
-/** dB → needle angle (−42° rest … +42° full scale), VU law referenced to +3. */
+/**
+ * Gives the needle angle for `db` (−42° at rest … +42° full scale), with the VU law referenced to +3.
+ *
+ * Why: each meter of the router moves its needles with this law.
+ */
 export function vuDbToAngle(db: number): number {
   if (db <= -55 || !isFinite(db)) return -42;
   const p = Math.pow(10, (Math.max(-40, Math.min(3, db)) - 3) / 20);
   return -42 + 84 * Math.max(0, Math.min(1.05, p));
 }
 
+/** Clamps `db` to −60 … +3 (a value that is not finite gives −60). Why: the meters take only this range. */
 export const clampDb = (db: number): number => Math.max(-60, Math.min(3, isFinite(db) ? db : -60));
 
-/** Point on a circle around the pivot at angle a (degrees from vertical). */
+/** Gives a point on a circle about the pivot, at angle `a` (degrees from vertical). Why: the ticks and arcs use it. */
 function polar(cx: number, r: number, a: number): string {
   const t = (a * Math.PI) / 180;
   return `${(cx + r * Math.sin(t)).toFixed(1)} ${(PIVOT_Y - r * Math.cos(t)).toFixed(1)}`;
 }
 
+/** Gives the SVG of the face: bezel, face, arcs, ticks and three needles. Why: `renderMeterPair` uses it. */
 function meterFace(idL: string, idR: string, cx: number): string {
   const a20 = vuDbToAngle(-20), a0 = vuDbToAngle(0), a3 = vuDbToAngle(3);
   const ticks = TICKS.map((db) => {
@@ -52,6 +66,7 @@ function meterFace(idL: string, idR: string, cx: number): string {
     </g>`;
 }
 
+/** Gives the strip VU (SVG) of input or output `idx`. Why: the strips show the level of each input and output. */
 export function renderMeterPair(prefix: string, idx: number): string {
   return `
     <div class="wr-theme-meters-wrap" title="L black · R red">
@@ -62,28 +77,30 @@ export function renderMeterPair(prefix: string, idx: number): string {
 }
 
 /**
- * A host's own meter, shown in miniature on every strip (bezel, face, lamps and all): the
- * router copies its SVG (minus the needle) into each strip and draws its own L / R needles.
+ * The meter of a host, shown small on each strip (bezel, face, lamps): the router copies its SVG (without the needle)
+ * into each strip and draws its own L / R needles.
+ *
+ * Why: the strips can look as the meter of the theme.
  */
 export interface MeterArt {
-  /** id of the host's meter group */
+  /** The id of the meter group of the host. */
   href: string;
-  /** id of the needle inside it, left out of the copies */
+  /** The id of the needle in it, left out of the copies. */
   needle: string;
-  /** viewBox around the whole meter, housing included: x y w h */
+  /** The viewBox around the whole meter, with the housing: x y w h. */
   box: [number, number, number, number];
-  /** needle pivot and length, in the host's units */
+  /** The pivot and the length of the needle, in the units of the host. */
   pivot: [number, number];
   length: number;
-  /** the glass window: needles are clipped to it so they never cross the bezel */
+  /** The glass window: the needles are clipped to it, so that they never cross the bezel. */
   window: [number, number, number, number, number];
-  /** host's needle law: VU dB (0 = 0 VU, +3 = full scale) → degrees from vertical */
+  /** The needle law of the host: VU dB (0 = 0 VU, +3 = full scale) → degrees from vertical. */
   angle: (db: number) => number;
-  /** id of a housing drawn outside the meter group (e.g. a skin's bezel), copied in behind it */
+  /** The id of a housing drawn outside the meter group (for example the bezel of a skin), copied in behind it. */
   under?: string;
 }
 
-/** The host's meter in miniature, with this strip's two needles (L black, R red). */
+/** Gives the meter of the host, small, with the two needles of this strip (L black, R red). Why: a theme can give its own meter art. */
 export function renderArtMeterPair(prefix: string, idx: number, art: MeterArt, overlay = ''): string {
   const [bx, by, bw, bh] = art.box;
   const [px, py] = art.pivot;
@@ -106,8 +123,10 @@ export function renderArtMeterPair(prefix: string, idx: number, art: MeterArt, o
 }
 
 /**
- * The host meter as a template for the strips: a deep copy without its needle and with no
- * ids (clip paths and gradients then resolve to the host's own, which share the geometry).
+ * Gives the meter of the host as a template for the strips: a deep copy without its needle and without ids (clip paths
+ * and gradients then use the host's own, which have the same geometry).
+ *
+ * Why: `renderArtMeterPair` fills its slot with this copy.
  */
 export function artTemplate(art: MeterArt): { src: Element; tpl: Element } | null {
   const src = document.getElementById(art.href);
@@ -130,9 +149,11 @@ export function artTemplate(art: MeterArt): { src: Element; tpl: Element } | nul
 }
 
 /**
- * The router strips' meter (user, 2026-12-07: "we should use the little black meter for these"): the small square VU
- * (square-vu.ts) with three needles on its pivot, L black, R red, PHASE green and shorter; `overlay` (the output's
- * tag and name) sits on the black of the case under the window ("put the DOTS over top of the black").
+ * Gives the meter of the router strips (user, 2026-12-07: "we should use the little black meter for these"): the small
+ * square VU (square-vu.ts) with three needles on its pivot: L black, R red, PHASE green and shorter. `overlay` (the tag
+ * and name of the output) is on the black of the case below the window ("put the DOTS over top of the black").
+ *
+ * Why: each input and output strip uses this meter.
  */
 export function renderSquareMeterPair(prefix: string, idx: number, overlay = '', short: boolean | 'crop' = false): string {
   const needles = sqvuNeedle('wr-sq-needle', '#16a34a', 110, `${prefix}NeedleP${idx}`)
@@ -145,6 +166,7 @@ export function renderSquareMeterPair(prefix: string, idx: number, overlay = '',
     </div>`;
 }
 
-/** The square VU's needle angle for `db` (VU, 0 = 0 VU), about its pivot (200, 252) */
+/** The pivot of the needles of the square VU (200, 252). Why: web-router.ts turns the needles about it. */
 export const SQ_PIVOT: [number, number] = [200, 252];
+/** Gives the needle angle of the square VU for `db` (VU, 0 = 0 VU). Why: web-router.ts moves the needles with it. */
 export const sqAngle = (db: number): number => dialAngle(db <= -55 ? -60 : db);
