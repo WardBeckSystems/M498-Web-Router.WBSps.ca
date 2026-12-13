@@ -42,6 +42,7 @@ import {
 } from './kit';
 import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
+import { tapBase } from '../../src/core/tap-base';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -218,7 +219,7 @@ export class WebRouter {
   constructor(container: HTMLElement, opts: WebRouterOptions = {}) {
     this.container = container;
     this.audio = opts.audio ?? null;
-    this.daemonUrl = (opts.daemonUrl ?? 'http://localhost:8467').replace(/\/$/, '');
+    this.daemonUrl = (opts.daemonUrl ?? tapBase()).replace(/\/$/, '');
     this.onFlowHint = opts.onFlowHint;
     this.onOpenFlow = opts.onOpenFlow;
     this.onOpenReceivers = opts.onOpenReceivers;
