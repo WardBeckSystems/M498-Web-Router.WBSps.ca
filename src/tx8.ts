@@ -33,6 +33,14 @@ const POLL_MS = 1000;
 /** The rack group of the TX-8 modules (src/app/rack-ratio.ts data-rack-group). Why: their tab has the name TX-8. */
 const GROUP = 'TX-8';
 
+/**
+ * The keys of each transmitter that the TX-8 reads, as asked of the Tap (`?fields=`, and `fields` in a POST body).
+ *
+ * Why: the whole GET /api/aes67 is about 330 kB (the SDPs) and the TX-8 asks each second; these keys are about 16 kB
+ * (XTM#42). A Tap without `fields` sends the whole answer, which still works.
+ */
+const TX8_FIELDS = 'flow_id,by_id,name,label,running,error';
+
 /** One transmitter of GET /api/aes67 (only the fields the TX-8 reads). */
 export interface Tx8Flow { flow_id: string; by_id?: number; name?: string | null; label?: string; running?: boolean; error?: string | null }
 
@@ -125,7 +133,7 @@ export class Tx8 {
 
   /** Reads GET /api/aes67 and draws it. A failed read unlights the lamps. Why: the lamps follow the Tap. */
   private poll(): void {
-    fetch(`${tapBase()}/api/aes67`)
+    fetch(`${tapBase()}/api/aes67?fields=${TX8_FIELDS}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => this.status(d))
       .catch(() => { this.live = false; this.render(); });
@@ -153,7 +161,7 @@ export class Tx8 {
     const id = f.flow_id;
     this.busy.add(id);
     this.render();
-    fetch(`${tapBase()}/api/aes67`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ flow_id: id, enabled: !(this.live && f.running) }) })
+    fetch(`${tapBase()}/api/aes67`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ flow_id: id, enabled: !(this.live && f.running), fields: TX8_FIELDS }) })
       .then(async (r) => {
         const d = await r.json().catch(() => null);
         if (r.status === 409) { this.pushAlarm.set(id, `REFUSED: ${(d as { refused?: string } | null)?.refused || 'the install profile'}`); return; }

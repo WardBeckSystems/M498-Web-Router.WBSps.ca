@@ -680,7 +680,8 @@ export class WebRouter {
     };
     const pollRx = () => {
       // The TAP's AES67 transmitters: their names follow what is routed into them
-      fetch(`${this.daemonUrl}/api/aes67`, { cache: 'no-store' })
+      // Only the four keys read here: the whole answer is about 330 kB with the SDPs (XTM#42).
+      fetch(`${this.daemonUrl}/api/aes67?fields=flow_id,name,multicast_ip,port`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           const txs: any[] = Array.isArray(d?.transmitters) ? d.transmitters : [];
@@ -1310,7 +1311,8 @@ export class WebRouter {
    */
   private postAes(body: unknown): void {
     this.aesChain = this.aesChain.then(() => fetch(`${this.daemonUrl}/api/aes67`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      // flow: '': the answer carries no transmitter. It is not read, and all of them are about 330 kB (XTM#42).
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(body as object), flow: '' }),
     }).catch(() => {}));
   }
 

@@ -234,6 +234,7 @@ export class Rx8 {
     const flow = rx8Fold(n);
     const body: Record<string, unknown> = { flow_id: flow, enabled: on, name: on ? this.name(n) : null };
     if (on) body.routed_from = { [flow]: [this.alias[n] ? `${this.alias[n]} (${this.received(n)})` : this.received(n)] };
+    body.flow = ''; // The answer carries no transmitter: it is not read, and all of them are about 330 kB (XTM#42).
     this.post('/api/aes67', body).catch(() => {});
   }
 
