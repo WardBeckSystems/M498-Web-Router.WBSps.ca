@@ -1060,7 +1060,8 @@ export class WebRouter {
   private drawChannelBars(): void {
     this.chBars().forEach((box) => {
       const dbs = box.dataset.outch !== undefined ? this.outCh[+box.dataset.outch] : this.srcCh[+box.dataset.chbars!];
-      box.hidden = !dbs;
+      // written only when it changes: each write of `hidden`, even the same value, makes a style recalc (XTM #76)
+      if (box.hidden !== !dbs) box.hidden = !dbs;
       if (!dbs) return;
       if (box.childElementCount !== dbs.length) {
         const names = SPEAKERS[dbs.length];
@@ -2373,16 +2374,21 @@ export class WebRouter {
     return [base + j, bMuted ? -60 : base - j];
   }
 
-  /** Moves the L, R and PHASE needles of one meter. Why: each meter of the router uses it. */
+  /**
+   * Moves the L, R and PHASE needles of one meter. Why: each meter of the router uses it.
+   * A needle is written only when its angle changed. Why (XTM #76): each write of `transform`, even the same value,
+   * makes a style recalc; a meter at rest (no signal, a steady tone) wrote about 2,400 of them a second.
+   */
   private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number, p?: Element | null, phase = 0): void {
     const ang = (db: number) => sqAngle(db).toFixed(1);
     const [xl, y] = SQ_PIVOT;
-    l?.setAttribute('transform', `rotate(${ang(dbL)} ${xl} ${y})`);
-    r?.setAttribute('transform', `rotate(${ang(dbR)} ${xl} ${y})`);
+    const put = (el: Element | null | undefined, t: string) => { if (el && el.getAttribute('transform') !== t) el.setAttribute('transform', t); };
+    put(l, `rotate(${ang(dbL)} ${xl} ${y})`);
+    put(r, `rotate(${ang(dbR)} ${xl} ${y})`);
     if (p) {
       // PHASE on the face's percentage scale (100% = 0 VU): p% = 20·log10(p) VU, at rest with nothing
       const v = Math.max(0, Math.min(1, phase));
-      p.setAttribute('transform', `rotate(${v > 0.01 ? ang(20 * Math.log10(v)) : ang(-60)} ${xl} ${y})`);
+      put(p, `rotate(${v > 0.01 ? ang(20 * Math.log10(v)) : ang(-60)} ${xl} ${y})`);
     }
   }
 
