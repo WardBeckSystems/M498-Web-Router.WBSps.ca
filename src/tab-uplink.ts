@@ -14,7 +14,8 @@
  *   /api/ingest/browser-tab (user, 2026-12-09: a page of browser-tab 204s, 25 POSTs each second).
  * - A Tap without the socket gets POSTs, one at a time (the page has six connections to the Tap). What comes in
  *   meanwhile waits and goes with the next POST. After 200 ms of wait, the oldest audio goes.
- * - The Tap plays it approx. 40 ms late (its queue), plus the network time.
+ * - The Tap plays it approx. 80 ms late (its queue: two messages, so that a late one leaves no gap), plus the
+ *   network time.
  *
  * Any named ingest of the Tap works in the same way (user, 2026-12-12: "and then another called web browser
  * microphone"; XTM #83, Browser.WBSps.ca): `path` and `channels` tell which (the microphone: /api/ingest/browser-mic,
@@ -23,7 +24,7 @@
 
 /** The sample rate of the ingest, in Hz. Why: the Tap takes 48 kHz only; other rates are resampled here. */
 const RATE = 48000;
-/** The frames in each message: 40 ms. Why: the Tap queues 40 ms before it plays. */
+/** The frames in each message: 40 ms. Why: the worklet gives 40 ms at a time; the Tap queues two before it plays. */
 const CHUNK = 1920;
 /** The maximum frames that wait while a POST is out: 200 ms. Why: the delay stays short; the oldest audio goes. */
 const MAX_WAIT = 9600;
