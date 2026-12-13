@@ -1,0 +1,123 @@
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
+/**
+ * Checks the sound-server face and the Profile face (XTM.WBSps.ca#50) in jsdom, with a stub Tap in the page.
+ *
+ *   sound    /api/sound ok:false shows the yellow alarm NO SOUND (CONNECTED out); ok:true clears it within 5 s and
+ *            shows CLIENTS 23/64 with CONNECTED lit; no Tap shows NO TAP
+ *   profile  profile listen: RECEIVE lit, TRANSMIT and ANNOUNCE out, the LISTEN key lit, the version on row 2; the
+ *            profile full (a restart of the Tap): the lamps change within 5 s
+ *   keys     a push that the Tap refuses (403) shows REFUSED; a push with no answer shows NOT SENT; neither moves the
+ *            lit key; an accepted push with restart_needed shows RESTART TAP
+ *
+ * Why: the issue's test ("killing pipewire-pulse shows the fault", "switching profile ... changes the lamps") must run
+ * with no live Tap: killing the sound server drops every audio program on the machine. Nothing here goes to :8467.
+ * Run: node WebRouter/test/check-tap-faces.mjs (from the XTM; module-test.mjs runs it). Exit 1 on any fault.
+ */
+import { build } from 'rolldown';
+import { JSDOM } from 'jsdom';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://xtm.test/' });
+for (const k of ['window', 'document', 'Node', 'HTMLElement', 'Element', 'MutationObserver', 'getComputedStyle', 'localStorage', 'location', 'requestAnimationFrame', 'cancelAnimationFrame']) globalThis[k] = dom.window[k];
+// Every element is on screen at once (jsdom has no layout).
+globalThis.IntersectionObserver = dom.window.IntersectionObserver = class {
+  constructor(fn) { this.fn = fn; }
+  observe(el) { queueMicrotask(() => this.fn([{ target: el, isIntersecting: true }])); }
+  unobserve() {}
+  disconnect() {}
+};
+
+// The stub Tap: each path answers from `tap`; a POST is logged and answered from `tap.post`.
+const tap = {
+  sound: { ok: false, connected: false, clients: null, max_clients: 64, near_limit: false, other_taps: [], fix: { title: 'No sound', why: 'the sound server refuses the Tap' } },
+  profile: { profile: 'listen', source: 'tap.json', gates: { receive: true, transmit: false, announce: false, loopback_only: false }, test_mode: false },
+  version: { tap_version: '26.12.12' },
+  post: null,
+  down: false,
+};
+const posts = [];
+const reply = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+globalThis.fetch = dom.window.fetch = (url, init = {}) => {
+  if (!/^http:\/\/localhost:8467\//.test(url)) return Promise.reject(new Error(`not the stub Tap: ${url}`));
+  if (tap.down) return Promise.reject(new TypeError('Failed to fetch'));
+  const path = new URL(url).pathname;
+  if ((init.method ?? 'GET') !== 'GET') { posts.push([path, init.body]); return tap.post ? tap.post() : Promise.reject(new TypeError('Failed to fetch')); }
+  if (path === '/api/sound') return reply(200, tap.sound);
+  if (path === '/api/profile') return reply(200, tap.profile);
+  if (path === '/api/version') return reply(200, tap.version);
+  return reply(404, {});
+};
+
+/** Builds one TS file of the repo into a module. */
+const load = async (file) => {
+  const out = await build({ input: join(repo, 'src', file), write: false, output: { format: 'esm' }, logLevel: 'silent' });
+  return import(`data:text/javascript;base64,${Buffer.from(out.output[0].code).toString('base64')}`);
+};
+const S = await load('sound-face.ts');
+const P = await load('profile-face.ts');
+
+let bad = 0;
+/** Prints a fault and counts it. */
+const check = (ok, what) => { if (!ok) { console.log(`FAIL ${what}`); bad++; } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const q = (sel) => document.querySelector(sel);
+const lit = (sel) => q(sel)?.classList.contains('on');
+
+// sound: the pure rules first
+check(S.soundView(null).screen === 'NO TAP', 'sound: no Tap gives NO TAP');
+check(S.soundView({ ok: true, connected: true, clients: 23, max_clients: 64, near_limit: false, other_taps: [{}, {}] }).tips.others.startsWith('2 other'), 'sound: OTHER TAPS tooltip counts 2');
+check(S.soundView({ ok: true, connected: true, clients: 60, max_clients: 64, near_limit: true, other_taps: [] }).lamps.near, 'sound: near_limit lights NEAR LIMIT');
+
+// sound: the face, fault then clear
+const holder = document.createElement('div');
+document.body.appendChild(holder);
+new S.SoundFace(holder);
+await sleep(200);
+const ss = q('[data-sound-screen]');
+check(ss.classList.contains('dm-alarm') && /^NO SOUND: the sound server refuses the Tap/.test(ss.title), `sound: ok:false shows NO SOUND (title "${ss.title}")`);
+check(!lit('[data-sound-lamp="connected"]'), 'sound: CONNECTED out with ok:false');
+tap.sound = { ok: true, connected: true, clients: 23, max_clients: 64, near_limit: false, other_taps: [], fix: null };
+await sleep(5200);
+check(!ss.classList.contains('dm-alarm') && ss.dataset.dm === 'CLIENTS 23/64', `sound: ok:true clears the alarm within 5 s and shows CLIENTS 23/64 (is "${ss.dataset.dm}")`);
+check(lit('[data-sound-lamp="connected"]'), 'sound: CONNECTED lit');
+check(!lit('[data-sound-lamp="near"]') && !lit('[data-sound-lamp="others"]'), 'sound: NEAR LIMIT and OTHER TAPS out');
+
+// profile: listen, then full after a "restart" (the stub changes); 5 s poll
+new P.ProfileFace(holder);
+await sleep(200);
+const ps = q('[data-profile-screen]');
+check(ps.dataset.dm === 'LISTEN 26.12.12', `profile: screen LISTEN 26.12.12 (is "${ps.dataset.dm}")`);
+check(lit('[data-profile-lamp="receive"]') && !lit('[data-profile-lamp="transmit"]') && !lit('[data-profile-lamp="announce"]'), 'profile listen: RECEIVE lit, TRANSMIT and ANNOUNCE out');
+check(q('[data-profile-key="listen"]').getAttribute('aria-pressed') === 'true', 'profile listen: the LISTEN key lit');
+tap.profile = { profile: 'full', source: 'tap.json', gates: { receive: true, transmit: true, announce: true, loopback_only: false }, test_mode: true };
+await sleep(5200);
+check(ps.dataset.dm === 'FULL 26.12.12', `profile full: screen FULL (is "${ps.dataset.dm}")`);
+check(lit('[data-profile-lamp="transmit"]') && lit('[data-profile-lamp="announce"]') && lit('[data-profile-lamp="test"]'), 'profile full: TRANSMIT, ANNOUNCE and TEST MODE lit');
+check(q('[data-profile-key="full"]').getAttribute('aria-pressed') === 'true' && q('[data-profile-key="listen"]').getAttribute('aria-pressed') === 'false', 'profile full: the FULL key lit, LISTEN out');
+
+// keys: refused, no answer, restart needed
+const push = async (p) => { q(`[data-profile-key="${p}"]`).dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); await sleep(100); };
+tap.post = () => reply(403, { error: 'the profile is set only from this machine' });
+await push('lab');
+check(ps.classList.contains('dm-alarm') && ps.title.startsWith('REFUSED: the profile is set only from this machine'), `keys: 403 shows REFUSED (title "${ps.title}")`);
+check(q('[data-profile-key="lab"]').getAttribute('aria-pressed') === 'false', 'keys: a refused push does not light LAB');
+check(posts.at(-1)?.[0] === '/api/profile' && JSON.parse(posts.at(-1)[1]).profile === 'lab', 'keys: the push is POST /api/profile {profile: "lab"}');
+tap.post = null;
+await push('local');
+check(ps.title.startsWith('NOT SENT'), `keys: no answer shows NOT SENT (title "${ps.title}")`);
+tap.post = () => reply(200, { ...tap.profile, profile: 'local', restart_needed: true });
+await push('local');
+check(ps.title.startsWith('RESTART TAP'), `keys: restart_needed shows RESTART TAP (title "${ps.title}")`);
+check(q('[data-profile-key="local"]').getAttribute('aria-pressed') === 'true', 'keys: an accepted push lights LOCAL');
+
+// no Tap: NO TAP on both
+tap.down = true;
+await sleep(5200);
+check(ps.dataset.dm === 'NO TAP' && !ps.classList.contains('dm-alarm'), `no Tap: the Profile screen shows NO TAP, RESTART TAP cleared (is "${ps.dataset.dm}")`);
+check(q('[data-profile-key="full"]').disabled, 'no Tap: the profile keys are disabled');
+check(ss.dataset.dm === 'NO TAP', `no Tap: the sound screen shows NO TAP (is "${ss.dataset.dm}")`);
+
+console.log(bad ? `${bad} fault(s)` : 'check-tap-faces: all pass');
+process.exit(bad ? 1 : 0);

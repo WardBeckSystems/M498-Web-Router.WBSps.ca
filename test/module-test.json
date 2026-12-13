@@ -1,4 +1,5 @@
 {
+  "checks": ["node WebRouter/test/check-tap-faces.mjs"],
   "views": [
     {"view": "routing", "selectors": {".wr-td-crosspoint": 8, ".wr-matrix-btn": 8, ".wr-matrix-btn[aria-pressed]": 8, ".wr-off-btn[data-off-col]": 8},
      "press": [{"click": ".wr-matrix-btn.connected[data-col=\"0\"]", "lit": true}]},
@@ -12,6 +13,9 @@
     {"path": "/api/ams81", "keys": ["network", "moip"]},
     {"path": "/api/hw", "keys": ["outputs", "sources", "links"]},
     {"path": "/api/testpoint", "keys": ["active", "point"]},
-    {"path": "/api/aes67", "keys": ["transmitters"]}
+    {"path": "/api/aes67", "keys": ["transmitters"]},
+    {"path": "/api/sound", "keys": ["ok", "connected", "clients", "max_clients"]},
+    {"path": "/api/profile", "keys": ["profile", "gates", "test_mode"]},
+    {"path": "/api/version", "keys": ["tap_version"]}
   ]
 }

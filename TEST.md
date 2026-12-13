@@ -18,7 +18,8 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | The XTM, headless, on INPUTS → ROUTING | `.wr-td-crosspoint` and `.wr-matrix-btn` show. No part out of a module, no script error |
 | The XTM, headless, on INPUTS → RECEIVERS | Min. 4 modules; RX-8 and AMS-81 show. No part out of a module, no script error |
 | The XTM, headless, on OUTPUTS → TRANSMITTERS | TX-8 shows, with its 8 keys. With the Tap shut out in the page, a push on a TX-8 key leaves it unlit and shows the yellow alarm NOT SENT |
-| `GET /api/status`, `/api/receiver`, `/api/ams81`, `/api/hw`, `/api/testpoint`, `/api/aes67` (only when the Tap answers on :8467, GET only) | 200 JSON with the listed keys |
+| `node WebRouter/test/check-tap-faces.mjs` (jsdom, a stub Tap in the page) | Sound server: `ok:false` shows the yellow alarm NO SOUND; `ok:true` clears it within 5 s and shows CLIENTS 23/64 with CONNECTED lit. Profile: `listen` lights RECEIVE only and the LISTEN key; `full` (a restart) changes the lamps within 5 s; a push refused (403) shows REFUSED, no answer NOT SENT, `restart_needed` RESTART TAP. No Tap: NO TAP on both |
+| `GET /api/status`, `/api/receiver`, `/api/ams81`, `/api/hw`, `/api/testpoint`, `/api/aes67`, `/api/sound`, `/api/profile`, `/api/version` (only when the Tap answers on :8467, GET only) | 200 JSON with the listed keys |
 
 Exit 0: each part passed or was skipped. A failure gives the reason below the summary table. The screenshot is in the
 scratch folder.
@@ -44,6 +45,13 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
    its line goes green (or red) within 1 s. Push its key: it switches, and the key waits until the Tap answers.
 9. Set `"profile": "listen"` in the Tap's `tap.json` on a test Tap (never the live one), restart it, push a TX-8 key:
    the line shows the yellow alarm REFUSED, its tooltip the profile's reason. Restore the profile after.
+10. Open SETTINGS. The sound-server face shows CLIENTS n/64 and CONNECTED lit. On a test machine (not during a show:
+    this stops the sound of every program), stop the sound server
+    (`systemctl --user stop pipewire-pulse pipewire-pulse.socket`): within 5 s the face shows the yellow alarm
+    NO SOUND. Start it again (`systemctl --user start pipewire-pulse.socket pipewire-pulse`): the alarm goes.
+11. On a test Tap (never the live one), set `"profile": "listen"` in `tap.json` and restart the Tap. The Profile face
+    shows LISTEN, RECEIVE lit, TRANSMIT and ANNOUNCE out, the LISTEN key lit. Set `"full"`, restart: the lamps change.
+    Restore the profile after.
 
 Last test by hand: none recorded in the git log.
 

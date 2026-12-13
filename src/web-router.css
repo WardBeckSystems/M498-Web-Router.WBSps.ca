@@ -1499,3 +1499,18 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 .wr-tx8 .wbs-sels.wbs-sels-dm .wr-tx8-key > .dm-name { height: auto; max-height: 100%; aspect-ratio: calc(var(--dm-cols, 8) * 6.2 + 0.4) / 19.2; align-self: center; }
 .wr-tx8 .wr-tx8-key[aria-busy="true"] { cursor: progress; }
 .wr-tx8 .wr-tx8-key[aria-busy="true"]::after { opacity: 0.6; }
+
+/* the sound-server face and the Profile face (sound-face.ts, profile-face.ts): a red screen, lamps over white
+   silkscreen legends, the profile keys; a lit lamp is green (it goes) or yellow (a warning or a limit) */
+.wbs-mod.wr-tapface { display: flex; flex-direction: column; gap: 6px; }
+.wr-tapface .wr-tapface-screen { padding: 0 6px; }
+.wr-tapface .wr-tapface-screen .dm-name { max-width: none; width: 100%; display: block; }
+.wr-tapface .wr-tapface-lamps { display: flex; flex-direction: column; gap: 5px; padding: 0 6px; }
+.wr-tapface-lamp { display: flex; align-items: center; gap: 6px; cursor: default; }
+.wr-tapface-lamp > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #2a2d31; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7); }
+.wr-tapface-lamp > b { font: 700 0.5rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.04em; color: var(--wbs-ink, #e6eaee); white-space: nowrap; }
+.wr-tapface-lamp.on[data-ink="green"] > i { background: #39ff6e; box-shadow: 0 0 4px 1px rgba(57, 255, 110, 0.7); }
+.wr-tapface-lamp.on[data-ink="yellow"] > i { background: #ffd21f; box-shadow: 0 0 4px 1px rgba(255, 210, 31, 0.7); }
+.wr-tapface .wr-tapface-keys .wbs-key { font-size: 0.5rem; }
+.wr-tapface .wr-tapface-keys .wbs-key[aria-busy="true"] { cursor: progress; opacity: 0.7; }
+.wbs-mod.wr-tapface > .wbs-mod-does { margin-top: auto; }

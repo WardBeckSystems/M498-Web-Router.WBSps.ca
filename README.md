@@ -38,6 +38,20 @@ sends (`GET /api/aes67`, read each second while it shows). A push sends `POST /a
 waits for the answer. A transmitter that the install profile refuses (409, or its "refused by …" error), or a push the
 Tap did not answer, shows the yellow dot alarm on its line.
 
+**The Tap's state** (the XTM's SETTINGS, side by side under the TEST MODE key; the Tap page rack). Two faces, their
+model slot empty until the owner gives the numbers:
+
+- **Sound server** (`SoundFace`, `GET /api/sound`, read each 5 s through the XTM's `src/core/sound-status.ts`, the
+  same read as the NO SOUND prompt). The red screen shows `CLIENTS 23/64`. Lamps: CONNECTED (green), NEAR LIMIT
+  (yellow), OTHER TAPS (yellow; the count is in its tooltip). When `ok` is false, the screen shows the yellow alarm
+  NO SOUND with the reason in its tooltip. The fix commands stay in the NO SOUND prompt; the face shows state only.
+- **Profile** (`ProfileFace`, `GET /api/profile` and `GET /api/version`, read each 5 s while it shows). The red
+  screen shows the profile (row 1) and the Tap's version (row 2). Lamps: RECEIVE, TRANSMIT, ANNOUNCE (green when the
+  profile allows them), LOOPBACK (yellow: the Tap answers only this machine), TEST MODE (green). The keys LISTEN,
+  LOCAL, FULL, LAB send `POST /api/profile {profile}`; the key of the profile in use is lit. The Tap takes a push only
+  from this machine. A refusal shows the alarm REFUSED, no answer NOT SENT, and a change that needs a new start of
+  the Tap RESTART TAP.
+
 Rest the pointer on any control for its API call (the XTM's API card); a crosspoint in the page gives its console
 call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 
@@ -52,6 +66,8 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/receiver.ts` | The module of a **receiver** (presets, stream picker, stream entered by hand, eye, pair keys) and the list of its picker |
 | `src/rx8.ts` | The **RX-8** and the two receiver racks RX 1 … RX 16: the stream and the yellow alias of each line, its fold-down and transmitter in the Tap |
 | `src/tx8.ts` | The **TX-8**: eight AES67 transmitters to a module, their lamps (`/api/aes67`), their on / off keys and their alarms |
+| `src/sound-face.ts` | The **sound-server face**: the clients of the sound server, its lamps and the NO SOUND alarm (`/api/sound`) |
+| `src/profile-face.ts` | The **Profile face**: the install profile, its gate lamps, the version and the profile keys (`/api/profile`) |
 | `src/ams81.ts` | The **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix, their API card |
 | `src/hw-outputs.ts` | **HW OUT**: the module and its grid (`/api/hw`) |
 | `src/tab-uplink.ts` | Sends the shared browser tab to the Tap as the flow `wbs-flow-browser-tab` |
@@ -59,7 +75,7 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/vu-meter.ts` | The strip VU (L black, R red, PHASE green), or the meter art of the host in miniature |
 | `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink`, `BrowserTabInfo` |
 | `src/web-router.css` | The layout; the theme rules are in the XTM `css/themes/<theme>.css` |
-| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names), the VU helpers and the TX-8 (`Tx8`, `tx8Module`, `TX8`) |
+| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names), the VU helpers, the TX-8 (`Tx8`, `tx8Module`, `TX8`) and the Tap faces (`SoundFace`, `ProfileFace`) |
 | `demo/main.ts`, `index.html` | A standalone demo (`npm run dev`): a logging stub engine and a sine-wobble level source |
 
 Other module repositories do not import these files directly. They use the shell re-exports in the XTM:
