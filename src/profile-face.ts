@@ -12,6 +12,9 @@
  *   The Tap takes it only from this machine (loopback). A refusal or no answer shows the yellow dot alarm. An answer
  *   with restart_needed shows RESTART TAP until the Tap restarts or the next push.
  * - The face reads the Tap each 5 s, only while it shows (lazy off screen).
+ * - The Tap's version and the VERSION alarm come from src/core/tap-version.ts (one read of GET /api/version for the
+ *   whole page). VERSION: this XTM and the XTM that the Tap serves are not the same build; both versions are in the
+ *   tooltip only (Ward-Beck-Audio-Tap#4).
  * - The model slot is empty: the owner gives the model number.
  *
  * Used by: src/app/tap-faces.ts (SETTINGS) and the Tap page rack (XTM.WBSps.ca#48), through src/index.ts.
@@ -20,6 +23,7 @@
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { shownEvery } from '../../src/modules/visible-loop';
 import { tapBase } from '../../src/core/tap-base';
+import { onTapVersion } from '../../src/core/tap-version';
 
 /** The width of the screen, in characters. Why: LISTEN and 26.12.12 fit in 8. */
 const COLS = 8;
@@ -98,8 +102,10 @@ export function profileFace(): string {
 export class ProfileFace {
   /** The last answer of GET /api/profile, or null while the Tap does not answer. */
   private state: ProfileStatus | null = null;
-  /** The Tap's version (GET /api/version), read once for each start of the Tap. */
+  /** The Tap's version (GET /api/version, from src/core/tap-version.ts). */
   private version = '';
+  /** The VERSION alarm (this XTM and the Tap's site are not the same build), or null. */
+  private versionAlarm: string | null = null;
   /** The profile whose push waits for the Tap, or null. */
   private busy: string | null = null;
   /** The alarm of the last push (refused, no answer, restart needed), or null. */
@@ -116,26 +122,23 @@ export class ProfileFace {
       if (b && !b.disabled) void this.press(b.dataset.profileKey!);
     });
     this.render();
-    this.stop = shownEvery(face, POLL_MS, () => void this.poll());
+    const poll = shownEvery(face, POLL_MS, () => void this.poll());
+    const off = onTapVersion((s) => { this.version = s?.tap ?? ''; this.versionAlarm = s?.alarm ?? null; this.render(); });
+    this.stop = () => { poll(); off(); };
   }
 
-  /** Stops the poll. Why: a host that removes the face calls it. */
+  /** Stops the poll and the version listener. Why: a host that removes the face calls it. */
   dispose(): void { this.stop(); }
 
-  /** Reads GET /api/profile (and the version, once for each start of the Tap) and draws it. Why: the lamps follow the Tap. */
+  /** Reads GET /api/profile and draws it. Why: the lamps follow the Tap. */
   private async poll(): Promise<void> {
     try {
       const r = await fetch(`${tapBase()}/api/profile`, { cache: 'no-store' });
       if (!r.ok) throw new Error(String(r.status));
       this.state = await r.json();
-      if (!this.version) {
-        const v = await fetch(`${tapBase()}/api/version`, { cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
-        this.version = typeof v?.tap_version === 'string' ? v.tap_version : '';
-      }
     } catch {
-      // No Tap (it stops, or it restarts): the next start can have a new version, and a restart clears RESTART TAP.
+      // No Tap (it stops, or it restarts): a restart clears RESTART TAP. tap-version.ts reads the version again when the Tap comes back.
       this.state = null;
-      this.version = '';
       if (this.alarm?.startsWith('RESTART')) this.alarm = null;
     }
     this.render();
@@ -170,9 +173,11 @@ export class ProfileFace {
   private render(): void {
     const v = profileView(this.state, this.version);
     const screen = this.el.querySelector('[data-profile-screen]');
-    if (this.alarm) setDotAlarm(screen, this.alarm, COLS);
+    // The alarm of a push first (the user just pressed a key), then VERSION (only while the Tap answers).
+    const alarm = this.alarm ?? (this.state ? this.versionAlarm : null);
+    if (alarm) setDotAlarm(screen, alarm, COLS);
     else { clearDotAlarm(screen); setDotName(screen, v.screen, COLS, 'red', 2); }
-    if (screen && this.state && !this.alarm) (screen as HTMLElement).title = `Install profile ${this.state.profile} (from ${this.state.source ?? 'tap.json'}), Tap ${this.version || 'version unknown'}`;
+    if (screen && this.state && !alarm) (screen as HTMLElement).title = `Install profile ${this.state.profile} (from ${this.state.source ?? 'tap.json'}), Tap ${this.version || 'version unknown'}`;
     for (const k of PROFILE_LAMPS) {
       const l = this.el.querySelector<HTMLElement>(`[data-profile-lamp="${k}"]`);
       if (!l) continue;

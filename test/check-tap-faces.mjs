@@ -8,6 +8,8 @@
  *            profile full (a restart of the Tap): the lamps change within 5 s
  *   keys     a push that the Tap refuses (403) shows REFUSED; a push with no answer shows NOT SENT; neither moves the
  *            lit key; an accepted push with restart_needed shows RESTART TAP
+ *   version  a Tap whose site is a different XTM build shows the yellow alarm VERSION on the Profile screen, both
+ *            versions in its tooltip (Ward-Beck-Audio-Tap#4); the same build shows no alarm
  *
  * Why: the issue's test ("killing pipewire-pulse shows the fault", "switching profile ... changes the lamps") must run
  * with no live Tap: killing the sound server drops every audio program on the machine. Nothing here goes to :8467.
@@ -20,7 +22,9 @@ import { fileURLToPath } from 'node:url';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'http://xtm.test/' });
-for (const k of ['window', 'document', 'Node', 'HTMLElement', 'Element', 'MutationObserver', 'getComputedStyle', 'localStorage', 'location', 'requestAnimationFrame', 'cancelAnimationFrame']) globalThis[k] = dom.window[k];
+for (const k of ['window', 'document', 'Node', 'HTMLElement', 'Element', 'MutationObserver', 'getComputedStyle', 'localStorage', 'sessionStorage', 'location', 'requestAnimationFrame', 'cancelAnimationFrame', 'CustomEvent', 'Event']) globalThis[k] = dom.window[k];
+// The build version that vite defines (src/core/tap-version.ts compares it with the Tap's site).
+globalThis.__APP_VERSION__ = '26.12.12-32';
 // Every element is on screen at once (jsdom has no layout).
 globalThis.IntersectionObserver = dom.window.IntersectionObserver = class {
   constructor(fn) { this.fn = fn; }
@@ -50,10 +54,10 @@ globalThis.fetch = dom.window.fetch = (url, init = {}) => {
   return reply(404, {});
 };
 
-/** Builds one TS file of the repo into a module. */
-const load = async (file) => {
+/** Builds one TS file of the repo into a module. `copy` makes a new module (with its own state) of the same file. */
+const load = async (file, copy = '') => {
   const out = await build({ input: join(repo, 'src', file), write: false, output: { format: 'esm' }, logLevel: 'silent' });
-  return import(`data:text/javascript;base64,${Buffer.from(out.output[0].code).toString('base64')}`);
+  return import(`data:text/javascript;base64,${Buffer.from(out.output[0].code + (copy ? `\n// copy ${copy}\n` : '')).toString('base64')}`);
 };
 const S = await load('sound-face.ts');
 const P = await load('profile-face.ts');
@@ -118,6 +122,20 @@ await sleep(5200);
 check(ps.dataset.dm === 'NO TAP' && !ps.classList.contains('dm-alarm'), `no Tap: the Profile screen shows NO TAP, RESTART TAP cleared (is "${ps.dataset.dm}")`);
 check(q('[data-profile-key="full"]').disabled, 'no Tap: the profile keys are disabled');
 check(ss.dataset.dm === 'NO TAP', `no Tap: the sound screen shows NO TAP (is "${ss.dataset.dm}")`);
+
+// version: a new copy of the face (a new read of /api/version); a hosted page, so a different build is the alarm
+tap.down = false;
+for (const [site, alarm] of [['26.12.11-27', true], ['26.12.12-32', false]]) {
+  tap.version = { tap_version: '26.12.12', site: { dir: '/site', source: 'env', xtm_version: site, xtm_commit: 'cfbfcb5', built: '2026-12-11T00:00:00Z' } };
+  const V = await load('profile-face.ts', site);
+  const h = document.createElement('div');
+  document.body.appendChild(h);
+  new V.ProfileFace(h);
+  await sleep(300);
+  const vs = h.querySelector('[data-profile-screen]');
+  if (alarm) check(vs.classList.contains('dm-alarm') && vs.title === 'VERSION: this XTM is 26.12.12-32; the Tap serves XTM 26.12.11-27 (Tap 26.12.12)', `version: a stale site shows VERSION (title "${vs.title}")`);
+  else check(!vs.classList.contains('dm-alarm') && vs.dataset.dm === 'FULL 26.12.12', `version: the same build shows no alarm (is "${vs.dataset.dm}")`);
+}
 
 console.log(bad ? `${bad} fault(s)` : 'check-tap-faces: all pass');
 process.exit(bad ? 1 : 0);
