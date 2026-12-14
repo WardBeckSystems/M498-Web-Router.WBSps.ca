@@ -26,7 +26,8 @@ Every VU has a green PHASE needle (L/R correlation). Click an input's strip or m
 
 **Receivers** (`mountReceivers()`, the XTM's receivers view): CH 8 Network and CH 9 MoIP. Each listens to one
 stream: an announced AES67 / RAVENNA / SAP session, any MXL audio flow of any domain (grouped by domain, with the
-writer's age; ● METER = on the meters, ⇄ ROUTED = the other receiver's), an address : port, or a pasted SDP. Its
+writer's age; ● METER = on the meters, ⇄ ROUTED = the other receiver's; not the flows that go around the receivers,
+`AROUND_RX` in `src/receiver.ts`: the M419's 13-channel 7.2.4, XTM #148), an address : port, or a pasted SDP. Its
 eye (radar screen), then its **AMS-81** fold-down to stereo as four pair modules (1/2 … 7/8): a pan, a fader with its
 channel's meter beside it, CH ON. Presets A–D (tap recalls, hold 0.7 s stores the stream, faders, CH ONs and pans)
 and Lo/Ro. A fault shows as two lines of big yellow blinking dot matrix (`setDotAlarm`).
