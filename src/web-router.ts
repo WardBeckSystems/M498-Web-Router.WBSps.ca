@@ -2305,6 +2305,27 @@ export class WebRouter {
       paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
     });
     svg.innerHTML = paths.join('');
+    this.tapeColours(wrap);
+  }
+
+  /**
+   * Gives each output's masking tape the colour of the input routed to it (user, 2026-12-14: "the masking tape should
+   * inherit the router colour"): the first routed input's resistor colour, unless a hand coloured the tape; nothing
+   * routed, the plain masking tape.
+   */
+  private tapeColours(wrap: HTMLElement): void {
+    for (const c of GRID_COLS) {
+      const t = wrap.querySelector<HTMLElement>(`#wrOutStrip${c} .mtape`);
+      if (!t) continue;
+      if (outTapes.col[`out${c}`]) continue;
+      const r = INPUTS.findIndex((_, i) => this.matrix[i]?.[c] && this.canRoute(i, c));
+      const tag = r < 0 ? null : wrap.querySelector<HTMLElement>(`#wrInStrip${r} .wr-strip-tag`);
+      const col = tag ? getComputedStyle(tag).backgroundColor : '';
+      if (!col) { t.style.removeProperty('--tape'); t.removeAttribute('data-dark'); continue; }
+      t.style.setProperty('--tape', col);
+      const m = col.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255];
+      t.toggleAttribute('data-dark', 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] < 110);
+    }
   }
 
   // ───────────────────────────── metering ─────────────────────────────
