@@ -98,7 +98,7 @@ export function rxModules(): string {
   return lines.map((n) => `<div class="wr-rx-unit" data-rack-units="5" data-rack-group="rx" data-rack-group-name="${n + 1}">
   <section class="wbs-mod wr-rxl" data-ams="${rx8Slot(n)}" aria-label="RX ${n + 1}: its stream, its name, its AMS-81">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-${n + 1}</span></div>
-    <select class="wr-rx8-pick wr-rxl-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
+    <select class="wr-rx8-pick wr-rxl-pick" data-dm-cols="8" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">RX-${n + 1}</option></select>
     ${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}
     <div class="wr-rxl-keys">${keys(n, [...AMS_PRESETS, 'Lo/Ro'], 'wr-rxl-presets', 'presets')}${keys(n, AMS_PAIRS, 'wr-ams-pairkeys', 'pairs')}</div>
     <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} on router CH 8 (its 2-mix): POST /api/receiver {slot: network, …its stream}">CH 8</button>
@@ -303,6 +303,8 @@ export class Rx8 {
       this.el.querySelectorAll<HTMLSelectElement>(`[data-rx8-pick="${n}"]`).forEach((sel) => {
         if (fresh && document.activeElement !== sel) {
           sel.innerHTML = rxPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[n], () => '');
+          // an empty receiver shows its own name on its screen, not "Choose a stream" (user, 2026-12-13)
+          sel.options[0].textContent = `RX-${n + 1}`;
           sel.value = this.choice[n];
         }
         sel.title = st.error ? `RX ${n + 1}: ${st.error}` : st.hint ? `RX ${n + 1}: ${st.hint}` : `RX ${n + 1}: the stream it receives`;

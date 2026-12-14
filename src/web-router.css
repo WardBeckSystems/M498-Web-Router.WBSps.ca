@@ -1420,11 +1420,15 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 /* ───── RX 1 … RX 16 (rx8.ts rxModules): the receivers tab (user, 2026-12-08; the RX-8 left and each RX got its AMS-81, 2026-12-13) ─────
    Top to bottom: the red picker, the yellow alias, the AMS-81's preset and pair keys, the CH 8 key (lit = on router CH 8). */
 .wr-rx-pair.wbs-bay .wbs-mod.wr-rxl { flex: none; display: flex; flex-direction: column; gap: 6px; }
-.wr-rxl .dm-select { flex: none; min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
+.wr-rxl .dm-select { flex: none; min-width: 0; }
 .wr-rxl-meters { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px 4px; padding: 4px 2px; background: #08090b; border-radius: 2px; }
 .wr-rxl-meters .p22m-pair { min-width: 0; min-height: 0; display: flex; justify-content: center; }
 .wr-rxl-meters .p22m-pair svg { display: block; height: 100%; width: auto; max-width: 100%; }
 .wr-rxl .wr-rx8-alias { flex: none; }
+/* the receiver's screens: 8 characters a row, as tall as the module's width allows (the aspect of .dm-name), a longer
+   name a slow marquee that always runs (user, 2026-12-13: "taller", "8 characters", "scrolls, not cut off") */
+.wr-rxl :is(.dm-select, .wr-rx8-alias) { height: auto !important; }
+.wr-rxl .dm-name .dm-run { animation: dm-scroll var(--dm-dur, 6s) linear var(--dm-delay, 0s) infinite; }
 /* a receiver and its AMS-81 are one 5-wide unit (data-rack-units 5), two to a rack of ten (user, 2026-12-13: "the
    receivers should come in and hit an AMS8", "all of them") */
 .wr-rx-pair.wbs-bay .wr-rx-unit { flex: none; display: flex; align-items: stretch; }
