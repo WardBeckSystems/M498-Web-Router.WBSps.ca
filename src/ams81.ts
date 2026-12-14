@@ -89,6 +89,8 @@ export const PG_PLATE = (() => {
  * Why: the pans of the AMS-81 use it. The shell re-exports it (src/modules/elma-knob.ts).
  */
 export const ELMA_KNOB = `<span class="wr-elma ir-knob">${elmaKnobSvg('black')}</span>`;
+/** The same knob with its two wings, for a gain (user, 2026-12-14: "to turn something up and down MUST be that style"). */
+export const ELMA_GAIN = `<span class="wr-elma ir-knob">${elmaKnobSvg('black', true)}</span>`;
 if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
 /** Turns the knob −135° … +135° for a pan of −1 … +1. Why: the pan input moves the knob art. */
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
