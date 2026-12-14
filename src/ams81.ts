@@ -7,7 +7,7 @@
  * one (GET / POST /api/ams81) and calls these functions. The shell re-exports ELMA_KNOB (src/modules/elma-knob.ts).
  */
 
-import { INPUTS, RECEIVERS, SPEAKERS, CH_COLS } from './kit';
+import { SPEAKERS, CH_COLS } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import type { ApiTarget } from '../../src/app/api-hover';
 import { PG_CAP, installPgDefs } from '../../src/modules/pg-fader';
@@ -123,12 +123,17 @@ export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr
   <span class="wr-mix-n">${c + 1}</span>
 </div>`;
 
-/** Gives the four AMS-81 pair modules of a receiver (`meters`: the host fills the meter of each channel). Why: mountReceivers puts them beside the receiver. */
-export function ams81Modules(idx: number, meters: boolean): string {
-  const c = INPUTS[idx];
-  return `<div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
-        <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
-          <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
+/**
+ * Gives the four AMS-81 pair modules of the receiver on Tap slot `slot` (rx1 … rx16), named `name`; `rxFlow`: the flow
+ * whose channels the meters show (the host fills the meter of each channel when `meters`).
+ *
+ * Why: each receiver has its AMS-81 beside it (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all
+ * of them", "then a 2 mix is created of the multichannel"): its 2-mix is the Tap's flow wbs-<slot>-ams81.
+ */
+export function ams81Modules(slot: string, name: string, rxFlow: string, meters: boolean): string {
+  return `<div class="wr-ams-grid wr-ams-split" data-ams-grid="${slot}">
+        <div class="wr-mix"${meters ? ` data-rx-meters="${rxFlow}"` : ''} aria-label="${name} mix">${AMS_PAIRS.map((v, p) => `
+          <section class="wbs-mod wr-ams-mod" aria-label="${name} AMS-81 ${v}">
             <!-- no white lettering at the foot (user, 2026-12-05: "this should not have the white silk screen") -->
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
             <!-- pan on top, the fader with its channel's VU bar beside it, CH ON at the foot (user, 2026-12-03) -->
@@ -141,10 +146,12 @@ export function ams81Modules(idx: number, meters: boolean): string {
 export interface Ams81Host {
   ams81(): Record<string, Ams81>;
   amsMem(): Record<string, { level: number; pan: number }>;
-  rxChoice(): Record<number, string>;
+  /** The stream the receiver of `slot` takes ('' = none). */
+  choice(slot: string): string;
   postAms(body: Record<string, unknown>): void;
   renderAms(): void;
-  setReceiver(idx: number, streamId: string): void;
+  /** Has the receiver of `slot` take `streamId` (a preset brings back its stream). */
+  receive(slot: string, streamId: string): void;
 }
 
 /** Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, CH ON. Why: mountReceivers calls it one time. */
@@ -162,12 +169,12 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     held = null;
     holdT = window.setTimeout(() => {
       held = b;
-      const idx = +row.dataset.ams!;
+      const slot = row.dataset.ams!;
       // The flash: a white ring on its own layer (web-router.css .wr-ams-flash); only its opacity fades (XTM#74).
       const flash = b.appendChild(document.createElement('i'));
       flash.className = 'wr-ams-flash';
       window.setTimeout(() => flash.remove(), 900);
-      host.postAms({ slot: RECEIVERS[idx].slot, store: b.dataset.amsSel, stream: host.rxChoice()[idx] ?? '' }); // the stream goes with it
+      host.postAms({ slot, store: b.dataset.amsSel, stream: host.choice(slot) }); // the stream goes with it
     }, HOLD_MS);
   });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => window.clearTimeout(holdT));
@@ -178,22 +185,22 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     const row = b?.closest<HTMLElement>('[data-ams]');
     if (!b || !row || b.disabled) return;
     if (held === b) { held = null; return; } // the hold stored it; the release is not a recall
-    const idx = +row.dataset.ams!;
-    const a = host.ams81()[RECEIVERS[idx].slot];
+    const slot = row.dataset.ams!;
+    const a = host.ams81()[slot];
     if (a) a.select = b.dataset.amsSel!;
     host.renderAms();
-    host.postAms({ slot: RECEIVERS[idx].slot, select: b.dataset.amsSel });
+    host.postAms({ slot, select: b.dataset.amsSel });
     // A preset brings back the stream that it was stored on.
     const stream = a?.streams?.[b.dataset.amsSel!];
-    if (stream && stream !== host.rxChoice()[idx]) host.setReceiver(idx, stream);
+    if (stream && stream !== host.choice(slot)) host.receive(slot, stream);
   });
   // Mixer: a fader or a pan moved → the L / R gains of that channel (sent while the hand moves, approx. 15 each second).
   const sendMix = (t: HTMLInputElement) => {
     const strip = t.closest<HTMLElement>('[data-mix-ch]');
     const grid = t.closest<HTMLElement>('[data-ams-grid]');
     if (!strip || !grid) return;
-    const idx = +grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
-    const a = host.ams81()[RECEIVERS[idx].slot];
+    const slot = grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
+    const a = host.ams81()[slot];
     const preset = amsSel(a?.select ?? '');
     const mix = amsMix(a, preset);
     if (!mix) return;
@@ -201,13 +208,13 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     const pan = +strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!.value;
     const val = strip.querySelector('.wr-mix-db');
     if (val) val.textContent = lvl <= FADER_OFF ? '' : `${lvl > 0 ? '+' : ''}${lvl}`;
-    const memKey = `${RECEIVERS[idx].slot}|${preset}|${ch}`;
+    const memKey = `${slot}|${preset}|${ch}`;
     if (strip.dataset.on !== '1') { host.amsMem()[memKey] = { level: lvl, pan }; return; }
     const [l, r] = panToLR(lvl <= FADER_OFF ? null : lvl, pan);
     for (const [side, db] of [['L', l], ['R', r]] as const) {
       if (mix[side][ch - 1] === db) continue;
       mix[side][ch - 1] = db;
-      host.postAms({ slot: RECEIVERS[idx].slot, preset: a!.select === 'Lo/Ro' ? 'LoRo' : a!.select, side, ch, db });
+      host.postAms({ slot, preset: a!.select === 'Lo/Ro' ? 'LoRo' : a!.select, side, ch, db });
     }
   };
   let mixTimer = 0;
@@ -232,12 +239,12 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     const strip = b?.closest<HTMLElement>('[data-mix-ch]');
     const grid = b?.closest<HTMLElement>('[data-ams-grid]');
     if (!b || !strip || !grid || b.disabled) return;
-    const idx = +grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
-    const a = host.ams81()[RECEIVERS[idx].slot];
+    const slot = grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
+    const a = host.ams81()[slot];
     const preset = amsSel(a?.select ?? '');
     const mix = amsMix(a, preset);
     if (!mix) return;
-    const memKey = `${RECEIVERS[idx].slot}|${preset}|${ch}`;
+    const memKey = `${slot}|${preset}|${ch}`;
     const fader = strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!;
     const panEl = strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!;
     let l: number | null = null, r: number | null = null;
@@ -258,7 +265,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     for (const [side, db] of [['L', l], ['R', r]] as const) {
       if (mix[side][ch - 1] === db) continue;
       mix[side][ch - 1] = db;
-      host.postAms({ slot: RECEIVERS[idx].slot, preset: a!.select === 'Lo/Ro' ? 'LoRo' : a!.select, side, ch, db });
+      host.postAms({ slot, preset: a!.select === 'Lo/Ro' ? 'LoRo' : a!.select, side, ch, db });
     }
   });
 }
@@ -271,17 +278,16 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
 export function renderAms81(
   rxEl: HTMLElement | null,
   ams81: Record<string, Ams81>,
-  rxStatus: Record<number, { active: boolean; channels?: number; labels?: string[] }>,
+  status: (slot: string) => { active: boolean; channels?: number; labels?: string[] } | undefined,
   amsMem: Record<string, { level: number; pan: number }>,
 ): void {
-  for (const k of Object.keys(RECEIVERS)) {
-    const idx = +k;
-    const row = rxEl?.querySelector<HTMLElement>(`[data-ams="${idx}"]`);
-    const grid = rxEl?.querySelector<HTMLElement>(`[data-ams-grid="${idx}"]`);
-    if (!row || !grid) continue;
-    const a = ams81[RECEIVERS[idx].slot];
+  for (const grid of rxEl?.querySelectorAll<HTMLElement>('[data-ams-grid]') ?? []) {
+    const slot = grid.dataset.amsGrid!;
+    const row = rxEl!.querySelector<HTMLElement>(`[data-ams="${slot}"]`);
+    if (!row) continue;
+    const a = ams81[slot];
     const sel = amsSel(a?.select ?? '');
-    const st = rxStatus[idx];
+    const st = status(slot);
     const chs = st?.active && st.channels ? st.channels : 8;
     // The name of each channel on its screen (user, 2026-12-04: "red dot matrix channel name … changes as needed"): the
     // labels of the stream when the Tap has them, else the speakers of a 5.1 / 7.1, else CH n.
@@ -304,7 +310,6 @@ export function renderAms81(
     if (!mixEl || mixEl.contains(document.activeElement)) continue;
     const pair = AMS_PAIRS.indexOf(sel);
     const chans = !mix ? [] : pair >= 0 ? [2 * pair, 2 * pair + 1] : Array.from({ length: 8 }, (_, c) => c);
-    const slot = RECEIVERS[idx].slot;
     const key = JSON.stringify([sel, mix ?? null, chs, chans.map((c) => amsMem[`${slot}|${sel}|${c + 1}`] ?? null)]);
     if (grid.dataset.key === key) continue;
     grid.dataset.key = key;
@@ -336,11 +341,10 @@ export function renderAms81(
   }
 }
 
-/** Gives the API card for an AMS-81 key, fader, pan or CH ON of receiver row `idx` (`a`: its fold-down). Why: the API hover. */
-export function amsApiOf(h: HTMLElement, idx: number, a: Ams81 | undefined): ApiTarget | null {
-  const slot = RECEIVERS[idx].slot;
+/** Gives the API card for an AMS-81 key, fader, pan or CH ON of the receiver on `slot`, named `name` (`a`: its fold-down). Why: the API hover. */
+export function amsApiOf(h: HTMLElement, slot: string, name: string, a: Ams81 | undefined): ApiTarget | null {
   const module = 'AMS-81 Fold-down';
-  const does = `${INPUTS[idx].tag} ${INPUTS[idx].name}: the received channels folded to stereo (MXL flow ${RECEIVERS[idx].flow})`;
+  const does = `${name}: the received channels folded to stereo (MXL flow ${a?.flow_id ?? `wbs-${slot}-ams81`})`;
   if (h.matches('button[data-ams-sel]')) {
     const v = h.dataset.amsSel!;
     return {

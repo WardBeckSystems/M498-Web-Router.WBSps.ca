@@ -1,6 +1,7 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * RX-8: eight receivers on one module, the first module in the receivers tab.
+ * The receivers RX 1 … RX 16 (the receivers tab, two racks of eight) and the RX-8 (eight of them on one module, the
+ * Tap's own page).
  *
  * Why: the user asked for it (user, 2026-12-06: "a module that is 8 receivers. slot 1. then each is a red drop down" …
  * "8 inputs, 8 ams that are in the back ground" … "when a receiver has a fold down I would like a stereo tx created of
@@ -15,14 +16,21 @@
  * - The alias is the name of the receiver everywhere: the pickers of the AMS-81s (which list the eight lines), the
  *   router, the transmitter.
  *
- * Two racks of receivers come after it (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8",
- * "they should have red drop down selectors, then a vu meter set then a AMS button"): RX 1 … RX 16, a module each
- * (rxModules). Each has the red picker (lines 1-8 are the lines of the RX-8, the same choice), the micro POD-22 bars of
- * the stream, and the AMS key that puts the line on CH 8, the AMS-81 and its faders in the first rack (lit while it is
- * there, one line at a time). The Tap receives sixteen (rx1 … rx16), each folded and sent (.23 … .30, .45 … .52).
+ * The receivers RX 1 … RX 16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8", "they should
+ * have red drop down selectors, then a vu meter set then a AMS button"), a unit each (rxModules): the RX module (the red
+ * picker, its yellow alias, the AMS-81 keys, the CH 8 key that puts the line on router CH 8, lit while it is there, one
+ * line at a time) and its own AMS-81 (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them",
+ * "then a 2 mix is created of the multichannel"). The Tap receives sixteen (rx1 … rx16), each folded by its AMS-81 to
+ * the 2-mix flow wbs-rx<n>-ams81 and sent (.23 … .30, .45 … .52).
+ *
+ * Since 2026-12-13 the receivers tab holds only these (user: "remove RX 1-16 and change receivers into receivers 1-8
+ * and 9-16, kybosh the other RX"): the RX-8 module left it, so each RX-n carries the alias the RX-8 had; its CH key is
+ * the CH 8 key. The RX-8 module stays for the Tap's own page (src/tap/rx8-host.ts). The saved picks and aliases keep
+ * their keys (wr.rx8Choice, wr.rx8Alias).
  */
 
 import { rxPickerHtml, showMoreStreams, type RxStream } from './receiver';
+import { ams81Modules, AMS_PAIRS, AMS_PRESETS } from './ams81';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 
@@ -62,7 +70,7 @@ export function askAlias(title: string, value: string, others: string[], done: (
   openDotKeyboard({ title, value, max: ALIAS_COLS, words: others.filter(Boolean), done });
 }
 
-/** Gives the RX-8 module: a red picker and a yellow alias on each line. Why: web-router.ts puts it first in the receivers tab. */
+/** Gives the RX-8 module: a red picker and a yellow alias on each line. Why: the Tap's own page shows it (src/tap/rx8-host.ts). */
 export function rx8Module(): string {
   return `<section class="wbs-mod wr-rx8" aria-label="RX-8: eight receivers, each folded to stereo and sent">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
@@ -74,18 +82,29 @@ export function rx8Module(): string {
 }
 
 /**
- * Gives the two racks RX 1 … RX 16: each a red picker, the bars of its stream (`data-rx-meters`, filled by the host)
- * and its AMS key. The first of each eight starts its own rack (rack-ratio.ts).
+ * Gives the receivers RX 1 … RX 16, each one 5-wide unit (`data-rack-units` 5: two to a rack of ten, kept together):
+ * the RX module (the red picker, its yellow alias, the AMS-81's preset keys A-D and Lo/Ro, its pair keys, the CH 8 key)
+ * and its own AMS-81 (four pair modules: a fader, a pan and CH ON per channel, the channel's meter beside its fader).
+ * `data-rack-group-name` names the tabs by the receivers on them (rack-ratio.ts: RECEIVERS 1-2 …).
  *
- * Why: the user asked for two racks of receivers (2026-12-08).
+ * Why: the user asked for two racks of receivers (2026-12-08), then for an AMS-81 on each (2026-12-13: "the receivers
+ * should come in and hit an AMS8", "all of them", "then a 2 mix is created of the multichannel"). The 2-mix is the
+ * Tap's flow wbs-rx<n>-ams81, what the router takes from the line. The micro POD-22 bars left the RX module: the
+ * AMS-81's meters show the same channels (less is more).
  */
 export function rxModules(): string {
-  return lines.map((n) => `<section class="wbs-mod wr-rxl"${n % 8 ? '' : ' data-rack-break="rack"'} aria-label="RX ${n + 1}: its stream, its meters, the AMS-81">
+  const keys = (n: number, vals: string[], cls: string, label: string) =>
+    `<div class="wr-ams-btns wr-ams-top ${cls}" role="group" aria-label="RX ${n + 1} AMS-81 ${label}">${vals.map((v) => `<button type="button" class="wr-ams-btn${AMS_PRESETS.includes(v) ? ' wr-ams-preset' : ''}" data-ams-sel="${v === 'Lo/Ro' ? 'LoRo' : v}" aria-pressed="false"${AMS_PRESETS.includes(v) ? ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"` : ''}><span>${v}</span></button>`).join('')}</div>`;
+  return lines.map((n) => `<div class="wr-rx-unit" data-rack-units="5" data-rack-group="rx" data-rack-group-name="${n + 1}">
+  <section class="wbs-mod wr-rxl" data-ams="${rx8Slot(n)}" aria-label="RX ${n + 1}: its stream, its name, its AMS-81">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-${n + 1}</span></div>
     <select class="wr-rx8-pick wr-rxl-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
-    <div class="wr-rxl-meters" data-rx-meters="wbs-rx${n + 1}" title="RX ${n + 1}: every channel it receives, in pairs">${[...Array(8).keys()].map((c) => `<i data-meter-ch="${c}"></i>`).join('')}</div>
-    <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} to the AMS-81 and its faders (CH 8): POST /api/receiver {slot: network, …its stream}">AMS</button>
-  </section>`).join('');
+    ${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}
+    <div class="wr-rxl-keys">${keys(n, [...AMS_PRESETS, 'Lo/Ro'], 'wr-rxl-presets', 'presets')}${keys(n, AMS_PAIRS, 'wr-ams-pairkeys', 'pairs')}</div>
+    <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} on router CH 8 (its 2-mix): POST /api/receiver {slot: network, …its stream}">CH 8</button>
+  </section>
+  ${ams81Modules(rx8Slot(n), `RX ${n + 1}`, `wbs-rx${n + 1}`, true)}
+</div>`).join('');
 }
 
 /** What the RX-8 needs from the router. Why: rx8.ts does not import web-router.ts. */
@@ -105,7 +124,7 @@ export interface Rx8Host {
 }
 
 /** The state of one line from GET /api/receiver. Why: the alias screens show faults from it. */
-interface LineState { active: boolean; ref?: string; error?: string | null; hint?: string | null; status?: string }
+interface LineState { active: boolean; ref?: string; error?: string | null; hint?: string | null; status?: string; channels?: number; labels?: string[] }
 
 /** The state of the RX-8: the stream and the alias of each line, and what the Tap tells. Why: the router makes one in the receivers tab. */
 export class Rx8 {
@@ -224,6 +243,11 @@ export class Rx8 {
     return lines.map((n) => ({ n, name: this.name(n), busy: !!this.choice[n], ref: this.choice[n] }));
   }
 
+  /** Gives what the Tap last said of line `n` (active, its channels and their labels). Why: its AMS-81 lights the pairs the stream has. */
+  lineState(n: number): LineState | undefined {
+    return this.st[n];
+  }
+
   /** Gives the lines with a stream, for the pickers of the AMS-81s: [stream ref, name]. Why: the AMS-81 picks from the lines. */
   picks(): { ref: string; name: string; n: number }[] {
     return lines.filter((n) => this.choice[n]).map((n) => ({ ref: this.choice[n], name: this.name(n), n }));
@@ -261,7 +285,8 @@ export class Rx8 {
       if (s === undefined) return; // a TAP without the RX-8's slots
       const pt = s.point;
       const ref = pt?.ref == null ? undefined : pt.kind === 'mxl' ? `mxl:${pt.ref}` : String(pt.ref);
-      this.st[n] = { active: !!s.active, ref, error: pt?.error, hint: pt?.hint, status: pt?.status };
+      this.st[n] = { active: !!s.active, ref, error: pt?.error, hint: pt?.hint, status: pt?.status,
+        channels: typeof pt?.channel_count === 'number' ? pt.channel_count : undefined, labels: Array.isArray(pt?.channel_labels) ? pt.channel_labels.map(String) : undefined };
       if (this.choice[n] && (!s.active || ref !== this.choice[n]) && Date.now() - this.startedAt[n] > 10000) this.start(n);
     });
     this.render();

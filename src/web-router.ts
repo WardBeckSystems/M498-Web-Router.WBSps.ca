@@ -32,7 +32,7 @@ import { clampDb, renderSquareMeterPair, sqAngle, SQ_PIVOT } from './vu-meter';
 import { installKnobDefs } from '../../src/modules/insert-rack';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
-import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop';
+import { shownFrames, isShown } from '../../src/modules/visible-loop';
 import type { RouterLink } from './types';
 import { onTapLink } from '../../src/core/local-network';
 import {
@@ -45,13 +45,13 @@ import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
-import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
-import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml, showMoreStreams, mxlListed } from './receiver';
+import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
+import { type RxStream, shortAge, rxPickerHtml, showMoreStreams, mxlListed } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
-import { Rx8, rx8Module, rxModules, renderAlias, askAlias } from './rx8';
+import { Rx8, rxModules, renderAlias, askAlias } from './rx8';
 
 /**
  * The localStorage key of the aliases of the M498 inputs (src/app/input-assign.ts reads the same key).
@@ -120,9 +120,9 @@ export class WebRouter {
   /** What each receiver row is set to (stream id) and the TAP's word on it. */
   rxChoice: Record<number, string> = {};
   rxStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; ref?: string; channels?: number; labels?: string[] }> = {};
-  /** AMS-81 fold-down per receiver slot, and which rows show their preset's mix grid */
+  /** The AMS-81 of each receiver line (rx1 … rx16) as GET /api/ams81 gave it. Why: each RX-n has its AMS-81 beside it. */
   private ams81: Record<string, Ams81> = {};
-  /** Where a switched-off channel's fader and pan were (slot|preset|ch), so CH ON brings it back as it was */
+  /** Where a switched-off channel's fader and pan were (slot|preset|ch), so CH ON brings it back as it was. */
   private amsMem: Record<string, { level: number; pan: number }> = {};
   private rxKey = '';
 
@@ -327,32 +327,21 @@ export class WebRouter {
   }
 
   /**
-   * The receivers (CH 8 Network, the RX lines) in their own tab: which flow each one listens to,  an eye on its ring
-   * (drawEye from the host), and a stream entered by hand (address : port,  or a pasted SDP).
+   * The receivers in their own tab: RX 1 … RX 16, each its RX module (the red picker of its stream, its yellow alias,
+   * its AMS-81 keys, its CH 8 key) and its AMS-81 (rx8.ts rxModules), two to a rack of ten. The Rx8 class keeps the
+   * picks and the aliases of all sixteen.
    *
-   * Why: the host shows the receivers in their own tab.
+   * Why: the host shows the receivers in their own tab. The RX-8 module (the sixteen pickers again, with the aliases
+   * and a CH key) and the AMS-81 of CH 8 left the tab (user, 2026-12-13: "remove RX 1-16 and change receivers into
+   * receivers 1-8 and 9-16, kybosh the other RX"): each RX-n picks and names its own stream and has its own AMS-81
+   * (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them"); CH 8 picks its stream on the
+   * router (the M498) or by an RX's CH 8 key. `drawEye` is kept for the host's call; nothing in the tab has an eye now.
    */
-  mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
+  mountReceivers(el: HTMLElement, _drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
     this.rxEl = el;
-    // one AMS-81, CH 8's: the RX-8 picks the eight streams and that AMS-81 mixes the one it is on; CH 9 (MoIP) has no
-    // module of its own here, it is set on the RX-8's lines (user, 2026-12-06: "only need ch8 i guess... ch9 can be
-    // displayed under the second input beside the name" … "the second page is not needed as this handles the mixing
-    // for 8"); then two racks of receivers, RX 1-8 and RX 9-16 (user, 2026-12-08: "I would like 2 racks of recievers",
-    // "16... so 8 and 8"), each line a picker, its bars and its AMS key into this AMS-81
-    const rows = Object.keys(RECEIVERS).filter((k) => +k === RX_AMS).map((k) => {
-      const idx = +k;
-      const c = INPUTS[idx];
-      // Left: presets, the stream, the eye; right: the AMS-81, a strip per channel (its meter right
-      // beside its fader), the pairs under the CH ONs. data-ams on the card: both key rows are one AMS-81.
-      return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
-        ${rxModule(idx, !!drawEye)}
-        ${ams81Modules(idx, !!meters)}
-      </section>`;
-    }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
-    // Only modules (docs/MODULE-CONTRACT.md): the RX-8 first (slot 1), then each receiver its stream module, its AMS-81 meters, its mixer
-    const rx8 = `<section class="wr-grid-card wr-rx8-card" aria-label="RX-8">${rx8Module()}</section><i class="wbs-spacer" aria-hidden="true"></i>`;
-    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rx8}${rows}${rxModules()}</div>`;
+    // two racks of receivers, RX 1-8 and RX 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
+    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${rxModules()}</div>`;
     this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx-pair')!, {
       daemonUrl: () => this.daemonUrl,
       all: () => this.rxAll(),
@@ -363,23 +352,19 @@ export class WebRouter {
       channels: (ref) => Object.keys(RECEIVERS).filter((k) => ref && this.rxChoice[+k] === ref).map((k) => +k),
       assign: (idx, ref) => this.setReceiver(idx, ref),
     });
-    wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; this.renderRx(); },
-      current: (idx) => this.rxChoice[idx] ?? '' });
+    const lineOf = (slot: string) => +slot.slice(2) - 1; // rx3 → line 2
     wireAms81(el, {
       ams81: () => this.ams81,
       amsMem: () => this.amsMem,
-      rxChoice: () => this.rxChoice,
+      choice: (slot) => this.rx8?.lines()[lineOf(slot)]?.ref ?? '',
       postAms: (body) => this.postAms(body),
       renderAms: () => this.renderAms(),
-      setReceiver: (idx, streamId) => this.setReceiver(idx, streamId),
+      receive: (slot, ref) => this.rx8?.assign(lineOf(slot), ref),
     });
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {
       // lazy: each set of bars its own frame loop, only while it is on screen (the second rack on its own tab)
       el.querySelectorAll<HTMLElement>('[data-rx-meters]').forEach((h) => { const t = meters(h, h.dataset.rxMeters!); shownFrames(h, () => t()); });
-    }
-    if (drawEye) {
-      shownEvery(el, 100, () => el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => drawEye(cv, cv.dataset.rxEye!)));
     }
     this.rxKey = '';
     this.renderRx();
@@ -774,7 +759,7 @@ export class WebRouter {
           this.renderAms();
         })
         .catch(() => {});
-      if (this.rxEl) {
+      if (this.rxEl && isShown(this.rxEl)) {
         fetch(`${this.daemonUrl}/api/ams81`, { cache: 'no-store' })
           .then((r) => (r.ok ? r.json() : Promise.reject()))
           .then((d) => { this.ams81 = d ?? {}; this.renderAms(); })
@@ -850,7 +835,7 @@ export class WebRouter {
     // the row's own line kept listed while it receives, even before the TAP names it
     const own = ROW_RX[row];
     const ln = own !== undefined && !lines.some(([n]) => n === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
-    return (ln.length ? `<optgroup label="RX-8">${ln.map(([n, , name]) => `<option value="rx8:${n}">RX ${n + 1} ${esc(name)}</option>`).join('')}</optgroup>` : '')
+    return (ln.length ? `<optgroup label="RECEIVERS">${ln.map(([n, , name]) => `<option value="rx8:${n}">RX ${n + 1} ${esc(name)}</option>`).join('')}</optgroup>` : '')
       // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
       + (this.rxStreams.length ? `<optgroup label="AES67 / SAP">${this.rxStreams.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
       + (mxlListed() ? (this.rxMxl.length ? `<optgroup label="MXL">${this.rxMxl.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
@@ -1297,30 +1282,24 @@ export class WebRouter {
   }
 
   /**
-   * The Receivers tab: the stream pickers, the hand-entered stream, the AMS-81 keys, faders, pans and CH ONs.
+   * The Receivers tab: an RX-n's picker (POST /api/receiver on its slot rx<n>).
    *
    * Why: apiOf calls it for the receivers tab.
    */
   private rxApiOf(h: HTMLElement): ApiTarget | null {
-    if (h.matches('select[data-rx-pick]')) {
-      const idx = +h.dataset.rxPick!, v = (h as HTMLSelectElement).value;
-      return this.rxApi(idx, v === '__ip' || v === '__sdp' ? this.rxChoice[idx] ?? '' : v);
-    }
-    const custom = h.dataset.rxGo ?? h.dataset.rxIp ?? h.dataset.rxCh ?? h.dataset.rxEnc ?? h.dataset.rxSdp;
-    if (custom !== undefined && h.matches('[data-rx-go],[data-rx-ip],[data-rx-ch],[data-rx-enc],[data-rx-sdp]')) {
-      const idx = +custom;
-      const box = this.rxEl!.querySelector<HTMLElement>(`[data-rx-custom="${idx}"]`);
-      const sdp = box?.querySelector<HTMLTextAreaElement>('[data-rx-sdp]');
-      const ref = sdp && !sdp.hidden
-        ? sdp.value.trim() || '<SDP>'
-        : `${box?.querySelector<HTMLInputElement>('[data-rx-ip]')?.value.trim() || '239.1.2.3:5004'}/${box?.querySelector<HTMLSelectElement>('[data-rx-ch]')?.value ?? 2}ch/${box?.querySelector<HTMLSelectElement>('[data-rx-enc]')?.value ?? 'L24'}`;
-      return this.rxApi(idx, ref, 'LISTEN');
-    }
-    const keyRow = h.closest<HTMLElement>('[data-ams]');
-    const gridEl = h.closest<HTMLElement>('[data-ams-grid]');
-    const idx = keyRow ? +keyRow.dataset.ams! : gridEl ? +gridEl.dataset.amsGrid! : NaN;
-    if (!isRxRow(idx)) return null;
-    return amsApiOf(h, idx, this.ams81[RECEIVERS[idx].slot]);
+    const amsSlot = h.closest<HTMLElement>('[data-ams]')?.dataset.ams ?? h.closest<HTMLElement>('[data-ams-grid]')?.dataset.amsGrid;
+    if (amsSlot && !h.matches('select, [data-rx8-alias], [data-rx8-ams]')) return amsApiOf(h, amsSlot, this.rx8?.name(+amsSlot.slice(2) - 1) ?? amsSlot, this.ams81[amsSlot]);
+    if (!h.matches('select[data-rx8-pick]')) return null;
+    const n = +h.dataset.rx8Pick!, v = (h as HTMLSelectElement).value;
+    const line = this.rx8?.lines()[n];
+    const slot = `rx${n + 1}`;
+    const ref = v.startsWith('__') ? line?.ref ?? '' : v;
+    return {
+      module: `RX-${n + 1} receiver`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${n + 1}-ams81)`,
+      control: 'STREAM', value: line?.busy ? line.name : 'nothing',
+      range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
+      method: 'POST', path: '/api/receiver', body: ref ? { ...this.rxBody(7, ref), slot } : { slot, stop: true }, read: `/api/receiver → ${slot}.point.ref`,
+    };
   }
 
   // ───────────────────────────── routing ─────────────────────────────
@@ -1740,25 +1719,18 @@ export class WebRouter {
     return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label };
   }
 
-  /** Change a receiver's AMS-81 (the TAP saves it); the reply is every fold-down. Why: the AMS-81 controls call it. */
+  /** Changes the AMS-81 of a receiver line (the TAP saves it); the reply is every fold-down. Why: the AMS-81 controls call it. */
   private postAms(body: Record<string, unknown>): void {
-    fetch(`${this.daemonUrl}/api/ams81`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
+    fetch(`${this.daemonUrl}/api/ams81`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => { if (d && !d.error) { this.ams81 = d; this.renderAms(); } })
       .catch(() => {});
   }
 
-  /**
-   * AMS-81 rows: the lit selection, pairs past the stream's channels dark, the preset's mix grid.
-   *
-   * Why: the AMS-81 controls show the state from the Tap.
-   */
+  /** Draws the AMS-81 of each receiver line: the lit selection, pairs past the stream's channels dark, the mix. Why: the controls show the Tap's state. */
   private renderAms(): void {
-    renderAms81(this.rxEl, this.ams81, this.rxStatus, this.amsMem);
+    if (!this.rxEl) return;
+    renderAms81(this.rxEl, this.ams81, (slot) => this.rx8?.lineState(+slot.slice(2) - 1), this.amsMem);
   }
 
   /**
@@ -1781,23 +1753,13 @@ export class WebRouter {
     for (const k of Object.keys(RECEIVERS)) {
       const idx = +k;
       const cur = this.rxChoice[idx] ?? '';
-      // the receivers tab's picker and the router row's (the M498's input selector)
-      for (const sel of [this.rxEl, this.container].flatMap((r) => [...(r?.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${idx}"]`) ?? [])])) {
-      if (sel && fresh && document.activeElement !== sel) {
-        // the receivers tab's AMS-81s list the RX-8's lines by their aliases; the router's own row keeps every stream
-        if (this.rxEl?.contains(sel)) {
-          const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-          const opts = picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`);
-          if (cur && !picks.some((p) => p.ref === cur)) opts.unshift(`<option value="${esc(cur)}">${esc(this.rxName(cur) ?? cur)}</option>`);
-          sel.innerHTML = `<option value="">RX —</option>${opts.join('')}`;
-        } else {
-          // the router row: the RX-8's lines by alias first, then every stream
-          const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-          const rx = picks.length ? `<optgroup label="RX-8">${picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`).join('')}</optgroup>` : '';
-          sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${rx}`);
-        }
+      // the router row's picker (the M498's input selector): the receivers' lines by alias first, then every stream
+      for (const sel of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${idx}"]`)) {
+        if (!fresh || document.activeElement === sel) continue;
+        const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+        const rx = picks.length ? `<optgroup label="RECEIVERS">${picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`).join('')}</optgroup>` : '';
+        sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${rx}`);
         sel.value = cur;
-      }
       }
       const st = this.rxStatus[idx];
       // a fault on the router row: the input's alias blinks the yellow alarm (the dot alarm rule)
