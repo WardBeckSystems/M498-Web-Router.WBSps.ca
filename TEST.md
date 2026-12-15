@@ -17,7 +17,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | Links | Each link in the Markdown and HTML of this repository resolves to a file that git tracks; each `#anchor` is a heading |
 | The XTM, headless, on INPUTS → ROUTING | `.wr-td-crosspoint` and `.wr-matrix-btn` show. No part out of a module, no script error |
 | The XTM, headless, on INPUTS → RECEIVERS | Min. 4 modules; RX-8 and AMS-81 show. No part out of a module, no script error |
-| The XTM, headless, on OUTPUTS → TRANSMITTERS | TX-8 shows, with its 8 keys. With the Tap shut out in the page, a push on a TX-8 key leaves it unlit and shows the yellow alarm NOT SENT |
+| The XTM, headless, on OUTPUTS → TRANSMITTERS | TX-8 shows, with its 8 keys. With the Tap shut out in the page, a push on a TX-8 key leaves it unlit and shows the yellow alarm NOT SENT (not with `--golden`: no Tap, so no key is enabled) |
 | `node WebRouter/test/check-tap-faces.mjs` (jsdom, a stub Tap in the page) | Sound server: `ok:false` shows the yellow alarm NO SOUND; `ok:true` clears it within 5 s and shows CLIENTS 23/64 with CONNECTED lit. Profile: `listen` lights RECEIVE only and the LISTEN key; `full` (a restart) changes the lamps within 5 s; a push refused (403) shows REFUSED, no answer NOT SENT, `restart_needed` RESTART TAP. No Tap: NO TAP on both |
 | `GET /api/status`, `/api/receiver`, `/api/ams81`, `/api/hw`, `/api/testpoint`, `/api/aes67`, `/api/sound`, `/api/profile`, `/api/version` (only when the Tap answers on :8467, GET only) | 200 JSON with the listed keys |
 

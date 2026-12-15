@@ -5,7 +5,7 @@
      "press": [{"click": ".wr-matrix-btn.connected[data-col=\"0\"]", "lit": true}]},
     {"view": "receivers", "minModules": 4, "models": ["RX-8", "AMS-81"]},
     {"view": "mxl", "models": ["TX-8"], "selectors": {".wr-tx8 .wr-tx8-key": 8},
-     "press": [{"click": ".wr-tx8-key:not([disabled])", "tapDown": true, "unlit": true, "alarm": ".dm-alarm", "text": "NOT SENT"}]}
+     "press": [{"click": ".wr-tx8-key:not([disabled])", "live": true, "tapDown": true, "unlit": true, "alarm": ".dm-alarm", "text": "NOT SENT"}]}
   ],
   "api": [
     {"path": "/api/status", "keys": ["routes", "sources"]},

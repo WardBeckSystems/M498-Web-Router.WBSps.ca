@@ -2,59 +2,49 @@
   "view": "receivers",
   "modules": [
     {
-      "model": "RX-8",
-      "keys": 24,
+      "model": "RX-1",
+      "keys": 12,
       "lit": [],
       "dm": [
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
-        "",
-        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]",
-        "No streams announced",
-        "[\"                \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
-        "[\"No streams announced   No streams announced\",0,0,1,\"#ff3b2f\",\"transparent\",1.25,0.3]",
+        "RX-1",
+        "[\"RX-1    \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
         "",
         "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]"
       ]
     },
     {
-      "model": "",
-      "keys": 10,
+      "model": "AMS-81",
+      "keys": 2,
+      "lit": [],
+      "dm": []
+    },
+    {
+      "model": "AMS-81",
+      "keys": 2,
+      "lit": [],
+      "dm": []
+    },
+    {
+      "model": "AMS-81",
+      "keys": 2,
+      "lit": [],
+      "dm": []
+    },
+    {
+      "model": "AMS-81",
+      "keys": 2,
+      "lit": [],
+      "dm": []
+    },
+    {
+      "model": "RX-2",
+      "keys": 12,
       "lit": [],
       "dm": [
-        "RX —",
-        "[\"RX —            \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]"
+        "RX-2",
+        "[\"RX-2    \",0,0,1,\"#ff3b2f\",\"rgba(255, 255, 255, 0.055)\",1.25,0.3]",
+        "",
+        "[\"        \",0,0,1,\"#ffd21f\",\"rgba(255, 210, 31, 0.09)\",1.25,0.3]"
       ]
     },
     {
