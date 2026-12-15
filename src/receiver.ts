@@ -30,11 +30,12 @@ export const shortAge = (sec: number): string =>
   sec < 60 ? `${Math.floor(sec)}s` : sec < 3600 ? `${Math.floor(sec / 60)}m` : sec < 86400 ? `${Math.floor(sec / 3600)}h` : `${Math.floor(sec / 86400)}d`;
 
 /**
- * True after the user asked for the MXL flows ("More…"). They show in each picker until the page reloads.
+ * True: each picker lists the MXL flows at once, after the AES67 / SAP sessions.
  *
- * Why: approx. 170 flows, some days old, hid the four AES67 sessions (product audit 2026-12-10).
+ * Why: the XTM opens a long list of flows as the POOL MANAGER, in groups (user, 2026-12-14: "these should use the pool
+ * manager as well"). Before, they stood behind "More…" so that they did not hide the sessions (audit 2026-12-10).
  */
-let mxlShown = false;
+let mxlShown = true;
 /** Tells if the pickers list the MXL flows. Why: the router and the RX-8 fill their pickers to match. */
 export const mxlListed = (): boolean => mxlShown;
 
