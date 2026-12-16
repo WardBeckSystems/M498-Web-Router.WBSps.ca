@@ -1402,7 +1402,7 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
    knobFaceSvg), its flutes and pointer turned by --rot */
 .wr-pg.pgf { --cap-w: 26px; --slot-x: 68%; }
 .wr-pg.pgf .pgf-scale > b { font-size: 11px; }
-.wr-mix-none .wr-pg.pgf .pgf-cap { filter: grayscale(1) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)); }
+/* a channel not in use is dim, its cap still in its lane's colour (ams81.ts capFill; user, 2026-12-16) */
 .wr-pg.pgf:has(.wr-mix-fader:focus-visible) { outline: none; }
 .wr-elma.ir-knob > svg { width: 100%; height: 100%; display: block; }
 .wr-pan .wr-elma .ir-turn { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 0 0; }

@@ -113,6 +113,13 @@ const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.s
 const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '0'], [10, '5'], [5, '10'], [0, '15'], [-5, '20'], [-10, '25'], [FADER_OFF, '∞']] as [number, string][])
   .map(([db, t]) => `<b style="--at:${pgPos(db).toFixed(3)}"${t === '∞' ? ' class="pgf-inf"' : ''}>${t}</b>`).join('')}</span>`;
 /**
+ * Gives the colour of the cap of channel c (from 0): the hand of its pair in the S482's eye, 1/2 red, 3/4 green, 5/6 blue,
+ * 7/8 orange (--eye-hand1 … 4, web-router.css), then red again.
+ *
+ * Why: user, 2026-12-16: "the fader caps should be the same colours as the swim lanes".
+ */
+const capFill = (c: number) => { const p = (c >> 1) % 4; return `var(--eye-hand${p + 1}, ${['#ff3b30', '#2fd158', '#4a9eff', '#ff9f1a'][p]})`; };
+/**
  * Gives one AMS-81 channel strip, made one time (renderAms81 sets its values): the fader with the meter of the channel
  * beside it (the micro POD-22 of the host fills `data-meter-ch`), the pan, CH ON and the number.
  *
@@ -120,7 +127,7 @@ const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '0'], [10
  */
 export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr-mix-none" data-mix-ch="${c + 1}" data-on="">
   <span class="wr-mix-db"></span>
-  <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
+  <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)};--cap-fill:${capFill(c)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
     <input type="range" class="pgf-range wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; Ctrl + click or double-click: −15, unity)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
   <div class="wr-pan" style="--rot:0deg">${ELMA_GAIN}
     <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="0" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)" disabled></div>
