@@ -1,6 +1,6 @@
 # Web Router
 
-The Ward-Beck Systems **Web Router**: the XTM's routing rack, 8 inputs × 24 outputs, and its receivers.
+The Ward-Beck Systems **Web Router**: the XTM's routing bucket, 8 inputs × 24 outputs, and its receivers.
 
 | Inputs (rows) | Outputs (columns) |
 |---|---|
@@ -10,18 +10,18 @@ One input per output: a crosspoint replaces the output's source; OFF (under the 
 button; one that cannot be made is a ghost (`canRoute()`). Without the TAP only CH 1 / CH 2 to the meters and
 speakers remain (the other rows and columns are hidden). MXL67-2 / -3 take only a POD-33 row, MXL67-4 only the Bit Buddy, each loop out only its own receiver; a
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.
-HW 1 and HW 2 have no grid column: their M475As (Monitoring rack, `monitorLinks()`) choose the input.
+HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLinks()`) choose the input.
 
-## The rack
+## The bucket
 
 Only modules (3U); each output module's two key columns are staggered 5 px up / 5 px down:
 
 | Module | |
 |---|---|
 | **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in one column from screw to screw, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
-| Output modules | POD02, one output to a module (eight to a rack): its VU at the top, below it one key for each input (one lit), then OFF. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
+| Output modules | POD02, one output to a module (eight to a bucket): its VU at the top, below it one key for each input (one lit), then OFF. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
 | **S482** audio monitor (was RX-1 … RX-16), with its AMS-81 | RECEIVERS, sixteen: a red picker of the stream, its yellow name, the eight-channel audio eye (1/2, 3/4, 5/6, 7/8 a quarter turn apart, 60 s a turn, 1/2 at the top at each minute; the host draws it), four presets A-D (tap to recall, hold to store: the stream of up to eight channels, the faders, CH ONs and pans), Lo/Ro, the pair keys, and CH 8 (the monitor on router CH 8). The AMS-81 beside it folds the eight channels to stereo, the flow `wbs-rx<n>-ams81`. Its lines keep the names RX 1 … RX 16 on the router and in the Tap |
-| HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the rack (every output has its M475A) |
+| HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the bucket (every output has its M475A) |
 
 Every VU has a green PHASE needle (L/R correlation). Click an input's strip or meter to play it on the meters.
 
@@ -33,14 +33,14 @@ eye (radar screen), then its **AMS-81** fold-down to stereo as four pair modules
 channel's meter beside it, CH ON. Presets A–D (tap recalls, hold 0.7 s stores the stream, faders, CH ONs and pans)
 and Lo/Ro. A fault shows as two lines of big yellow blinking dot matrix (`setDotAlarm`).
 
-**Transmitters** (`Tx8`, the XTM's OUTPUTS → TRANSMITTERS view, first in its rack; the Tap page rack has one): the
+**Transmitters** (`Tx8`, the XTM's OUTPUTS → TRANSMITTERS view, first in its bucket; the Tap page bucket has one): the
 **TX-8**, eight AES67 transmitters of the Tap on one module, in the Tap's order (`by_id`); more transmitters, another
 TX-8. Each line is its name on two rows of red dot matrix with a latching key beside it; green, screen and key, while it
 sends (`GET /api/aes67`, read each second while it shows). A push sends `POST /api/aes67 {flow_id, enabled}`; the key
 waits for the answer. A transmitter that the install profile refuses (409, or its "refused by …" error), or a push the
 Tap did not answer, shows the yellow dot alarm on its line.
 
-**The Tap's state** (the XTM's SETTINGS, side by side under the TEST MODE key; the Tap page rack). Two faces, their
+**The Tap's state** (the XTM's SETTINGS, side by side under the TEST MODE key; the Tap page bucket). Two faces, their
 model slot empty until the owner gives the numbers:
 
 - **Sound server** (`SoundFace`, `GET /api/sound`, read each 5 s through the XTM's `src/core/sound-status.ts`, the
@@ -77,7 +77,7 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/vu-meter.ts` | The strip VU (L black, R red, PHASE green), or the meter art of the host in miniature |
 | `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink`, `BrowserTabInfo` |
 | `src/web-router.css` | The layout; the theme rules are in the XTM `css/themes/<theme>.css` |
-| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other racks offer the router outputs by these flow names), the VU helpers, the TX-8 (`Tx8`, `tx8Module`, `TX8`) and the Tap faces (`SoundFace`, `ProfileFace`) |
+| `src/index.ts` | Exports `WebRouter`, `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW` (other buckets offer the router outputs by these flow names), the VU helpers, the TX-8 (`Tx8`, `tx8Module`, `TX8`) and the Tap faces (`SoundFace`, `ProfileFace`) |
 | `demo/main.ts`, `index.html` | A standalone demo (`npm run dev`): a logging stub engine and a sine-wobble level source |
 
 Other module repositories do not import these files directly. They use the shell re-exports in the XTM:

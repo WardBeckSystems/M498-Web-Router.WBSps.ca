@@ -985,7 +985,7 @@ export class WebRouter {
       return `
           <div class="wr-wire-wrap wr-part-${n}"${n === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${INPUTS.length};--wr-n-off:${IN_POD33}">
           <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
-          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix rack ${n}: inputs down, outputs across">
+          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix bucket ${n}: inputs down, outputs across">
             ${cols}<thead>${top}${heads}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>
           </table>
           </div>`;

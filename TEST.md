@@ -1,6 +1,6 @@
 # Test: Web Router
 
-The routing rack (inputs × outputs) and the two receivers with their AMS-81 fold-downs.
+The routing bucket (inputs × outputs) and the two receivers with their AMS-81 fold-downs.
 
 ## Automated test
 
