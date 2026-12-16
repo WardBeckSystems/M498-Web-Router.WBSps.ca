@@ -61,8 +61,8 @@ export function lrToPan(l: number | null, r: number | null): { level: number | n
  *
  * Why: the escutcheon follows WBS drawing B 12001 (P&G fader layout, 1979): a 1.59 × 7.50 in matte black plate, silver
  * lettering both sides of the slot, a countersunk screw top and bottom. It is drawn 159 × 750 (hundredths of an inch)
- * at 1.2 px/mm (48 × 228 px), the scale of the Elma knobs. The scale follows this fader: +15 at the top, 0, then
- * attenuation 5, 10 and ∞ (off) at the bottom, as P&G print it.
+ * at 1.2 px/mm (48 × 228 px), the scale of the Elma knobs. The scale follows this fader: 0 at the top, then the
+ * attenuation, unity at 15, and ∞ (off) at the bottom.
  */
 const PG_TOP = 120, PG_BOT = 630, PG_THUMB = 30;
 /** Gives the y of `db` on the escutcheon. Why: the scale marks use it. */
@@ -70,7 +70,7 @@ const pgY = (db: number) =>
   PG_TOP + PG_THUMB + (1 - (db - FADER_OFF) / (AMS_MAX - FADER_OFF)) * (PG_BOT - PG_TOP - 2 * PG_THUMB);
 /** The P&G escutcheon art. Why: the faders of the AMS-81 can show it. */
 export const PG_PLATE = (() => {
-  const marks: [number, string][] = [[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']];
+  const marks: [number, string][] = [[15, '0'], [10, '5'], [5, '10'], [0, '15'], [-5, '20'], [-10, '25'], [FADER_OFF, '∞']];
   const text = marks.map(([db, t]) => {
     const y = pgY(db) + 10;
     return `<text x="34" y="${y}">${t}</text>`; // one scale, not the same twice (user: "less repeating")
@@ -95,6 +95,8 @@ if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the kno
 /** Turns the knob −135° … +135° for a pan of −1 … +1. Why: the pan input moves the knob art. */
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
 
+/** Gives a level as the scale reads it: 0 at the top, −15 at unity. Why: the figure agrees with the marks. */
+const ofTop = (lvl: number) => String(lvl - AMS_MAX).replace('-', '−');
 /** Gives where the cap is (0 bottom … 1 top) for a fader value. Why: the fader art and the faders of other faces use it. */
 export const pgPos = (v: number) => (v - FADER_OFF) / (AMS_MAX - FADER_OFF);
 /** Moves the cap of the fader that holds `t`. Why: the fader input moves the fader art. */
@@ -105,9 +107,10 @@ const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.s
  * 2026-12-08: "should be the same faders and knobs as the eq M462 and the fader of the M470F"): src/modules/pg-fader.ts,
  * ELMA_KNOB.
  *
- * Why: the scale is the AMS-81's own (+15 … ∞).
+ * Why: the scale is the AMS-81's own: 0 at the top, unity at 15 (user, 2026-12-16: "across all things 0 is the top and
+ * -15 is unity and the starting point").
  */
-const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']] as [number, string][])
+const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '0'], [10, '5'], [5, '10'], [0, '15'], [-5, '20'], [-10, '25'], [FADER_OFF, '∞']] as [number, string][])
   .map(([db, t]) => `<b style="--at:${pgPos(db).toFixed(3)}"${t === '∞' ? ' class="pgf-inf"' : ''}>${t}</b>`).join('')}</span>`;
 /**
  * Gives one AMS-81 channel strip, made one time (renderAms81 sets its values): the fader with the meter of the channel
@@ -118,7 +121,7 @@ const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '+15'], [
 export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr-mix-none" data-mix-ch="${c + 1}" data-on="">
   <span class="wr-mix-db"></span>
   <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
-    <input type="range" class="pgf-range wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; double-click: 0 dB)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
+    <input type="range" class="pgf-range wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; Ctrl + click or double-click: −15, unity)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
   <div class="wr-pan" style="--rot:0deg">${ELMA_GAIN}
     <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="0" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)" disabled></div>
   <button type="button" class="wr-chon" data-mix-on aria-pressed="false" aria-label="Channel ${c + 1} on" title="Channel ${c + 1} on / off" disabled><span>CH ON</span></button>
@@ -209,7 +212,7 @@ export function wireAms81(el: HTMLElement, host: Ams81Host): void {
     const lvl = +strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!.value;
     const pan = +strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!.value;
     const val = strip.querySelector('.wr-mix-db');
-    if (val) val.textContent = lvl <= FADER_OFF ? '' : `${lvl > 0 ? '+' : ''}${lvl}`;
+    if (val) val.textContent = lvl <= FADER_OFF ? '' : ofTop(lvl);
     const memKey = `${slot}|${preset}|${ch}`;
     if (strip.dataset.on !== '1') { host.amsMem()[memKey] = { level: lvl, pan }; return; }
     const [l, r] = panToLR(lvl <= FADER_OFF ? null : lvl, pan);
@@ -328,7 +331,7 @@ export function renderAms81(
       const lvl = level === null ? FADER_OFF : Math.max(AMS_MIN, Math.min(AMS_MAX, level));
       strip.classList.toggle('wr-mix-none', !live);
       strip.dataset.on = on ? '1' : '';
-      strip.querySelector('.wr-mix-db')!.textContent = level === null || !live ? '' : `${lvl > 0 ? '+' : ''}${lvl}`;
+      strip.querySelector('.wr-mix-db')!.textContent = level === null || !live ? '' : ofTop(lvl);
       const fader = strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!;
       const panEl = strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!;
       const chon = strip.querySelector<HTMLButtonElement>('[data-mix-on]')!;
