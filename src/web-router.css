@@ -966,6 +966,10 @@ html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
 .wr-pan { --rot: 0deg; position: relative; width: 48px; height: 50px; display: grid; place-items: center; }
 .wr-pan .wr-elma { width: 48px; height: 48px; display: block; pointer-events: none; }
 .wr-mix-pan { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+/* the silk screens of PAN and PUSH (ams81.ts PAN_LAW, PUSH_LAW): 100 units about a knob of 57 */
+.wr-panlaw { position: absolute; left: 50%; top: 50%; width: 175% !important; max-width: none; height: auto !important; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }
+.wr-panlaw path, .wr-panlaw text { fill: var(--wbs-ink, currentColor); }
+.wr-panlaw text { font: 16px/1 Arial, Helvetica, sans-serif; text-anchor: middle; }
 .wr-pan:has(.wr-mix-pan:focus-visible) { outline: 2px solid #38bdf8; outline-offset: 1px; border-radius: 50%; }
 .wr-mix-none .wr-elma { opacity: 0.5; }
 .wr-mix-db { opacity: 0.8; min-height: 1em; }
@@ -1165,7 +1169,8 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
    module's height, CH ON and the channel number held at the foot. */
 .wr-rx-pair .wr-ams-mod .wr-ams-strips { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; justify-content: space-around; }
 .wr-rx-pair .wr-ams-mod .wr-mix-ch { display: flex !important; flex-direction: column; align-items: center; height: 100%; min-height: 0; gap: 4px; }
-.wr-rx-pair .wr-ams-mod .wr-pan { order: -1; margin-top: 6px; }
+.wr-rx-pair .wr-ams-mod .wr-pan { order: -1; margin-top: 18px; } /* the 0 of PAN_LAW is above the knob, and its L and R clear the strip beside it */
+.wr-rx-pair .wr-ams-mod :is(.wr-pan, .wr-pan .wr-elma) { width: 42px; height: 42px; }
 .wr-rx-pair .wr-ams-mod .wr-mix-db { order: 0; }
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { order: 1; display: flex; align-items: center; gap: 2px; }
 .wr-rx-pair .wr-ams-mod .wr-chon { order: 2; margin-top: auto; }
@@ -1198,11 +1203,11 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 /* the channels' labels (user, 2026-12-05: "this is a label it should be larger 8 chars and yellow"): yellow, 8
    characters, each the module's whole width, the pair's two one over the other at the foot over its name (1/2);
    half a module each would only be smaller. The strips stop above them. */
-.wr-rx-pair .wr-ams-mod .wr-ams-strips { padding-bottom: 68px; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips { padding-bottom: 102px; } /* clear of both name screens: they cut CH ON in half at 68 px */
 .wr-rx-pair .wr-ams-mod .wr-mix-n.dm-name { position: absolute; left: 8px; right: 8px; width: auto; max-width: none; order: 0; }
 .wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:first-child .wr-mix-n { bottom: 68px; }
 .wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:last-child .wr-mix-n { bottom: 37px; }
-.wr-rx-pair .wr-ams-mod .wr-chon { flex: none; }
+.wr-rx-pair .wr-ams-mod .wr-chon { flex: none; width: 46px; height: 46px; }
 /* the fader 68 px shorter for them: 472 px drawn (k = (472/750) / (64/159) = 1.5636) */
 .wr-rx-pair .wr-ams-mod .wr-pg { height: 472px !important; }
 .routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 472px; }

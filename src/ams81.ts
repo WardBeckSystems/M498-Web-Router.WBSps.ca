@@ -91,6 +91,21 @@ export const PG_PLATE = (() => {
 export const ELMA_KNOB = `<span class="wr-elma ir-knob">${elmaKnobSvg('black')}</span>`;
 /** The same knob with its two wings, for a gain (user, 2026-12-14: "to turn something up and down MUST be that style"). */
 export const ELMA_GAIN = `<span class="wr-elma ir-knob">${elmaKnobSvg('black', true)}</span>`;
+/**
+ * The silk screens of PAN (or BAL), PUSH and PICK, for the .wr-pan that holds the knob: 0, and from it an arc to each side
+ * that grows to its full width. PAN has its 0 over the knob, L and R at its sides. PUSH is the same a quarter turn on:
+ * its 0 is at the right, F (front, closer) over the knob and B (back, away) under it, so its knob turns by pushRot.
+ * PICK has straight arrows from its 0 at the right, up to C under the line of the ceiling and down to F over the line of the floor; it turns as PUSH.
+ *
+ * Why: user, 2026-12-16: "the pan knobs should have this above them", "this is what the push silk screen should look
+ * like", "for PICK it should be this", "ceiling and floor", with the drawings (their paths and places, without the hole, the line to the next control and the name). In
+ * each the knob is at the centre of the 100 × 100 box (web-router.css .wr-panlaw).
+ */
+export const PAN_LAW = `<svg class="wr-panlaw" viewBox="10 18 100 100" aria-hidden="true"><path d="M52 29C39 30 29 38 24 48H34C38 40 44 33 52 30.5ZM68 29C81 30 91 38 96 48H86C82 40 76 33 68 30.5Z"/><text x="60" y="34">0</text><text x="19" y="74">L</text><text x="101" y="74">R</text></svg>`;
+export const PUSH_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52C110 39 102 29 92 24V34C100 38 107 44 109.5 52ZM111 68C110 81 102 91 92 96V86C100 82 107 76 109.5 68Z"/><text x="108" y="65.5">0</text><text x="72" y="24">F</text><text x="72" y="106">B</text></svg>`;
+export const PICK_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52 108.5 52 95.5 31 92 34 90 23 101 25 97.5 29ZM111 68 108.5 68 95.5 89 92 86 90 97 101 95 97.5 91ZM60 9.25H124V10.75H60ZM60 109.25H124V110.75H60Z"/><text x="108" y="65.5">0</text><text x="72" y="25">C</text><text x="72" y="105">F</text></svg>`;
+/** Gives the knob angle of a PUSH (−1 closer … +1 away) or a PICK (−1 up … +1 down): 0 is at 3 o'clock, as on the silk screen. */
+export const pushRot = (v: number) => 90 + v * 135;
 if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
 /** Turns the knob −135° … +135° for a pan of −1 … +1. Why: the pan input moves the knob art. */
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
@@ -129,7 +144,7 @@ export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr
   <span class="wr-mix-db"></span>
   <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)};--cap-fill:${capFill(c)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
     <input type="range" class="pgf-range wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; Ctrl + click or double-click: −15, unity)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
-  <div class="wr-pan" style="--rot:0deg">${ELMA_GAIN}
+  <div class="wr-pan" style="--rot:0deg">${PAN_LAW}${ELMA_GAIN}
     <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="0" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)" disabled></div>
   <button type="button" class="wr-chon" data-mix-on aria-pressed="false" aria-label="Channel ${c + 1} on" title="Channel ${c + 1} on / off" disabled><span>CH ON</span></button>
   <span class="wr-mix-n">${c + 1}</span>
