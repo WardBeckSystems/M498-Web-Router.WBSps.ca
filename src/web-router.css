@@ -1432,8 +1432,13 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 /* a receiver and its AMS-81 are one 5-wide unit (data-rack-units 5), two to a rack of ten (user, 2026-12-13: "the
    receivers should come in and hit an AMS8", "all of them") */
 .wr-rx-pair.wbs-bay .wr-rx-unit { flex: none; display: flex; align-items: stretch; }
-.wr-rxl-keys { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
-.wr-rxl-keys .wr-ams-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.wr-rxl-keys { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+/* The eight-channel audio eye (src/views/quad-eye.ts): clear glass, as wide as the module. Its inks are its own. */
+.wr-rxl-eye {
+  flex: none; display: block; width: 100%; height: auto; aspect-ratio: 1; min-height: 0;
+  --eye-grid: rgba(255, 255, 255, 0.22); --eye-ch1: rgba(255, 255, 255, 0.92); --eye-ch2: rgba(255, 196, 120, 0.95); --eye-write: #ff4834;
+}
+.wr-rxl-keys .wr-ams-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 6px; }
 /* The captions A-D, Lo/Ro and the pairs, in the ink of the module's lettering (they were near black on black). */
 .wr-rxl .wr-ams-btn span { color: #f4f1e6; }
 .wr-rxl .wr-rxl-ams { flex: none; height: calc(var(--wbs-row, 22px) + 4px); }

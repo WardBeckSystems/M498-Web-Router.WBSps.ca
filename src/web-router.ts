@@ -32,7 +32,7 @@ import { clampDb, renderSquareMeterPair, sqAngle, SQ_PIVOT } from './vu-meter';
 import { installKnobDefs } from '../../src/modules/insert-rack';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
-import { shownFrames, isShown } from '../../src/modules/visible-loop';
+import { shownEvery, shownFrames, isShown } from '../../src/modules/visible-loop';
 import type { RouterLink } from './types';
 import { onTapLink } from '../../src/core/local-network';
 import {
@@ -335,9 +335,9 @@ export class WebRouter {
    * and a CH key) and the AMS-81 of CH 8 left the tab (user, 2026-12-13: "remove RX 1-16 and change receivers into
    * receivers 1-8 and 9-16, kybosh the other RX"): each RX-n picks and names its own stream and has its own AMS-81
    * (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them"); CH 8 picks its stream on the
-   * router (the M498) or by an RX's CH 8 key. `drawEye` is kept for the host's call; nothing in the tab has an eye now.
+   * router (the M498) or by an RX's CH 8 key. `drawEye` draws the eight-channel audio eye of each S482 (user, 2026-12-16).
    */
-  mountReceivers(el: HTMLElement, _drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
+  mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
     this.rxEl = el;
     // two racks of receivers, RX 1-8 and RX 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
@@ -361,6 +361,8 @@ export class WebRouter {
       renderAms: () => this.renderAms(),
       receive: (slot, ref) => this.rx8?.assign(lineOf(slot), ref),
     });
+    // The audio eyes: 20 drawings a second, each only while it is on screen.
+    if (drawEye) el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => shownEvery(cv, 50, () => drawEye(cv, cv.dataset.rxEye!)));
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {
       // lazy: each set of bars its own frame loop, only while it is on screen (the second rack on its own tab)
