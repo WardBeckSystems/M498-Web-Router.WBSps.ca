@@ -886,9 +886,10 @@ html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
   --cap: #3a3d41; --cap-edge: #55595e; --lamp: #a9adb2; --lamp-lit: #ff3a4c; --lamp-glow: rgba(255, 58, 76, 0.7);
   position: relative; width: 33px; height: 46px; padding: 0; cursor: pointer; border: 0; background: none;
 }
-/* the black bezel and the cap below the legend */
+/* the black bezel and the cap below the legend: always square, at the centre, however wide the button is (user,
+   2026-12-16: "they are never rectangular only square") */
 .wr-ams-btn::before {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 33px; box-sizing: border-box;
+  content: ''; position: absolute; left: 50%; bottom: 0; width: 33px; height: 33px; transform: translateX(-50%); box-sizing: border-box;
   border: 2.5px solid #0c0d0e; border-radius: 3px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.14)) padding-box, var(--cap) padding-box;
   box-shadow: inset 0 0 0 1px var(--cap-edge), 0 1.5px 2px rgba(0, 0, 0, 0.55);
