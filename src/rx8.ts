@@ -23,6 +23,10 @@
  * "then a 2 mix is created of the multichannel"). The Tap receives sixteen (rx1 … rx16), each folded by its AMS-81 to
  * the 2-mix flow wbs-rx<n>-ams81 and sent (.23 … .30, .45 … .52).
  *
+ * The module is the S482, the audio monitor (user, 2026-12-16: "rename RX1 to be the S482. this is the audio monitor
+ * with 4 presets, each can be 8 inputs and it folds down to stereo"): the presets A-D each keep a stream of up to eight
+ * channels with its faders, CH ONs and pans. RX 1 … RX 16 stay the names of the lines (the router, the Tap's slots).
+ *
  * Since 2026-12-13 the receivers tab holds only these (user: "remove RX 1-16 and change receivers into receivers 1-8
  * and 9-16, kybosh the other RX"): the RX-8 module left it, so each RX-n carries the alias the RX-8 had; its CH key is
  * the CH 8 key. The RX-8 module stays for the Tap's own page (src/tap/rx8-host.ts). The saved picks and aliases keep
@@ -96,12 +100,13 @@ export function rxModules(): string {
   const keys = (n: number, vals: string[], cls: string, label: string) =>
     `<div class="wr-ams-btns wr-ams-top ${cls}" role="group" aria-label="RX ${n + 1} AMS-81 ${label}">${vals.map((v) => `<button type="button" class="wr-ams-btn${AMS_PRESETS.includes(v) ? ' wr-ams-preset' : ''}" data-ams-sel="${v === 'Lo/Ro' ? 'LoRo' : v}" aria-pressed="false"${AMS_PRESETS.includes(v) ? ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"` : ''}><span>${v}</span></button>`).join('')}</div>`;
   return lines.map((n) => `<div class="wr-rx-unit" data-rack-units="5" data-rack-group="rx" data-rack-group-name="${n + 1}">
-  <section class="wbs-mod wr-rxl" data-ams="${rx8Slot(n)}" aria-label="RX ${n + 1}: its stream, its name, its AMS-81">
-    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-${n + 1}</span></div>
+  <section class="wbs-mod wr-rxl" data-ams="${rx8Slot(n)}" aria-label="S482 audio monitor ${n + 1}: its stream, its name, four presets, its AMS-81">
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>S482</span></div>
     <select class="wr-rx8-pick wr-rxl-pick" data-dm-cols="8" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">RX-${n + 1}</option></select>
     ${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}
     <div class="wr-rxl-keys">${keys(n, [...AMS_PRESETS, 'Lo/Ro'], 'wr-rxl-presets', 'presets')}${keys(n, AMS_PAIRS, 'wr-ams-pairkeys', 'pairs')}</div>
     <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} on router CH 8 (its 2-mix): POST /api/receiver {slot: network, …its stream}">CH 8</button>
+    <div class="wbs-mod-does">AUDIO MONITOR ${n + 1}</div>
   </section>
   ${ams81Modules(rx8Slot(n), `RX ${n + 1}`, `wbs-rx${n + 1}`, true)}
 </div>`).join('');

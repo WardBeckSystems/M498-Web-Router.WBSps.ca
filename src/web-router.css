@@ -1434,6 +1434,8 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-rx-pair.wbs-bay .wr-rx-unit { flex: none; display: flex; align-items: stretch; }
 .wr-rxl-keys { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .wr-rxl-keys .wr-ams-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+/* The captions A-D, Lo/Ro and the pairs, in the ink of the module's lettering (they were near black on black). */
+.wr-rxl .wr-ams-btn span { color: #f4f1e6; }
 .wr-rxl .wr-rxl-ams { flex: none; height: calc(var(--wbs-row, 22px) + 4px); }
 .wr-rxl .wr-rxl-ams:disabled { opacity: 0.35; cursor: default; }
 .wr-rxl:not(.wr-rxl-live) .wr-rxl-meters { opacity: 0.55; }

@@ -2,7 +2,7 @@
   "view": "receivers",
   "modules": [
     {
-      "model": "RX-1",
+      "model": "S482",
       "keys": 12,
       "lit": [],
       "dm": [
@@ -37,7 +37,7 @@
       "dm": []
     },
     {
-      "model": "RX-2",
+      "model": "S482",
       "keys": 12,
       "lit": [],
       "dm": [

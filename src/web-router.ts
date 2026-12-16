@@ -1295,7 +1295,7 @@ export class WebRouter {
     const slot = `rx${n + 1}`;
     const ref = v.startsWith('__') ? line?.ref ?? '' : v;
     return {
-      module: `RX-${n + 1} receiver`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${n + 1}-ams81)`,
+      module: `S482 audio monitor ${n + 1} (RX ${n + 1})`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${n + 1}-ams81)`,
       control: 'STREAM', value: line?.busy ? line.name : 'nothing',
       range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
       method: 'POST', path: '/api/receiver', body: ref ? { ...this.rxBody(7, ref), slot } : { slot, stop: true }, read: `/api/receiver → ${slot}.point.ref`,

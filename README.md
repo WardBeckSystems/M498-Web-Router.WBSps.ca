@@ -20,6 +20,7 @@ Only modules (3U); each output module's two key columns are staggered 5 px up / 
 |---|---|
 | **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in one column from screw to screw, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
 | Output modules | POD02, one output to a module (eight to a rack): its VU at the top, below it one key for each input (one lit), then OFF. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
+| **S482** audio monitor (was RX-1 … RX-16), with its AMS-81 | RECEIVERS, sixteen: a red picker of the stream, its yellow name, four presets A-D (tap to recall, hold to store: the stream of up to eight channels, the faders, CH ONs and pans), Lo/Ro, the pair keys, and CH 8 (the monitor on router CH 8). The AMS-81 beside it folds the eight channels to stereo, the flow `wbs-rx<n>-ams81`. Its lines keep the names RX 1 … RX 16 on the router and in the Tap |
 | HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the rack (every output has its M475A) |
 
 Every VU has a green PHASE needle (L/R correlation). Click an input's strip or meter to play it on the meters.
@@ -65,7 +66,7 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | `src/m498.ts` | **RX-8 + MP8** INPUTS (two modules): the screen and meter of each input, line 2 of its screen, the screens spread to their VUs |
 | `src/output-module.ts` | An **output module**: its meter, tag and name, head and foot, OFF, the crosspoints |
 | `src/receiver.ts` | The module of a **receiver** (presets, stream picker, stream entered by hand, eye, pair keys) and the list of its picker |
-| `src/rx8.ts` | The **RX-8** and the two receiver racks RX 1 … RX 16: the stream and the yellow alias of each line, its fold-down and transmitter in the Tap |
+| `src/rx8.ts` | The **RX-8** and the S482 audio monitors RX 1 … RX 16: the stream and the yellow alias of each line, its fold-down and transmitter in the Tap |
 | `src/tx8.ts` | The **TX-8**: eight AES67 transmitters to a module, their lamps (`/api/aes67`), their on / off keys and their alarms |
 | `src/sound-face.ts` | The **sound-server face**: the clients of the sound server, its lamps and the NO SOUND alarm (`/api/sound`) |
 | `src/profile-face.ts` | The **Profile face**: the install profile, its gate lamps, the version and the profile keys (`/api/profile`) |
