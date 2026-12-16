@@ -109,6 +109,8 @@ export class TabUplink {
 
   /** Sends `stream`, or nothing when it is null. Why: the router and the BROWSER rack call it at each change of the share. */
   sync(stream: MediaStream | null): void {
+    // A pop-out has a copy of the main window's share. Only the main window sends it, else the Tap gets it two times.
+    if ((stream as any)?.__wbsOfOpener) stream = null;
     if (stream === this.stream) return;
     this.stop();
     if (stream) void this.start(stream);
