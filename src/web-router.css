@@ -1436,7 +1436,9 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 /* The eight-channel audio eye (src/views/quad-eye.ts): clear glass, as wide as the module. Its inks are its own. */
 .wr-rxl-eye {
   flex: none; display: block; width: 100%; height: auto; aspect-ratio: 1; min-height: 0;
-  --eye-grid: rgba(255, 255, 255, 0.22); --eye-ch1: rgba(255, 255, 255, 0.92); --eye-ch2: rgba(255, 196, 120, 0.95); --eye-write: #ff4834;
+  --eye-grid: rgba(255, 255, 255, 0.22); --eye-ch1: rgba(255, 255, 255, 0.92); --eye-ch2: rgba(255, 196, 120, 0.95);
+  /* the hands of 1/2, 3/4, 5/6 and 7/8: red, green, blue, orange clockwise, as on a swimming pool's pace clock (user, 2026-12-16) */
+  --eye-hand1: #ff3b30; --eye-hand2: #2fd158; --eye-hand3: #4a9eff; --eye-hand4: #ff9f1a;
 }
 .wr-rxl-keys .wr-ams-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 6px; }
 /* The captions A-D, Lo/Ro and the pairs, in the ink of the module's lettering (they were near black on black). */
