@@ -1365,6 +1365,11 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-crop > svg { width: 100%
 .wr-in-sel .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
 /* two rows of ten, larger dots (user, 2026-12-13: "too small make it two rows") */
 .wr-in-sel .dm-select { height: calc(2 * var(--wbs-row, 22px) - 4px); }
+/* as large as the spacing of the rows allows (user, 2026-12-16: "bigger"): the screen fills the height of its VU
+   (--wr-fan-h, m498.ts fanScreens) and the width of the module, so its two lines of dots grow with it */
+html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { padding: 0 3px !important; }
+#routerStage .wr-grid-two .wr-in-strip.wr-in-sel { padding: 2px 2px 2px 5px; }
+#routerStage .wr-in-sel .dm-select { width: 100%; max-width: 100%; box-sizing: border-box; padding: 1px; height: min(calc(var(--wr-fan-h, 44px) - 6px), 56px); }
 .wr-in-sel .wr-rx8-alias { height: calc(var(--wbs-row, 22px) - 1px); }
 .wr-in-sel > .wr-strip-top[hidden] { display: none !important; }
 
