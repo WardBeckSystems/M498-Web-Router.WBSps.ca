@@ -6,11 +6,11 @@ Purpose on a job: pick what feeds each output, take streams off the network, and
 
 | Inputs (rows) | Outputs (columns) |
 |---|---|
-| CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (ABS-1 Bit Spitter) · CH 8 RECEIVERS | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · MXL67-1 Repeater (5.1) · MXL67-2 POD-33 1 kHz (5.1) · MXL67-3 POD-33 400 / 100 Hz (5.1) · MXL67-4 Bit Spitter (5.1) · MXL67-5 Network loop out · MXL67-6 MoIP loop out · RTR 1–12 (the router outputs of the Tap, each an MXL flow and an AES67 transmitter) |
+| CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (M452S Bit Spitter) · CH 8 RECEIVERS | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · X67-1 Repeater (5.1) · X67-2 POD-33 1 kHz (5.1) · X67-3 POD-33 400 / 100 Hz (5.1) · X67-4 Bit Spitter (5.1) · X67-5 Network loop out · X67-6 MoIP loop out · RTR 1–12 (the router outputs of the Tap, each an MXL flow and an AES67 transmitter) |
 
 One input per output: a crosspoint replaces the output's source; OFF (under the output's last crosspoint) empties it, Ctrl+Z puts it back. Every crosspoint is a
 button; one that cannot be made is a ghost (`canRoute()`). Without the TAP only CH 1 / CH 2 to the meters and
-speakers remain (the other rows and columns are hidden). MXL67-2 / -3 take only a POD-33 row, MXL67-4 only the Bit Buddy, each loop out only its own receiver; a
+speakers remain (the other rows and columns are hidden). X67-2 / -3 take only a POD-33 row, X67-4 only the Bit Buddy, each loop out only its own receiver; a
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.
 HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLinks()`) choose the input.
 
@@ -21,7 +21,7 @@ Only modules (3U); each output module's two key columns are staggered 5 px up / 
 | Module | |
 |---|---|
 | **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in one column from screw to screw, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
-| Output modules | POD02, one output to a module (eight to a bucket): its VU at the top, below it one key for each input (one lit), then OFF. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
+| Output modules | POD02, one output to a module (eight to a bucket): its VU at the top, below it one key for each input (one lit), then OFF. The X67 meters show a bar per channel of the flow they send. X67-3's name switches 400 / 100 Hz; an X67 tag opens its transmitter |
 | **S482** audio monitor (was RX-1 … RX-16), with its AMS-81 | RECEIVERS, sixteen: a red picker of the stream, its yellow name, the eight-channel audio eye (1/2, 3/4, 5/6, 7/8 a quarter turn apart, 60 s a turn, 1/2 at the top at each minute; the host draws it), four presets A-D (tap to recall, hold to store: the stream of up to eight channels, the faders, CH ONs and pans), Lo/Ro, the pair keys, and CH 8 (the monitor on router CH 8). The AMS-81 beside it folds the eight channels to stereo, the flow `wbs-rx<n>-ams81`. Its lines keep the names RX 1 … RX 16 on the router and in the Tap |
 | HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the bucket (every output has its M475A) |
 
@@ -126,7 +126,7 @@ the router is the tab and the sound card only.
 |---|---|
 | `GET` / `POST /api/bitbuddy`, `POST /api/bitbuddy/file` | the one shared Bit Buddy (polled every 1.5 s) and its looped file |
 | `POST /api/test_tone` | the POD-33 output being played |
-| `POST /api/mxl/low_tone` | MXL67-3 at 400 or 100 Hz |
+| `POST /api/mxl/low_tone` | X67-3 at 400 or 100 Hz |
 | `GET` / `POST /api/aes67` | the transmitters; their names and `routed_from` (SDP `i=`) follow what is routed into them |
 | `GET /api/aoip/multicast`, `GET /api/status` | the streams a receiver can pick: SAP sessions, every MXL audio flow |
 | `GET` / `POST /api/receiver`, `GET` / `POST /api/ams81` | the two receivers and their AMS-81s |

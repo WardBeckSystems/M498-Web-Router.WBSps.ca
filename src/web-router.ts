@@ -7,7 +7,7 @@
  * separate mute or "to speakers" keys. 8 inputs × 16 outputs (MTR 1-4, RTR 1-12). CH 8 is the receiver: the Tap joins
  * the chosen network stream (AES67 / RAVENNA / SAP, an RX line) into its own MXL ring.
  *
- * The router keeps the state of the POD-33 and ABB-1 generators (CH 3 / CH 4 engage them), but not their control
+ * The router keeps the state of the POD-33 and M452S generators (CH 3 / CH 4 engage them), but not their control
  * panels: a host can make those with setPod33 / setPod33Config / setBitBuddy / setBitBuddyConfig / onChange.
  *
  * Why this file: it holds the WebRouter class, the state of the whole router. The markup of the modules (m498.ts,
@@ -162,7 +162,7 @@ export class WebRouter {
   pod33LowHz: 400 | 100 = 400;
   bitBuddyEngaged = false;
   /**
-   * ABB-1 Bit Buddy has one home: the TAP daemon. While it answers, the daemon is the only
+   * The Bit Buddy (M452S) has one home: the TAP daemon. While it answers, the daemon is the only
    * generator and its state is the shared control every page reflects; the browser generator
    * only plays when no daemon is reachable.
    */
@@ -771,7 +771,7 @@ export class WebRouter {
     poll();
     pollRx();
     // Lazy flow (user, 2026-12-07: "ditto no bit buddy"): the Bit Buddy is asked for only while something showing it
-    // is on screen (the router, its receivers, the XTM-4, the ABS-1); otherwise the flow's own line says whether the
+    // is on screen (the router, its receivers, the XTM-4, the M452S); otherwise the flow's own line says whether the
     // TAP is there, and an offline TAP is looked for every 7th tick (10.5 s).
     onTapLink((online) => { if (!online && this.daemonOnline) this.goOffline(); });
     this.daemonTimer = window.setInterval(() => {
@@ -1166,7 +1166,7 @@ export class WebRouter {
       if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
       if (d.lowHz !== undefined) {
         this.pod33LowHz = this.pod33LowHz === 400 ? 100 : 400;
-        this.post('/api/mxl/low_tone', { hz: this.pod33LowHz }); // the TAP's MXL67-3 flow follows
+        this.post('/api/mxl/low_tone', { hz: this.pod33LowHz }); // the TAP's X67-3 flow follows
         const el = root.querySelector('#wrLowHz');
         setDotName(el, `${this.pod33LowHz} Hz`, NAME_COLS);
         this.syncTxNames();
@@ -1200,7 +1200,7 @@ export class WebRouter {
   /** The crosspoint grid and its input strips. Why: apiOf calls it for the grid. */
   private gridApiOf(h: HTMLElement): ApiTarget | null {
     const module = 'M498 Web Router';
-    const does = 'Inputs down; the meter\'s INPUT 1–4 and the MXL67 transmitters across. One input per output.';
+    const does = 'Inputs down; the meter\'s INPUT 1–4 and the X67 transmitters across. One input per output.';
     const local = (control: string, value: string, path: string, range?: string): ApiTarget => ({ module, does, control, value, range, method: 'LOCAL', path });
     if (h.matches('button.wr-matrix-btn[data-row][data-col]')) {
       const row = +h.dataset.row!, col = +h.dataset.col!;
@@ -1259,7 +1259,7 @@ export class WebRouter {
     }
     if (idx === IN_BITBUDDY) {
       return {
-        module: 'ABS-1 Bit Spitter', does: c.sub, control: `${c.tag} ${c.name}`, value: this.bitBuddyEngaged ? 'on' : 'off',
+        module: 'M452S Bit Spitter', does: c.sub, control: `${c.tag} ${c.name}`, value: this.bitBuddyEngaged ? 'on' : 'off',
         range: 'active: true plays, false stops; pattern sweep | tone | pink | white | brown | walk1s | prbs | minmax | file',
         method: 'POST', path: '/api/bitbuddy', body: this.bitBuddyPayload(), // the strip plays it (selectInput → setBitBuddy(true))
         read: '/api/bitbuddy → active, config',
@@ -2004,7 +2004,7 @@ export class WebRouter {
   }
 
   /**
-   * ABS-1 SAMPLE RATE = EXT locks to an AES reference. In XTM the reference is the POD-33 DARS generator: engaged at a
+   * SAMPLE RATE = EXT (the M452S, as the ABS-1 does) locks to an AES reference. In XTM the reference is the POD-33 DARS generator: engaged at a
    * rate the CS8412 accepts (30-50 kHz).
    *
    * Why: EXT needs a reference to lock to.
@@ -2083,7 +2083,7 @@ export class WebRouter {
   }
 
   /**
-   * Update ABB-1 settings (restarts the generator if it is running). Why: the Bit Spitter control changes its settings.
+   * Update the M452S settings (restarts the generator if it is running). Why: the Bit Spitter control changes its settings.
    */
   setBitBuddyConfig(patch: Partial<BitBuddyConfig>): void {
     Object.assign(this.bitBuddyConfig, patch);
@@ -2475,10 +2475,10 @@ export class WebRouter {
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
   private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
   private outCh: Record<number, number[]> = {};
-  /** Each MXL output's own flow: flow → output indexes (MXL67-1 … 6, in OUTPUTS' order) */
+  /** Each MXL output's own flow: flow → output indexes (X67-1 … 6, in OUTPUTS' order) */
   private static readonly OUT_FLOWS: Record<string, number[]> = Object.fromEntries(
-    [['wbs-flow-master-stereo', 'MXL67-1'], ['wbs-flow-ref-tone', 'MXL67-2'], ['wbs-flow-ref-tone-low', 'MXL67-3'], ['wbs-flow-bit-spitter', 'MXL67-4'],
-      ['wbs-network-ams81', 'MXL67-5'], ['wbs-moip-ams81', 'MXL67-6']].map(([f, t]) => [f, [OUTPUTS.findIndex((o) => o.tag === t)]]));
+    [['wbs-flow-master-stereo', 'X67-1'], ['wbs-flow-ref-tone', 'X67-2'], ['wbs-flow-ref-tone-low', 'X67-3'], ['wbs-flow-bit-spitter', 'X67-4'],
+      ['wbs-network-ams81', 'X67-5'], ['wbs-moip-ams81', 'X67-6']].map(([f, t]) => [f, [OUTPUTS.findIndex((o) => o.tag === t)]]));
 
   /**
    * Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe.
@@ -2656,7 +2656,7 @@ export class WebRouter {
         + (o === OUT_SPEAKERS ? 20 * Math.log10(Math.max(1e-3, this.speakerLevel)) : 0);
       let db: [number, number] = [-60, -60];
       if (!this.outMutes[o]) {
-        // MXL67-2 sends REF 1's own flow; MXL67-3 the low tone (always running)
+        // X67-2 sends REF 1's own flow; X67-3 the low tone (always running)
         if (o === OUT_POD33 && this.pod33On[0]) db = this.pod33Db(0);
         else if (o === OUT_POD33_LOW) db = [0, 0];
         else if (o === OUT_BITS && this.bitBuddyEngaged) {

@@ -1131,7 +1131,7 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 .wr-rx-screen::before { left: 4px; }
 .wr-rx-screen::after { right: 4px; }
 
-/* Routing: the meter's label (MTR 1, MXL67-1) above its meter, the output's name at the foot of its
+/* Routing: the meter's label (MTR 1, X67-1) above its meter, the output's name at the foot of its
    column under the crosspoints (user, 2026-12-01); HW OUT gone: every output has its M475A. */
 #routerStage .wr-out-tagrow { display: flex; justify-content: center; margin-bottom: 2px; }
 #routerStage .wr-grid .wr-mod-foot > td.wr-out-foot { display: table-cell !important; text-align: center; vertical-align: bottom; padding: 2px 2px 4px !important; }

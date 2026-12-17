@@ -24,7 +24,7 @@ export interface Pod33Config {
   channelMode: 'stereo' | 'left' | 'right' | 'invert';
 }
 
-/** The settings of the ABB-1 Bit Buddy (ABS-1 Bit Spitter). Why: the router, its panel, the engine and the Tap share them. */
+/** The settings of the Bit Buddy (M452S Bit Spitter). Why: the router, its panel, the engine and the Tap share them. */
 export interface BitBuddyConfig {
   /** The source: a tone, noise, test patterns or a looped WAV / MP3 file. */
   pattern: 'sweep' | 'tone' | 'pink' | 'white' | 'brown' | 'walk1s' | 'prbs' | 'minmax' | 'file';
@@ -33,7 +33,7 @@ export interface BitBuddyConfig {
   proMode: boolean;
   /** PCM audio or a non-audio bitstream. */
   audioData: 'audio' | 'data';
-  // The front panel of the ABS-1 Bit Spitter (abs1v103.asm PROCESS).
+  // The front panel of the M452S Bit Spitter, after the ABS-1 (abs1v103.asm PROCESS).
   /** The AUDIO LEVEL lamps: 0 / −12 / −20 dBFS; null = OFF. */
   level: 0 | -12 | -20 | null;
   /** TONE: 1 kHz / 400 Hz. */

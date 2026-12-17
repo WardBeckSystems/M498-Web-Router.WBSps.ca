@@ -34,7 +34,7 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 3. Click a crosspoint on an output that already has a source. Make sure that the old one goes dark (one input on each
    output).
 4. Make sure that a crosspoint that cannot be made is a ghost and does nothing (for example a row that is not a
-   POD-33 row on MXL67-2).
+   POD-33 row on X67-2).
 5. Stop the Tap: only CH 1 / CH 2 to the meters and speakers stay. Start it again: the other rows and columns come
    back.
 6. Open INPUTS → RECEIVERS. Pick a stream on the screen of a receiver: its eye and the AMS-81 bars move. A bad stream

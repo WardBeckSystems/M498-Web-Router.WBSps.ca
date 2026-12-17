@@ -24,7 +24,7 @@ export const INPUTS: RouterChannel[] = [
   { tag: 'CH 4', name: 'POD-33 REF 2', sub: 'POD-33 reference tone 2 (align to a loudness standard)', pill: 'pod' },
   { tag: 'CH 5', name: 'POD-33 REF 3', sub: 'POD-33 reference tone 3 (align to a loudness standard)', pill: 'pod' },
   { tag: 'CH 6', name: 'POD-33 REF 4', sub: 'POD-33 reference tone 4 (align to a loudness standard)', pill: 'pod' },
-  { tag: 'CH 7', name: 'Bit Buddy', sub: 'ABS-1 Bit Spitter', pill: 'abb' },
+  { tag: 'CH 7', name: 'Bit Buddy', sub: 'M452S Bit Spitter', pill: 'abb' },
   // The receivers: the Tap joins the stream (RTP from its SAP SDP) into its own MXL ring. The name is RECEIVERS, the
   // name of the view (product review S5, XTM#59: it was "Network").
   { tag: 'CH 8', name: 'RECEIVERS', sub: 'AES67 / RAVENNA / SAP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-network-ams81)', pill: 'net' },
@@ -53,7 +53,7 @@ export const isRxRow = (i: number) => RECEIVERS[i] !== undefined;
 
 /**
  * The outputs of the router (the columns), by what they are: the four INPUT keys of the meter (MTR), the sound card
- * outputs (HW), the MXL flows in /dev/shm (MXL67) and the outputs of the router in the Tap (RTR).
+ * outputs (HW), the MXL flows in /dev/shm (X67) and the outputs of the router in the Tap (RTR).
  *
  * Why: the grid, the output modules, the API card and the other racks name the outputs from this list.
  */
@@ -66,13 +66,13 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'HW 1', name: 'Monitor 1 / Speakers', sub: 'Sound card out (ALSA)', pill: 'hw' },
   { tag: 'HW 2', name: 'Studio Cue / HP', sub: 'Sound card out (control room listen)', pill: 'hw' },
   // The transmitters.
-  { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flow wbs-flow-master-stereo, 5.1 (the routed mix, L R C LFE Ls Rs) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flow POD-33-1kHz-Reference, 5.1 (the line-up on all six) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 5.1, 400 or 100 Hz on all six (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'X67-1', name: 'Repeater', sub: 'MXL flow wbs-flow-master-stereo, 5.1 (the routed mix, L R C LFE Ls Rs) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'X67-2', name: 'POD-33 1 kHz', sub: 'MXL flow POD-33-1kHz-Reference, 5.1 (the line-up on all six) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'X67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 5.1, 400 or 100 Hz on all six (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'X67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the stereo fold-downs of the receivers, sent on again.
-  { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 RECEIVERS, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
-  { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (the MoIP receiver, off the router since CH 8 took the receivers; its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  { tag: 'X67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 RECEIVERS, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  { tag: 'X67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (the MoIP receiver, off the router since CH 8 took the receivers; its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   // The outputs of the router (user, 2026-12-06: "more outputs"): the apps/router of the Tap. Each has its MXL flow and
   // AES67 transmitter. The input goes in at its own sample index (0 samples late: "as close to 0 latency … the in to the out").
   ...Array.from({ length: 12 }, (_, i): RouterChannel => ({
@@ -117,7 +117,7 @@ export const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers'
   ...Array.from({ length: 12 }, (_, i) => `Out ${i + 1}`)];
 
 /**
- * The MXL flow of each transmitter column (MXL67-3 follows its 400 / 100 Hz switch).
+ * The MXL flow of each transmitter column (X67-3 follows its 400 / 100 Hz switch).
  *
  * Why: it is exported, because other racks offer the outputs of the router by these flow names.
  */
@@ -150,7 +150,7 @@ export const OUT_CUE = 5;
  * one lit (user, 2026-12-08: "16 buttons so 8 and 8", "X 2", "each module chooses one of those 8"). The first rack
  * is MTR 1 – 4 and RTR 1 – 4, the second RTR 5 – 12.
  *
- * Why: the fixed transmitters (MXL67-1 … 6) left the grid; they send their own source (the transmitters tab). The
+ * Why: the fixed transmitters (X67-1 … 6) left the grid; they send their own source (the transmitters tab). The
  * Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As (user, 2026-12-01: "it should go via the knobs in the
  * M475A"); their matrix columns stay below.
  */
@@ -159,23 +159,23 @@ export const GRID_COLS = [0, 1, 2, 3, ...Array.from({ length: 12 }, (_, i) => OU
 export const RACK_COLS: number[][] = [GRID_COLS.slice(0, 8), GRID_COLS.slice(8)];
 /** Gives the side of an output in its module: always 'a' (each output has its own module, with the meter on top). Why: the output modules still ask it. */
 export const PAIR_SIDE = (_col: number): 'a' | 'b' => 'a';
-/** The column of MXL67-1 (Repeater). Why: a receiver of the Tap's own stream must not go out on it. */
+/** The column of X67-1 (Repeater). Why: a receiver of the Tap's own stream must not go out on it. */
 export const OUT_REPEATER = 6;
-/** The column of MXL67-2 (POD-33 1 kHz). Why: only a POD-33 row can feed it. */
+/** The column of X67-2 (POD-33 1 kHz). Why: only a POD-33 row can feed it. */
 export const OUT_POD33 = 7;
-/** The column of MXL67-3 (POD-33 400 / 100 Hz, switchable). Why: only a POD-33 row can feed it. */
+/** The column of X67-3 (POD-33 400 / 100 Hz, switchable). Why: only a POD-33 row can feed it. */
 export const OUT_POD33_LOW = 8;
-/** The column of MXL67-4 (Bit Spitter). Why: only the Bit Buddy row can feed it. */
+/** The column of X67-4 (Bit Spitter). Why: only the Bit Buddy row can feed it. */
 export const OUT_BITS = 9;
-/** The column of MXL67-5 (Network loop out). Why: only its own receiver can feed it. */
+/** The column of X67-5 (Network loop out). Why: only its own receiver can feed it. */
 export const OUT_NET_LOOP = 10;
-/** The column of MXL67-6 (MoIP loop out). Why: only its own receiver can feed it. */
+/** The column of X67-6 (MoIP loop out). Why: only its own receiver can feed it. */
 export const OUT_MOIP_LOOP = 11;
 /** The row of POD-33 REF 1; REF 2 … 4 are the next three rows. Why: the POD-33 rows have their own rules. */
 export const IN_POD33 = 2;
 /** The number of POD-33 outputs (REF 1 … 4). Why: the POD-33 rows and presets count to it. */
 export const POD33_OUTS = 4;
-/** The row of the Bit Buddy (after the POD-33 rows). Why: only it can feed MXL67-4. */
+/** The row of the Bit Buddy (after the POD-33 rows). Why: only it can feed X67-4. */
 export const IN_BITBUDDY = IN_POD33 + POD33_OUTS;
 /** The row of the browser tab (CH 2). Why: its flow is the shared tab. */
 export const IN_TAB = 1;
@@ -187,5 +187,5 @@ export const SPEAKERS: Record<number, string[]> = {
   8: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Lrs', 'Rrs'],
   12: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Lrs', 'Rrs', 'Ltf', 'Rtf', 'Ltr', 'Rtr'],
 };
-/** Tells if row `i` is a POD-33 row. Why: MXL67-2 and MXL67-3 take only these rows. */
+/** Tells if row `i` is a POD-33 row. Why: X67-2 and X67-3 take only these rows. */
 export const isPod33Row = (i: number) => i >= IN_POD33 && i < IN_POD33 + POD33_OUTS;
