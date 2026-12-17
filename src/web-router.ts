@@ -50,6 +50,7 @@ import { type RxStream, shortAge, rxPickerHtml, showMoreStreams, mxlListed } fro
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
+import { boardSource, type Extra, type Held } from '../../src/modules/board-parts';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
 import { Rx8, rxModules, renderAlias, askAlias } from './rx8';
 
@@ -281,6 +282,7 @@ export class WebRouter {
     this.rxKey = '';
     this.attachEvents();
     this.refresh();
+    if (!this.built) boardSource({ root: this.container, of: (mod) => this.boardOf(mod) });
     this.built = true;
     this.start();
     this.rxKey = ''; this.inPickKey = ''; // the grid's own pickers are new: fill them
@@ -975,7 +977,7 @@ export class WebRouter {
     // the first. A key per input in each module, one lit, in the input's resistor colour.
     const part = (n: 1 | 2, outs: number[]) => {
       const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((i) => `<col class="wr-col-s${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
-      const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
+      const top = `<tr class="wr-mod-top">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
       const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outs.map((a) => outputFoot(a, this.pod33LowHz)).join('')}</tr>`;
       const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
@@ -2607,6 +2609,36 @@ export class WebRouter {
     delete this.srcDb[IN_SOUNDCARD];
   }
 
+  /** The level of each input, left and right, dBVU, as the meters show it. */
+  private inDb: [number, number][] = [];
+  /**
+   * Gives what the circuit board of an RX-8, an MP8 or a POD02 shows of its levels, or null for a module of another file.
+   *
+   * Why: the user holds the model number of any module for its board (XTM.WBSps.ca#164). An RTR output is a device of
+   * the Tap, and its board meters the flows of that device; the others have their levels only here.
+   */
+  private boardOf(mod: HTMLElement): Held | null {
+    const top = mod.closest('.wr-mod-top');
+    if (!top) return null;
+    const col = mod.dataset.outCol === undefined ? -1 : +mod.dataset.outCol;
+    if (isRouterCol(col)) return { copy: col - OUT_ROUTER + 1 };
+    const dbfs = (db: number): number => (db <= -60 ? -120 : db - 18); // 0 VU = -18 dBFS
+    const levels = (): ReturnType<NonNullable<Extra['levels']>> => {
+      if (col < 0) {
+        const off = this.container.classList.contains('wr-tap-off'); // with no Tap the lower rows are not there
+        const all = this.inDb.map((d, r) => (off && r >= IN_POD33 ? -120 : dbfs(Math.max(...d))));
+        return { online: true, in: all, out: all, from: 'INPUTS', to: 'INPUTS' };
+      }
+      const rows = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col));
+      return {
+        online: true, from: rows.map((r) => INPUTS[r].name).join(' + '), to: OUTPUTS[col].name,
+        in: rows.length ? [0, 1].map((c) => dbfs(Math.max(...rows.map((r) => this.inDb[r]?.[c] ?? -60)))) : null,
+        out: (this.outDb[col] ?? [-60, -60]).map(dbfs),
+      };
+    };
+    return { open: () => Promise.resolve({ parts: () => ({}), levels }) };
+  }
+
   /** Per-frame hook: move needles from the host's live levels. Why: the host calls it on each frame. */
   render(levels?: WebRouterLevels | null): void {
     if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
@@ -2631,6 +2663,7 @@ export class WebRouter {
       if (i === this.activeInput && !this.externalSource && (i !== IN_TAB || this.tabInfo)) return [vuL, vuR];
       return [-60, -60];
     });
+    this.inDb = rowDb;
     const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
     const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
     rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));

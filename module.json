@@ -55,6 +55,26 @@
       ]
     },
     {
+      "model": "POD02",
+      "name": "Router Meter Output",
+      "foot": "METER INPUT",
+      "does": "ONE INPUT KEY OF THE METER",
+      "view": "routing",
+      "archive": null,
+      "from": { "repo": "WardBeckSystems/PRODUCTS.PODS", "path": "POD2" },
+      "core": { "repo": "WardBeckSystems/WebRouter", "path": "src", "crate": null },
+      "engine": null,
+      "meter": "page",
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK a column. Each one feeds the meter.",
+        "PUSH a key: its row is the source.",
+        "PUSH a grey key: the input when silent.",
+        "PUSH OFF to empty the output.",
+        "WATCH the meter show what goes out."
+      ]
+    },
+    {
       "model": "S482",
       "name": "Audio Monitor",
       "does": "ONE STREAM, FOUR PRESETS, A STEREO MIX",

@@ -9,7 +9,7 @@
 
 import type { RouterChannel } from './types';
 import { chinHtml, tapeStore } from '../../src/modules/masking-tape';
-import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } from './kit';
+import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT, isRouterCol } from './kit';
 
 /**
  * Gives the head of the module of output `a`: a screw and the model POD02 (user, 2026-12-06: "called these switchers
@@ -17,7 +17,7 @@ import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } fro
  *
  * Why: each output module starts with this head.
  */
-export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
+export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}" data-out-col="${a}"${isRouterCol(a) ? '' : ' data-card="Router Meter Output"'}><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
 /** Gives the foot of the module of output `a`: its OFF key, its tag and name, then a screw. Why: each output module ends with it. */
 export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
