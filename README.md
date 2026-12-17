@@ -6,6 +6,7 @@
 | **RX-8 Router Inputs** | THE EIGHT INPUTS OF THE ROUTER | [#routing](https://xtm.wbsps.ca/#routing) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [src](https://github.com/WardBeckSystems/WebRouter/tree/main/src) |
 | **MP8 Router Input Meters** | THE LEVELS OF THE EIGHT INPUTS | [#routing](https://xtm.wbsps.ca/#routing) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [src](https://github.com/WardBeckSystems/WebRouter/tree/main/src) |
 | **POD02 Router Output** | ONE OUTPUT: PICK ONE OF EIGHT INPUTS | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/PRODUCTS.PODS/tree/main/POD2) | [wbs-router](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/router/src) |
+| **POD02 Router Meter Output** | ONE INPUT KEY OF THE METER | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/PRODUCTS.PODS/tree/main/POD2) | [src](https://github.com/WardBeckSystems/WebRouter/tree/main/src) |
 | **S482 Audio Monitor** | ONE STREAM, FOUR PRESETS, A STEREO MIX | [#receivers](https://xtm.wbsps.ca/#receivers) | new module | [wbs-receivers](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/receivers/src) |
 | **AMS-81 Stereo Fold-Down** | TWO CHANNELS OF THE STEREO MIX | [#receivers](https://xtm.wbsps.ca/#receivers) | [AMS8-1](https://github.com/WardBeckSystems/PRODUCTS.AMS/tree/main/AMS8-1) | [wbs-receivers](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/receivers/src) |
 | **TX-8 AES67 Transmitters** | EIGHT NETWORK TRANSMITTERS, ON AND OFF | [#mxl](https://xtm.wbsps.ca/#mxl) | new module | [wbs-aes67](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/aes67/src) |
@@ -32,7 +33,8 @@ HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLink
 <!-- made:front -->
 <img src="docs/front.png" alt="The front of the RX-8 Router Inputs" height="420">
 <img src="docs/front-mp8.png" alt="The front of the MP8 Router Input Meters" height="420">
-<img src="docs/front-pod02.png" alt="The front of the POD02 Router Output" height="420">
+<img src="docs/front-pod02-router-output.png" alt="The front of the POD02 Router Output" height="420">
+<img src="docs/front-pod02-meter-input.png" alt="The front of the POD02 Router Meter Output" height="420">
 <img src="docs/front-s482.png" alt="The front of the S482 Audio Monitor" height="420">
 <img src="docs/front-ams-81.png" alt="The front of the AMS-81 Stereo Fold-Down" height="420">
 <img src="docs/front-tx-8.png" alt="The front of the TX-8 AES67 Transmitters" height="420">
@@ -49,7 +51,7 @@ HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLink
 ## Its board
 
 <!-- made:board -->
-Hold the model number S482 for 0.6 s: the board opens.
+Hold the model number RX-8 for 0.6 s: the board opens.
 
 <img src="docs/pcb.png" alt="The board: IN, GUIDE, CIRCUIT, SETTINGS, OUT" width="100%">
 <!-- /made:board -->
@@ -76,6 +78,14 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 **POD02 Router Output**
 
 1. PICK a column. Each one is an output.
+2. PUSH a key: its row is the source.
+3. PUSH a grey key: the input when silent.
+4. PUSH OFF to empty the output.
+5. WATCH the meter show what goes out.
+
+**POD02 Router Meter Output**
+
+1. PICK a column. Each one feeds the meter.
 2. PUSH a key: its row is the source.
 3. PUSH a grey key: the input when silent.
 4. PUSH OFF to empty the output.
@@ -973,9 +983,9 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 
 </details>
 
-`data-*` handles (the code looks for them): `data-ams`, `data-ams-grid`, `data-ams-sel`, `data-chbars`, `data-col`, `data-fb-col`, `data-fb-row`, `data-filled`, `data-h`, `data-hw-bar`, `data-hw-sink`, `data-hw-src`, `data-in-alias`, `data-in-idx`, `data-in-pick`, `data-key`, `data-low-hz`, `data-mix`, `data-mix-ch`, `data-mix-on`, `data-off-col`, `data-on`, `data-open-flow`, `data-out-dim`, `data-outch`, `data-profile-key`, `data-profile-lamp`, `data-profile-screen`, `data-row`, `data-rx-addr`, `data-rx-eye`, `data-rx-info`, `data-rx-meters`, `data-rx-open`, `data-rx-pick`, `data-rx8-alias`, `data-rx8-ams`, `data-rx8-ch`, `data-rx8-pick`, `data-sc-pick`, `data-sound-lamp`, `data-sound-screen`, `data-tx8-bank`, `data-tx8-line`, `data-tx8-name`.
+`data-*` handles (the code looks for them): `data-ams`, `data-ams-grid`, `data-ams-sel`, `data-chbars`, `data-col`, `data-fb-col`, `data-fb-row`, `data-filled`, `data-h`, `data-hw-bar`, `data-hw-sink`, `data-hw-src`, `data-in-alias`, `data-in-idx`, `data-in-pick`, `data-key`, `data-low-hz`, `data-mix`, `data-mix-ch`, `data-mix-on`, `data-off-col`, `data-on`, `data-open-flow`, `data-out-col`, `data-out-dim`, `data-outch`, `data-profile-key`, `data-profile-lamp`, `data-profile-screen`, `data-row`, `data-rx-addr`, `data-rx-eye`, `data-rx-info`, `data-rx-meters`, `data-rx-open`, `data-rx-pick`, `data-rx8-alias`, `data-rx8-ams`, `data-rx8-ch`, `data-rx8-pick`, `data-sc-pick`, `data-sound-lamp`, `data-sound-screen`, `data-tx8-bank`, `data-tx8-line`, `data-tx8-name`.
 
-`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-btn`, `data-dark`, `data-dm-cols`, `data-dm-rows`, `data-ink`, `data-meter-ch`, `data-rack-break`, `data-rack-group`, `data-rack-group-name`, `data-rack-units`.
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-btn`, `data-card`, `data-dark`, `data-dm-cols`, `data-dm-rows`, `data-ink`, `data-meter-ch`, `data-rack-break`, `data-rack-group`, `data-rack-group-name`, `data-rack-units`.
 <!-- /made:hooks -->
 
 ## Build with it
