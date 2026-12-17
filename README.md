@@ -79,7 +79,7 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 
 1. PICK a column. Each one is an output.
 2. PUSH a key: its row is the source.
-3. PUSH a grey key: the input when silent.
+3. PUSH a grey key: the back-up when silent.
 4. PUSH OFF to empty the output.
 5. WATCH the meter show what goes out.
 
@@ -87,7 +87,7 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 
 1. PICK a column. Each one feeds the meter.
 2. PUSH a key: its row is the source.
-3. PUSH a grey key: the input when silent.
+3. PUSH a grey key: the back-up when silent.
 4. PUSH OFF to empty the output.
 5. WATCH the meter show what goes out.
 
@@ -95,16 +95,16 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 
 1. PICK the stream at the red screen.
 2. PUSH the yellow screen to name it.
-3. SET the faders on the modules beside it.
+3. SET the faders of the AMS-81 beside it.
 4. HOLD A to store it all.
 5. PUSH A to bring it all back.
-6. PUSH CH 8: the router gets it.
+6. PUSH CH 8 to feed the router.
 7. WATCH the eye draw the sound.
 
 **AMS-81 Stereo Fold-Down**
 
 1. PICK a stream on the module beside it.
-2. PUSH CH ON until the key lights.
+2. PUSH the round red key until it lights.
 3. SET the fader. 15 is unity.
 4. TURN the knob toward L or R.
 5. WATCH the meter beside the fader.
@@ -124,10 +124,9 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 
 **M498 Install Profile**
 
-1. PUSH LISTEN to receive only.
-2. PUSH LOCAL for this computer only.
-3. PUSH FULL to receive and send.
-4. WATCH TRANSMIT. Green: the Tap may send.
+1. WATCH the lit key: the profile now.
+2. PUSH one: LISTEN, LOCAL or FULL.
+3. WATCH TRANSMIT. Green: the Tap may send.
 <!-- /made:use -->
 
 ```ts

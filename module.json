@@ -49,7 +49,7 @@
       "guide": [
         "PICK a column. Each one is an output.",
         "PUSH a key: its row is the source.",
-        "PUSH a grey key: the input when silent.",
+        "PUSH a grey key: the back-up when silent.",
         "PUSH OFF to empty the output.",
         "WATCH the meter show what goes out."
       ]
@@ -69,7 +69,7 @@
       "guide": [
         "PICK a column. Each one feeds the meter.",
         "PUSH a key: its row is the source.",
-        "PUSH a grey key: the input when silent.",
+        "PUSH a grey key: the back-up when silent.",
         "PUSH OFF to empty the output.",
         "WATCH the meter show what goes out."
       ]
@@ -87,10 +87,10 @@
       "guide": [
         "PICK the stream at the red screen.",
         "PUSH the yellow screen to name it.",
-        "SET the faders on the modules beside it.",
+        "SET the faders of the AMS-81 beside it.",
         "HOLD A to store it all.",
         "PUSH A to bring it all back.",
-        "PUSH CH 8: the router gets it.",
+        "PUSH CH 8 to feed the router.",
         "WATCH the eye draw the sound."
       ]
     },
@@ -106,7 +106,7 @@
       "io": { "in": "audio", "out": "audio" },
       "guide": [
         "PICK a stream on the module beside it.",
-        "PUSH CH ON until the key lights.",
+        "PUSH the round red key until it lights.",
         "SET the fader. 15 is unity.",
         "TURN the knob toward L or R.",
         "WATCH the meter beside the fader."
@@ -158,9 +158,8 @@
       "engine": null,
       "io": { "in": "data", "out": "data" },
       "guide": [
-        "PUSH LISTEN to receive only.",
-        "PUSH LOCAL for this computer only.",
-        "PUSH FULL to receive and send.",
+        "WATCH the lit key: the profile now.",
+        "PUSH one: LISTEN, LOCAL or FULL.",
         "WATCH TRANSMIT. Green: the Tap may send."
       ]
     }
