@@ -106,7 +106,7 @@
       "io": { "in": "audio", "out": "audio" },
       "guide": [
         "PICK a stream on the module beside it.",
-        "PUSH CH ON. The key lights.",
+        "PUSH CH ON until the key lights.",
         "SET the fader. 15 is unity.",
         "TURN the knob toward L or R.",
         "WATCH the meter beside the fader."

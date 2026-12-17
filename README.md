@@ -104,7 +104,7 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 **AMS-81 Stereo Fold-Down**
 
 1. PICK a stream on the module beside it.
-2. PUSH CH ON. The key lights.
+2. PUSH CH ON until the key lights.
 3. SET the fader. 15 is unity.
 4. TURN the knob toward L or R.
 5. WATCH the meter beside the fader.
