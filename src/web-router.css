@@ -1135,6 +1135,9 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
    column under the crosspoints (user, 2026-12-01); HW OUT gone: every output has its M475A. */
 #routerStage .wr-out-tagrow { display: flex; justify-content: center; margin-bottom: 2px; }
 #routerStage .wr-grid .wr-mod-foot > td.wr-out-foot { display: table-cell !important; text-align: center; vertical-align: bottom; padding: 2px 2px 4px !important; }
+/* without the TAP the feet of its outputs go with their modules (.wr-tap-only). Why: the rule above kept them, so the table stayed
+   ten modules wide: its background showed as a bare block, and the bay took no blank panels */
+#routerStage.wr-tap-off .wr-grid .wr-mod-foot > td.wr-tap-only { display: none !important; }
 #routerStage .wr-out-foot .wr-strip-name { display: block; font: 700 0.62rem/1.15 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); white-space: normal; margin: 0 auto 4px; background: none; border: 0; cursor: pointer; padding: 0; }
 #routerStage .wr-out-foot .dv-screw { margin: 0 auto; }
 #routerStage .wr-hw-mod { display: none !important; }
