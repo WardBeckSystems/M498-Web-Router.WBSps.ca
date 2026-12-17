@@ -22,7 +22,7 @@ interface HwStatus { outputs: HwOutput[]; sources: HwSource[]; links: HwLink[] }
 
 /** The HW OUT module at the end of the routing bay (hidden: each output has its M475A in the Monitoring rack). Why: web-router.ts mounts the grid in it. */
 export const HW_OUT_MODULE = `<section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
-            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">HW OUT</div>
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M498</span></div><div class="wbs-mod-does">HW OUT</div>
             <div class="wr-hw-card"></div>
           </section>`;
 
@@ -164,7 +164,7 @@ export class HwOutputs {
       <table class="wr-matrix-table wr-grid wr-hw-grid" aria-label="Hardware outputs: sources down, sound card outputs across">
         <thead>
           <!-- Only modules: one wide source module, a tall skinny module per sound card output -->
-          <tr class="wr-mod-top" aria-hidden="true"><th class="wr-grid-in"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div></th>${st.outputs.map(() => '<th><i class="wbs-screw"></i></th>').join('')}</tr>
+          <tr class="wr-mod-top" aria-hidden="true"><th class="wr-grid-in"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M498</span></div></th>${st.outputs.map(() => '<th><i class="wbs-screw"></i></th>').join('')}</tr>
           <tr><th class="wr-grid-corner wr-hw-corner"></th>${head}</tr></thead>
         <tbody>${rows}</tbody>
         <tfoot><tr class="wr-mod-foot" aria-hidden="true"><td><div class="wr-pair-names">SOURCES</div><i class="wbs-screw"></i></td>${st.outputs.map(() => '<td><i class="wbs-screw"></i></td>').join('')}</tr></tfoot>

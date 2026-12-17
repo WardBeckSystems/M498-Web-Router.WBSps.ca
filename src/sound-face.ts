@@ -12,7 +12,7 @@
  *   commands stay in the runtime prompt (src/app/no-sound.ts).
  * - The state comes from src/core/sound-status.ts, the same read as the prompt (one request each 5 s). The face
  *   listens only while it shows.
- * - The model slot is empty: the owner gives the model number.
+ * - The model number is M498, the number of the Web Router repo; the name at the foot tells its faces apart (XTM #167).
  *
  * Used by: src/app/tap-faces.ts (SETTINGS) and the Tap page rack (XTM.WBSps.ca#48), through src/index.ts.
  */
@@ -69,7 +69,7 @@ export function soundView(s: SoundStatus | null): SoundView {
 /** Gives the HTML of the sound-server face. Why: SoundFace draws it; the Tap page can draw it too. */
 export function soundFace(): string {
   return `<section class="wbs-mod wr-tapface wr-sound" aria-label="Sound server">
-    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div>
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M498</span></div>
     <div class="wr-tapface-screen"><span class="dm-name" data-sound-screen style="--dm-cols:${COLS}"></span></div>
     <div class="wbs-mod-grp wr-tapface-lamps">${SOUND_LAMPS.map((k) =>
       `<span class="wr-tapface-lamp" data-sound-lamp="${k}" data-ink="${INK[k]}"><i></i><b>${LEGEND[k]}</b></span>`).join('')}</div>

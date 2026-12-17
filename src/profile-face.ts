@@ -15,7 +15,7 @@
  * - The Tap's version and the VERSION alarm come from src/core/tap-version.ts (one read of GET /api/version for the
  *   whole page). VERSION: this XTM and the XTM that the Tap serves are not the same build; both versions are in the
  *   tooltip only (Ward-Beck-Audio-Tap#4).
- * - The model slot is empty: the owner gives the model number.
+ * - The model number is M498, the number of the Web Router repo; the name at the foot tells its faces apart (XTM #167).
  *
  * Used by: src/app/tap-faces.ts (SETTINGS) and the Tap page rack (XTM.WBSps.ca#48), through src/index.ts.
  */
@@ -88,7 +88,7 @@ export function profileView(p: ProfileStatus | null, version = ''): ProfileView 
 /** Gives the HTML of the Profile face. Why: ProfileFace draws it; the Tap page can draw it too. */
 export function profileFace(): string {
   return `<section class="wbs-mod wr-tapface wr-profile" aria-label="Install profile">
-    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div>
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M498</span></div>
     <div class="wr-tapface-screen"><span class="dm-name" data-profile-screen style="--dm-cols:${COLS}"></span></div>
     <div class="wbs-mod-grp wr-tapface-lamps">${PROFILE_LAMPS.map((k) =>
       `<span class="wr-tapface-lamp" data-profile-lamp="${k}" data-ink="${INK[k]}"><i></i><b>${LEGEND[k]}</b></span>`).join('')}</div>

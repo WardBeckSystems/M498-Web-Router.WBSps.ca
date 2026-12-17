@@ -1,6 +1,8 @@
 # Web Router
 
-The Ward-Beck Systems **Web Router**: the XTM's routing bucket, 8 inputs × 24 outputs, and its receivers.
+The Ward-Beck Systems **Web Router** (M498): the XTM's routing bucket, 8 inputs × 24 outputs, and its receivers.
+
+Purpose on a job: pick what feeds each output, take streams off the network, and send flows to it.
 
 | Inputs (rows) | Outputs (columns) |
 |---|---|
@@ -12,7 +14,7 @@ speakers remain (the other rows and columns are hidden). MXL67-2 / -3 take only 
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.
 HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLinks()`) choose the input.
 
-## The bucket
+## Controls
 
 Only modules (3U); each output module's two key columns are staggered 5 px up / 5 px down:
 
@@ -40,8 +42,8 @@ sends (`GET /api/aes67`, read each second while it shows). A push sends `POST /a
 waits for the answer. A transmitter that the install profile refuses (409, or its "refused by …" error), or a push the
 Tap did not answer, shows the yellow dot alarm on its line.
 
-**The Tap's state** (the XTM's SETTINGS, side by side under the TEST MODE key; the Tap page bucket). Two faces, their
-model slot empty until the owner gives the numbers:
+**The Tap's state** (the XTM's SETTINGS, side by side under the TEST MODE key; the Tap page bucket). Two faces,
+both M498, the number of this repo; the name at the foot tells them apart:
 
 - **Sound server** (`SoundFace`, `GET /api/sound`, read each 5 s through the XTM's `src/core/sound-status.ts`, the
   same read as the NO SOUND prompt). The red screen shows `CLIENTS 23/64`. Lamps: CONNECTED (green), NEAR LIMIT

@@ -1,0 +1,148 @@
+{
+  "modules": [
+    {
+      "model": "RX-8",
+      "name": "Router Inputs",
+      "does": "THE EIGHT INPUTS OF THE ROUTER",
+      "view": "routing",
+      "archive": null,
+      "from": "M498",
+      "core": { "repo": "WardBeckSystems/WebRouter", "path": "src", "crate": null },
+      "engine": null,
+      "meter": "page",
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK what feeds an input on its screen.",
+        "PUSH a key in its row to route.",
+        "PUSH its meter to hear it.",
+        "WATCH its wire run to the output meter."
+      ]
+    },
+    {
+      "model": "MP8",
+      "name": "Router Input Meters",
+      "does": "THE LEVELS OF THE EIGHT INPUTS",
+      "view": "routing",
+      "archive": null,
+      "from": "M498",
+      "core": { "repo": "WardBeckSystems/WebRouter", "path": "src", "crate": null },
+      "engine": null,
+      "meter": "page",
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK what feeds each input, at the left.",
+        "PUSH a meter to hear its input.",
+        "WATCH the green needle: left and right agree.",
+        "WATCH the other needles move with the sound."
+      ]
+    },
+    {
+      "model": "POD02",
+      "name": "Router Output",
+      "does": "ONE OUTPUT: PICK ONE OF EIGHT INPUTS",
+      "view": "routing",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/router/src", "crate": "wbs-router" },
+      "engine": { "plugin": "router", "device": "rtr*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK a column. Each one is an output.",
+        "PUSH a key: its row is the source.",
+        "PUSH a grey key: the input when silent.",
+        "PUSH OFF to empty the output.",
+        "WATCH the meter show what goes out."
+      ]
+    },
+    {
+      "model": "S482",
+      "name": "Audio Monitor",
+      "does": "ONE STREAM, FOUR PRESETS, A STEREO MIX",
+      "view": "receivers",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/receivers/src", "crate": "wbs-receivers" },
+      "engine": { "plugin": "receivers", "device": "rx*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK the stream at the red screen.",
+        "PUSH the yellow screen to name it.",
+        "SET the faders on the modules beside it.",
+        "HOLD A to store it all.",
+        "PUSH A to bring it all back.",
+        "PUSH CH 8: the router gets it.",
+        "WATCH the eye draw the sound."
+      ]
+    },
+    {
+      "model": "AMS-81",
+      "name": "Stereo Fold-Down",
+      "does": "TWO CHANNELS OF THE STEREO MIX",
+      "view": "receivers",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/receivers/src", "crate": "wbs-receivers" },
+      "engine": { "plugin": "receivers", "device": "rx*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK a stream on the module beside it.",
+        "PUSH CH ON. The key lights.",
+        "SET the fader. 15 is unity.",
+        "TURN the knob toward L or R.",
+        "WATCH the meter beside the fader."
+      ]
+    },
+    {
+      "model": "TX-8",
+      "name": "AES67 Transmitters",
+      "does": "EIGHT NETWORK TRANSMITTERS, ON AND OFF",
+      "view": "mxl",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/aes67/src", "crate": "wbs-aes67" },
+      "engine": { "plugin": "aes67", "device": "*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK a line. Each one is a transmitter.",
+        "PUSH its key to send.",
+        "PUSH a lit key to stop.",
+        "WATCH the line. Green: it sends."
+      ]
+    },
+    {
+      "model": "M498",
+      "name": "Sound Server",
+      "foot": "SOUND SERVER",
+      "does": "THE STATE OF THE COMPUTER'S SOUND SERVER",
+      "view": "settings",
+      "archive": null,
+      "from": "M498",
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/diagnostics/src", "crate": "wbs-diagnostics" },
+      "engine": null,
+      "io": { "in": "data", "out": "data" },
+      "guide": [
+        "WATCH CONNECTED. Green: the Tap has sound.",
+        "WATCH NEAR LIMIT. Yellow: it is almost full.",
+        "WATCH OTHER TAPS. Yellow: another one runs."
+      ]
+    },
+    {
+      "model": "M498",
+      "name": "Install Profile",
+      "foot": "PROFILE",
+      "does": "WHAT THE TAP MAY RECEIVE AND SEND",
+      "view": "settings",
+      "archive": null,
+      "from": "M498",
+      "core": { "repo": "WardBeckSystems/Ward-Beck-Audio-Tap", "path": "apps/setup/src", "crate": "wbs-setup" },
+      "engine": null,
+      "io": { "in": "data", "out": "data" },
+      "guide": [
+        "PUSH LISTEN to receive only.",
+        "PUSH LOCAL for this computer only.",
+        "PUSH FULL to receive and send.",
+        "WATCH TRANSMIT. Green: the Tap may send."
+      ]
+    }
+  ]
+}
