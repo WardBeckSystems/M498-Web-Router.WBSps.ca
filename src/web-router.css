@@ -1206,10 +1206,11 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 /* the channels' labels (user, 2026-12-05: "this is a label it should be larger 8 chars and yellow"): yellow, 8
    characters, each the module's whole width, the pair's two one over the other at the foot over its name (1/2);
    half a module each would only be smaller. The strips stop above them. */
-.wr-rx-pair .wr-ams-mod .wr-ams-strips { padding-bottom: 102px; } /* clear of both name screens: they cut CH ON in half at 68 px */
+.wr-rx-pair .wr-ams-mod .wr-ams-strips { padding-bottom: 6px; } /* CH ON at the foot (user, 2026-12-18: "ch on buttons downward"), the name screens over it */
+.wr-rx-pair .wr-ams-mod .wr-mix-fm { margin-bottom: 68px; } /* room for the two name screens between the fader and CH ON */
 .wr-rx-pair .wr-ams-mod .wr-mix-n.dm-name { position: absolute; left: 8px; right: 8px; width: auto; max-width: none; order: 0; }
-.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:first-child .wr-mix-n { bottom: 68px; }
-.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:last-child .wr-mix-n { bottom: 37px; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:first-child .wr-mix-n { bottom: 90px; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:last-child .wr-mix-n { bottom: 59px; }
 .wr-rx-pair .wr-ams-mod .wr-chon { flex: none; width: 46px; height: 46px; }
 /* the fader 68 px shorter for them: 472 px drawn (k = (472/750) / (64/159) = 1.5636) */
 .wr-rx-pair .wr-ams-mod .wr-pg { height: 472px !important; }
