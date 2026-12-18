@@ -43,6 +43,7 @@ import {
 import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
+import { announce } from '../../src/app/announce';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -1161,7 +1162,9 @@ export class WebRouter {
       if (d.row !== undefined) {
         const row = +d.row, col = +(d.col ?? 0);
         if (this.matrix[row]?.[col]) return;
-        this.onFb.delete(col); this.remember(col); return this.toggleCrosspoint(row, col);
+        this.onFb.delete(col); this.remember(col); this.toggleCrosspoint(row, col);
+        if (this.matrix[row]?.[col]) this.sayRoute(row, col, 'routed (Ctrl+Z to undo)');
+        return;
       }
       if (d.offCol !== undefined) return this.outputOff(+d.offCol);
       if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
@@ -1495,7 +1498,21 @@ export class WebRouter {
   private undoStep: { col: number; row: number } | null = null;
   /** Keeps what fed output `col` before a hand changes it. Why: undoRoute puts it back. */
   private remember(col: number): void {
-    this.undoStep = { col, row: this.matrix.findIndex((r) => r[col]) };
+    this.undoStep = { col, row: this.fedBy(col) };
+  }
+
+  /**
+   * The input that feeds output `col` and can reach it, or -1. Why: a preset may leave a route the router cannot make
+   * now (a generator on a meter without the TAP); it is not shown, so it does not count (XTM#175: Ctrl+Z after a first
+   * route tried to put that hidden one back and did nothing).
+   */
+  private fedBy(col: number): number {
+    return this.matrix.findIndex((r, i) => r[col] && this.canRoute(i, col));
+  }
+
+  /** Tells a screen reader what a hand did to output `col` (XTM#176): "Soundcard In to Meter Input 3: routed". */
+  private sayRoute(row: number, col: number, what: string): void {
+    announce(`${this.inputName(row)} to ${OUTPUTS[col]?.name ?? ''}: ${what}`);
   }
 
   /**
@@ -1507,9 +1524,17 @@ export class WebRouter {
     const u = this.undoStep;
     if (!u) return false;
     this.undoStep = null;
-    const cur = this.matrix.findIndex((r) => r[u.col]);
+    const cur = this.fedBy(u.col);
     if (cur === u.row) return false;
-    this.toggleCrosspoint(u.row >= 0 ? u.row : cur, u.col);
+    if (u.row >= 0 && this.canRoute(u.row, u.col)) {
+      this.toggleCrosspoint(u.row, u.col);
+      this.sayRoute(u.row, u.col, 'routed back (undone)');
+    } else if (cur >= 0) {
+      // the output was empty before: empty it (the OFF key's path)
+      this.onFb.delete(u.col);
+      this.toggleCrosspoint(cur, u.col);
+      this.sayRoute(cur, u.col, 'off (undone)');
+    } else return false;
     return true;
   }
 
@@ -1519,11 +1544,12 @@ export class WebRouter {
    * Why: a lit crosspoint pushed again does nothing, so this is the only way to empty an output.
    */
   outputOff(col: number): void {
-    const cur = this.matrix.findIndex((r) => r[col]);
+    const cur = this.fedBy(col);
     if (cur < 0) return;
     this.onFb.delete(col);
     this.remember(col);
     this.toggleCrosspoint(cur, col);
+    this.sayRoute(cur, col, 'off (Ctrl+Z to undo)');
   }
 
   /**
@@ -1810,8 +1836,8 @@ export class WebRouter {
       select: (row) => {
         const was = cur();
         if (was !== row) this.remember(col);
-        if (row < 0) { if (was >= 0) this.toggleCrosspoint(was, col); return; }
-        if (was !== row) this.toggleCrosspoint(row, col);
+        if (row < 0) { if (was >= 0) { this.toggleCrosspoint(was, col); this.sayRoute(was, col, 'off (Ctrl+Z to undo)'); } return; }
+        if (was !== row) { this.toggleCrosspoint(row, col); if (this.matrix[row]?.[col]) this.sayRoute(row, col, 'routed (Ctrl+Z to undo)'); }
         if (this.matrix[row][col] && this.outMutes[col]) {
           this.outMutes[col] = false;
           this.syncMonitor();

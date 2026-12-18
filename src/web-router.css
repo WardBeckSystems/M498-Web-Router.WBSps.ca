@@ -985,7 +985,8 @@ html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
 .wr-chon.lit { background-image: url("./chon-lit.svg"); }
 .wr-chon span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .wr-chon:active { transform: scale(0.96); }
-.wr-chon:disabled { cursor: default; opacity: 0.4; }
+.wr-chon:disabled, .wr-chon[aria-disabled="true"] { cursor: default; opacity: 0.4; }
+.wr-chon[aria-disabled="true"]:active { transform: none; }
 
 /* AMS-81: each channel's micro POD-22 bar right beside its fader, in a black aperture as tall as the fader's
    travel (the plate's slot runs 16 % … 84 %) */
