@@ -44,6 +44,7 @@ import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
 import { announce } from '../../src/app/announce';
+import { gridKeys, keepGridFocus } from './grid-keys';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -282,6 +283,7 @@ export class WebRouter {
     this.tabKey = '';
     this.rxKey = '';
     this.attachEvents();
+    gridKeys(this.container); // each grid one Tab stop, the arrows inside (XTM #180)
     this.refresh();
     if (!this.built) boardSource({ root: this.container, of: (mod) => this.boardOf(mod) });
     this.built = true;
@@ -1166,7 +1168,13 @@ export class WebRouter {
         if (this.matrix[row]?.[col]) this.sayRoute(row, col, 'routed (Ctrl+Z to undo)');
         return;
       }
-      if (d.offCol !== undefined) return this.outputOff(+d.offCol);
+      if (d.offCol !== undefined) {
+        const kb = document.activeElement === t;
+        this.outputOff(+d.offCol);
+        // OFF greys out and drops the focus: the keyboard stays in the grid (XTM #180)
+        if (kb) requestAnimationFrame(() => keepGridFocus(t));
+        return;
+      }
       if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
       if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
       if (d.lowHz !== undefined) {
