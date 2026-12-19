@@ -715,8 +715,11 @@ export class WebRouter {
         })
         .catch(() => {});
       // Every audio flow in every MXL domain, nested ones too (a CBC file player's clip-player-audio): /api/mxl's
-      // domains, not /api/status (685 kB, the same domains three times over; 2026-12-11 HAR)
-      fetch(`${this.daemonUrl}/api/mxl`, { cache: 'no-store' })
+      // domains, not /api/status (685 kB, the same domains three times over; 2026-12-11 HAR). Only the keys read
+      // below: the whole /api/mxl is 228 kB and new on every tick for its write heads (2.27 MB/s through the stream,
+      // XTM#42, 2026-12-18); these are about 50 kB and change only when a flow comes, goes or ages. A Tap from before
+      // fields= sends the whole answer, which reads the same.
+      fetch(`${this.daemonUrl}/api/mxl?fields=flow_id,id,label,format,media_type,home,age_sec,active`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           const own = new Set([...Object.values(RECEIVERS).flatMap((r) => [r.flow, r.rx]), TAB_FLOW]); // the tab's own flow is CH 2 already
