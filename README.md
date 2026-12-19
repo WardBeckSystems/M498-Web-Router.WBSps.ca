@@ -94,7 +94,7 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 **S482 Audio Monitor**
 
 1. PICK the stream at the red screen.
-2. PUSH the yellow screen to name it.
+2. PUSH the screen under it to name it.
 3. SET the faders of the AMS-81 beside it.
 4. HOLD A to store it all.
 5. PUSH A to bring it all back.
@@ -852,7 +852,7 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 ### Face
 
 <details>
-<summary>123 exports</summary>
+<summary>125 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
@@ -876,6 +876,8 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 | `wireAms81(el, host)` | [src/ams81.ts](src/ams81.ts) | Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, CH ON. |
 | `renderAms81(rxEl, ams81, status, amsMem)` | [src/ams81.ts](src/ams81.ts) | Draws the AMS-81 rows: the lit selection, the pairs past the channels of the stream dark, the mix of the preset. |
 | `amsApiOf(h, slot, name, a)` | [src/ams81.ts](src/ams81.ts) | Gives the API card for an AMS-81 key, fader, pan or CH ON of the receiver on `slot`, named `name` (`a`: its fold-down). |
+| `gridKeys(root)` | [src/grid-keys.ts](src/grid-keys.ts) | Makes each crosspoint grid in `root` one Tab stop with the arrows inside. |
+| `keepGridFocus(gone)` | [src/grid-keys.ts](src/grid-keys.ts) | Gives the focus back to the grid when the key in focus goes away (OFF pressed: it greys out and drops the focus). |
 | `const HW_OUT_MODULE` | [src/hw-outputs.ts](src/hw-outputs.ts) | The HW OUT module at the end of the routing bay (hidden: each output has its M475A in the Monitoring bucket). |
 | `class HwOutputs` | [src/hw-outputs.ts](src/hw-outputs.ts) | The HW OUT grid: its poll, its meters and its crosspoints. |
 | `const INPUTS` | [src/kit.ts](src/kit.ts) | The inputs of the router (the rows), CH 1 … CH 8. |

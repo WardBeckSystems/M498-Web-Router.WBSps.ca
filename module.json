@@ -86,7 +86,7 @@
       "io": { "in": "audio", "out": "audio" },
       "guide": [
         "PICK the stream at the red screen.",
-        "PUSH the yellow screen to name it.",
+        "PUSH the screen under it to name it.",
         "SET the faders of the AMS-81 beside it.",
         "HOLD A to store it all.",
         "PUSH A to bring it all back.",
