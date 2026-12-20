@@ -188,6 +188,8 @@ export function placeReelTapeSwitcher(container: HTMLElement, daemonUrl: string)
   slot.dataset.rackUnits = '2';
   slot.style.setProperty('--rack-units', '2');
   slot.setAttribute('aria-label', 'M488 McCURDY SA141 reel tape switcher');
+  // the foot is the user's pick (the programme output), so the face names its card itself (tools/build-module-cards.mjs)
+  slot.dataset.card = 'McCurdy SA141 Reel Tape Switcher';
   hardwareOutputs.after(slot);
   mountReelTapeSwitcher(slot, daemonUrl);
 }
