@@ -10,7 +10,7 @@
  */
 
 import type { RouterChannel } from './types';
-import { FAN_COLS, IN_COLOURS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
+import { FAN_COLUMNS, IN_COLOURS, IN_SOUNDCARD, INPUTS, isReceiverRow } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { aliasHtml } from './rx8';
 
@@ -39,7 +39,7 @@ export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INP
  */
 export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (tag: string) => string): string {
   const who = `${c.tag} ${c.name}`;
-  const pick = isRxRow(idx)
+  const pick = isReceiverRow(idx)
     ? `<select class="wr-in-pick" data-dm-rows="2" data-dm-cols="10" data-rx-pick="${idx}" data-in-pick="${idx}" aria-label="${who}: the stream it receives"><option value="">${c.name}</option></select>`
     : idx === IN_SOUNDCARD
       ? `<select class="wr-in-pick" data-dm-rows="2" data-dm-cols="10" data-sc-pick data-in-pick="${idx}" aria-label="${who}: the device"><option value="">Default input</option></select>`
@@ -51,7 +51,7 @@ export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
           ${pick}
-          <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
+          <div class="wr-chbars" data-chbars="${idx}" hidden title="${isReceiverRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
         </div>
       </th>
       <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter('')}</div></td>`;
@@ -68,7 +68,7 @@ export function setWhat(container: HTMLElement, row: number, text: string): void
   if (!el) return;
   let scr = el.querySelector<HTMLElement>(':scope > .wr-what-dm');
   if (!scr) { scr = document.createElement('span'); scr.className = 'wr-what-dm'; el.prepend(scr); }
-  setDotName(scr, text, FAN_COLS);
+  setDotName(scr, text, FAN_COLUMNS);
 }
 
 /**

@@ -36,9 +36,9 @@ import { shownEvery, shownFrames, isShown } from '../../src/modules/visible-loop
 import type { RouterLink } from './types';
 import { onTapLink } from '../../src/core/local-network';
 import {
-  INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, RACK_COLS, PAIR_SIDE,
-  OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
-  IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW, ROW_RX, saveRowRx, TAB_FLOW,
+  INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLUMNS, FAN_COLUMNS, OUT_SPEAKERS, OUT_CUE, GRID_COLUMNS, RACK_COLS, PAIR_SIDE,
+  OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTPUTS, IN_BITBUDDY, IN_TAB,
+  IN_SOUNDCARD, SPEAKERS, isPod33Row, isReceiverRow, OUT_ROUTER, ROUTER_OUTPUTS, isRouterColumn, ROW_FLOW, ROW_RECEIVER, saveRowReceiver, TAB_FLOW,
 } from './kit';
 import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
@@ -48,7 +48,7 @@ import { gridKeys, keepGridFocus } from './grid-keys';
 /** The receivers tab's one AMS-81: channel 8 (Network) */
 const RECEIVER_AMS_ROW = 7;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
-import { type RxStream, shortAge, rxPickerHtml, showMoreStreams, mxlListed } from './receiver';
+import { type ReceiverStream, shortAge, receiverPickerHtml, showMoreStreams, mxlListed } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
@@ -72,7 +72,7 @@ const POD_FREQUENCIES = [1000, 400, 100, 10000, 0];
 const BIT_PATTERNS: [BitBuddyConfig['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
 
 export { INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW } from './kit';
-export type { RxStream } from './receiver';
+export type { ReceiverStream } from './receiver';
 
 /** The MXL flow of the master bus of the Tap. Why: the meters read this flow when no generator plays. */
 const FLOW_MASTER = 'wbs-flow-master-stereo';
@@ -105,15 +105,15 @@ export class WebRouter {
   private onMeterInput?: (meter: number, input: number) => void;
   private onPlayFlow?: (flowId: string) => void;
   /** Streams the TAP has heard announced, offered on channel 8 (the receiver lines). */
-  announcedStreams: RxStream[] = [];
+  announcedStreams: ReceiverStream[] = [];
   /** Every MXL audio flow in every domain (nested ones too), offered as well. */
-  mxlStreams: RxStream[] = [];
+  mxlStreams: ReceiverStream[] = [];
   /** The point on the meters (GET /api/testpoint), as `kind|ref`. */
   private meterPoint = '';
   /**
    * Gives all streams: the announced ones and the MXL flows. Why: the pickers and the feedback check use all streams.
    */
-  private allStreams(): RxStream[] { return [...this.announcedStreams, ...this.mxlStreams]; }
+  private allStreams(): ReceiverStream[] { return [...this.announcedStreams, ...this.mxlStreams]; }
   /**
    * A stream's name: its RX-8 alias (user, 2026-12-06: "receive name, then new alias"), else the name it came with
    *
@@ -146,7 +146,7 @@ export class WebRouter {
    * channel / phase; the reference lock is the unit's, shared. pod33Config is the output
    * being played (pod33Out).
    */
-  pod33Outputs: Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTS }, () => ({
+  pod33Outputs: Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTPUTS }, () => ({
     freq: DEFAULT_POD33_CONFIG.freq, levelDb: DEFAULT_POD33_CONFIG.levelDb, channelMode: DEFAULT_POD33_CONFIG.channelMode,
   }));
   pod33Out = 0;
@@ -156,8 +156,8 @@ export class WebRouter {
    * one another", "they should start on"): all four on until switched off, kept in this browser.
    */
   pod33On: boolean[] = (() => {
-    try { const saved = JSON.parse(localStorage.getItem(POD_ON_KEY) || 'null'); if (Array.isArray(saved) && saved.length === POD33_OUTS) return saved.map(Boolean); } catch { /* private window */ }
-    return Array.from({ length: POD33_OUTS }, () => true);
+    try { const saved = JSON.parse(localStorage.getItem(POD_ON_KEY) || 'null'); if (Array.isArray(saved) && saved.length === POD33_OUTPUTS) return saved.map(Boolean); } catch { /* private window */ }
+    return Array.from({ length: POD33_OUTPUTS }, () => true);
   })();
   /** any reference on (the reference lock, the Bit Spitter's `EXT`) */
   get pod33Engaged(): boolean { return this.pod33On.some(Boolean); }
@@ -413,7 +413,7 @@ export class WebRouter {
     if (column === OUT_BITS) return row === IN_BITBUDDY;
     if (column === OUT_NET_LOOP || column === OUT_MOIP_LOOP) return row === (column === OUT_NET_LOOP ? 7 : 8); // each loop out takes its own receiver
     // the router's own outputs take what the TAP has as a flow (the tab too: the page sends it, tab-uplink.ts), from a TAP that has them
-    if (isRouterCol(column)) return this.routerOnline && ROW_FLOW(row) !== null;
+    if (isRouterColumn(column)) return this.routerOnline && ROW_FLOW(row) !== null;
     return true;
   }
 
@@ -429,7 +429,7 @@ export class WebRouter {
       const label = this.scInputs.find((device) => device.id === this.scDevice)?.label ?? '';
       if (/monitor of|loopback|ward-beck tap/i.test(label)) return true;
     }
-    if (isRxRow(row) && (column === OUT_REPEATER || column === OUT_NET_LOOP || column === OUT_MOIP_LOOP)) {
+    if (isReceiverRow(row) && (column === OUT_REPEATER || column === OUT_NET_LOOP || column === OUT_MOIP_LOOP)) {
       const reference = this.receiverChoice[row] ?? '';
       const stream = this.allStreams().find((candidate) => candidate.id === reference);
       const own = new Set(Object.values(this.tapTransmitters).map((transmitter) => transmitter.address));
@@ -441,7 +441,7 @@ export class WebRouter {
   /** The TAP has the router's outputs (/api/router answered) */
   private routerOnline = false;
   /** What the TAP patches into each router output (the first input's flow), as it last said */
-  private routerTap: (string | null)[] = Array(ROUTER_OUTS).fill(null);
+  private routerTap: (string | null)[] = Array(ROUTER_OUTPUTS).fill(null);
 
   /**
    * Tell the TAP what router output `col` takes (the input on it, or nothing). Why: the Tap makes the routes of the `RTR`
@@ -481,7 +481,7 @@ export class WebRouter {
     // the `RTR` keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
     let moved = this.routerOnline !== outs.length > 0;
     this.routerOnline = outs.length > 0;
-    outs.slice(0, ROUTER_OUTS).forEach((output, outputIndex) => {
+    outs.slice(0, ROUTER_OUTPUTS).forEach((output, outputIndex) => {
       const column = OUT_ROUTER + outputIndex, flow: string | null = output?.inputs?.[0] ?? null;
       this.routerTap[outputIndex] = flow;
       const currentRow = this.matrix.findIndex((matrixRow) => matrixRow[column]);
@@ -572,7 +572,7 @@ export class WebRouter {
       const what = bitBuddy.pattern === 'tone' ? hertzText(bitBuddy.tone) : bitBuddy.pattern === 'file' ? (bitBuddy.fileName || 'file') : bitBuddy.pattern;
       return `Bit Spitter ${what}`;
     }
-    if (isRxRow(row)) {
+    if (isReceiverRow(row)) {
       const reference = this.receiverChoice[row] ?? '';
       return this.streamName(reference) || INPUTS[row].name;
     }
@@ -724,7 +724,7 @@ export class WebRouter {
         .then((reply) => {
           const own = new Set([...Object.values(RECEIVERS).flatMap((receiver) => [receiver.flow, receiver.rx]), TAB_FLOW]); // the tab's own flow is channel 2 already
           const seen = new Set<string>();
-          const out: RxStream[] = [];
+          const out: ReceiverStream[] = [];
           for (const [label, dom] of Object.entries<any>(reply?.domains ?? {})) {
             for (const flow of dom?.flows ?? []) {
               const id = String(flow?.flow_id ?? flow?.id ?? '');
@@ -799,7 +799,7 @@ export class WebRouter {
    * Why: the names show as the screens of the modules.
    */
   private dotNames(root: ParentNode): void {
-    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((element) => setDotName(element, element.textContent ?? '', FAN_COLS));
+    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((element) => setDotName(element, element.textContent ?? '', FAN_COLUMNS));
     this.renderWhat();
   }
 
@@ -843,7 +843,7 @@ export class WebRouter {
     const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
     const lines = this.receiverLines();
     // the row's own line kept listed while it receives, even before the TAP names it
-    const own = ROW_RX[row];
+    const own = ROW_RECEIVER[row];
     const shownLines = own !== undefined && !lines.some(([lineIndex]) => lineIndex === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
     return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${lineIndex}">RX ${lineIndex + 1} ${escapeHtml(name)}</option>`).join('')}</optgroup>` : '')
       // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
@@ -870,10 +870,10 @@ export class WebRouter {
         this.post('/api/receiver', { ...this.receiverBody(7, reference), slot: `rx${lineIndex + 1}` });
       }
     }
-    ROW_RX[row] = lineIndex;
-    saveRowRx();
+    ROW_RECEIVER[row] = lineIndex;
+    saveRowReceiver();
     // its routes now carry the received stream (the TAP's router outputs take the row's flow)
-    for (let column = OUT_ROUTER; column < OUT_ROUTER + ROUTER_OUTS; column++) if (this.matrix[row]?.[column]) this.sendRouter(column);
+    for (let column = OUT_ROUTER; column < OUT_ROUTER + ROUTER_OUTPUTS; column++) if (this.matrix[row]?.[column]) this.sendRouter(column);
     this.inPickKey = '';
     this.selectInput(row);
     this.renderWhat();
@@ -905,13 +905,13 @@ export class WebRouter {
    */
   private renderInPicks(): void {
     const bitBuddy = this.bitBuddyConfig;
-    const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, bitBuddy.pattern, bitBuddy.tone, bitBuddy.fileName ?? '', ROW_RX, this.allStreams().map((stream) => stream.id), this.receiverLines()]);
+    const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, bitBuddy.pattern, bitBuddy.tone, bitBuddy.fileName ?? '', ROW_RECEIVER, this.allStreams().map((stream) => stream.id), this.receiverLines()]);
     const fresh = key !== this.inPickKey;
     this.inPickKey = key;
     INPUTS.forEach((_, rowIndex) => {
-      if (!isRxRow(rowIndex)) this.container.querySelectorAll(`[data-in-alias="${rowIndex}"]`).forEach((aliasElement) => renderAlias(aliasElement, this.inAlias[rowIndex] ?? ''));
+      if (!isReceiverRow(rowIndex)) this.container.querySelectorAll(`[data-in-alias="${rowIndex}"]`).forEach((aliasElement) => renderAlias(aliasElement, this.inAlias[rowIndex] ?? ''));
       if (rowIndex === IN_SOUNDCARD) { if (fresh) this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((picker) => this.fillScPick(picker)); return; }
-      if (isRxRow(rowIndex)) return;
+      if (isReceiverRow(rowIndex)) return;
       // both racks' M498s (the second a mirror)
       this.container.querySelectorAll<HTMLSelectElement>(`select[data-in-pick="${rowIndex}"]`).forEach((picker) => this.fillInPick(picker, rowIndex, fresh));
     });
@@ -943,7 +943,7 @@ export class WebRouter {
         options = BIT_PATTERNS.filter(([pattern]) => pattern !== 'file' || bitBuddy.fileName).map(([pattern, label]) => [pattern, pattern === 'tone' ? `Tone ${hertzText(bitBuddy.tone)}` : pattern === 'file' ? bitBuddy.fileName || label : label]);
         current = bitBuddy.pattern;
       }
-      if (ROW_RX[rowIndex] !== undefined) current = `rx8:${ROW_RX[rowIndex]}`;
+      if (ROW_RECEIVER[rowIndex] !== undefined) current = `rx8:${ROW_RECEIVER[rowIndex]}`;
       picker.innerHTML = options.map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('') + this.receiverOptions(rowIndex);
       picker.value = current;
     }
@@ -958,9 +958,9 @@ export class WebRouter {
   private renderWhat(): void {
     this.renderInPicks();
     INPUTS.forEach((_, rowIndex) => {
-      if (isRxRow(rowIndex)) return;
+      if (isReceiverRow(rowIndex)) return;
       // receiving: the RX-8 line's name
-      if (ROW_RX[rowIndex] !== undefined) { const line = this.receiverLines().find(([lineIndex]) => lineIndex === ROW_RX[rowIndex]); this.setWhat(rowIndex, `RX ${ROW_RX[rowIndex] + 1} ${line?.[2] ?? ''}`.trim()); return; }
+      if (ROW_RECEIVER[rowIndex] !== undefined) { const line = this.receiverLines().find(([lineIndex]) => lineIndex === ROW_RECEIVER[rowIndex]); this.setWhat(rowIndex, `RX ${ROW_RECEIVER[rowIndex] + 1} ${line?.[2] ?? ''}`.trim()); return; }
       if (rowIndex === IN_TAB) { this.setWhat(rowIndex, this.tabInfo?.title || 'nothing shared'); return; }
       const what = this.sourceName(rowIndex);
       const name = INPUTS[rowIndex].name;
@@ -1135,14 +1135,14 @@ export class WebRouter {
         if (target.dataset?.rxPick !== undefined) showMoreStreams(target, this.receiverChoice[+target.dataset.rxPick] ?? '', () => { this.receiverKey = ''; this.renderReceivers(); });
         else if (target.dataset?.inPick !== undefined) {
           const rowIndex = +target.dataset.inPick;
-          showMoreStreams(target, ROW_RX[rowIndex] !== undefined ? `rx8:${ROW_RX[rowIndex]}` : '', () => { this.inPickKey = ''; this.renderInPicks(); });
+          showMoreStreams(target, ROW_RECEIVER[rowIndex] !== undefined ? `rx8:${ROW_RECEIVER[rowIndex]}` : '', () => { this.inPickKey = ''; this.renderInPicks(); });
         }
         return;
       }
       if (target.dataset?.rxPick !== undefined) this.setReceiver(+target.dataset.rxPick, target.value);
       // any input receives (user, 2026-12-09: `"i want to be able to rx anything"`): an RX-8 line or a stream
       if (target.dataset?.inPick !== undefined && target.dataset.rxPick === undefined && /^rx[8s]:/.test(target.value)) { this.receiveOn(+target.dataset.inPick, target.value); return; }
-      if (target.dataset?.inPick !== undefined && ROW_RX[+target.dataset.inPick] !== undefined) { delete ROW_RX[+target.dataset.inPick]; saveRowRx(); this.inPickKey = ''; }
+      if (target.dataset?.inPick !== undefined && ROW_RECEIVER[+target.dataset.inPick] !== undefined) { delete ROW_RECEIVER[+target.dataset.inPick]; saveRowReceiver(); this.inPickKey = ''; }
       if (target.dataset?.scPick !== undefined) { this.setSoundCard(target.value); this.renderWhat(); }
       else if (target.dataset?.inPick !== undefined && target.dataset.rxPick === undefined) this.pickInput(+target.dataset.inPick, target.value);
     });
@@ -1184,7 +1184,7 @@ export class WebRouter {
         this.pod33LowHertz = this.pod33LowHertz === 400 ? 100 : 400;
         this.post('/api/mxl/low_tone', { hz: this.pod33LowHertz }); // the TAP's X67-3 flow follows
         const element = root.querySelector('#wrLowHz');
-        setDotName(element, `${this.pod33LowHertz} Hz`, NAME_COLS);
+        setDotName(element, `${this.pod33LowHertz} Hz`, NAME_COLUMNS);
         this.syncTransmitterNames();
         return;
       }
@@ -1259,7 +1259,7 @@ export class WebRouter {
         "CH 1's sound card input, opened by this page's Web Audio (getUserMedia); not on the TAP", 'any audio input the browser offers');
     }
     const openReceiver = element.matches('[data-rx-open]') ? +element.dataset.rxInfo! : NaN;
-    if (isRxRow(openReceiver)) return this.receiverApi(openReceiver, this.receiverChoice[openReceiver] ?? '');
+    if (isReceiverRow(openReceiver)) return this.receiverApi(openReceiver, this.receiverChoice[openReceiver] ?? '');
     if (!element.matches('.wr-in-strip[data-in-idx]')) return null;
     const rowIndex = +element.dataset.inIdx!;
     const channel = INPUTS[rowIndex];
@@ -1281,7 +1281,7 @@ export class WebRouter {
         read: '/api/bitbuddy → active, config',
       };
     }
-    if (isRxRow(rowIndex)) return this.receiverApi(rowIndex, this.receiverChoice[rowIndex] ?? '');
+    if (isReceiverRow(rowIndex)) return this.receiverApi(rowIndex, this.receiverChoice[rowIndex] ?? '');
     return local(`${channel.tag} ${channel.name}`, live, rowIndex === IN_TAB
       ? "plays the shared tab in this page's Web Audio (getDisplayMedia); shared, the page sends it to the TAP (POST /api/ingest/browser-tab, flow wbs-flow-browser-tab)"
       : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
@@ -1592,7 +1592,7 @@ export class WebRouter {
     // clears the output; any other crosspoint replaces its source.
     this.route(row, column, !this.matrix[row][column]);
     // a router output: the TAP patches the input in at once (sample for sample, at its own timestamp)
-    if (isRouterCol(column)) this.sendRouter(column);
+    if (isRouterColumn(column)) this.sendRouter(column);
     // Cue / HP goes to its own bus (hardware output 2), not the room: making its crosspoint is the unmute
     if (column === OUT_CUE && this.matrix[row][column]) this.outMutes[OUT_CUE] = false;
     if (column === OUT_SPEAKERS || column === OUT_CUE) this.syncMonitor(); // the crosspoint is the mute
@@ -1632,7 +1632,7 @@ export class WebRouter {
     const audio = this.audio;
     this.resumeAudio();
     if (rowIndex !== IN_BITBUDDY && this.bitBuddyEngaged) this.setBitBuddy(false, false);
-    const receiverFlow = ROW_RX[rowIndex] !== undefined ? ROW_FLOW(rowIndex) : null;
+    const receiverFlow = ROW_RECEIVER[rowIndex] !== undefined ? ROW_FLOW(rowIndex) : null;
     if (receiverFlow) { this.inputIsFlow = true; this.onPlayFlow?.(receiverFlow); this.onFlowHint?.(receiverFlow); }
     else if (isPod33Row(rowIndex)) {
       this.usePod33Output(rowIndex - IN_POD33);
@@ -1640,7 +1640,7 @@ export class WebRouter {
       try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
     }
     else if (rowIndex === IN_BITBUDDY) this.setBitBuddy(true, false);
-    else if (isRxRow(rowIndex)) this.startReceiver(rowIndex);
+    else if (isReceiverRow(rowIndex)) this.startReceiver(rowIndex);
     else if (audio) {
       if (rowIndex === IN_SOUNDCARD) Promise.resolve(audio.connectSoundCard(this.scDevice || null)).catch(() => {}); // refused: the input's own lamp says so, not an uncaught error
       else if (rowIndex === 1) audio.connectSystemAudio('browser');
@@ -1686,7 +1686,7 @@ export class WebRouter {
       + (ins.length ? `<optgroup label="Inputs">${ins.map((device) => option(device)).join('')}</optgroup>` : '')
       + (outs.length ? `<optgroup label="Outputs (tap what a card plays)">${outs.map((device) => option(device, '▶ ' + device.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
       + this.receiverOptions(IN_SOUNDCARD);
-    picker.value = ROW_RX[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RX[IN_SOUNDCARD]}` : this.scDevice;
+    picker.value = ROW_RECEIVER[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RECEIVER[IN_SOUNDCARD]}` : this.scDevice;
   }
 
   /** Choose channel 1's sound card input; it plays straight away. Why: the picker of channel 1 calls it. */
@@ -1706,7 +1706,7 @@ export class WebRouter {
    * Why: the pickers of the receivers call it.
    */
   setReceiver(rowIndex: number, streamId: string): void {
-    if (!isRxRow(rowIndex)) return;
+    if (!isReceiverRow(rowIndex)) return;
     if (streamId) this.receiverChoice[rowIndex] = streamId; else delete this.receiverChoice[rowIndex];
     try { localStorage.setItem('wr.rxChoice', JSON.stringify(this.receiverChoice)); } catch { /* ignore */ }
     // Now listening to the TAP's own stream: its Repeater route would loop
@@ -1799,7 +1799,7 @@ export class WebRouter {
         if (!fresh || document.activeElement === picker) continue;
         const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
         const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeHtml(pick.ref)}">RX ${pick.n + 1} ${escapeHtml(pick.name)}</option>`).join('')}</optgroup>` : '';
-        picker.innerHTML = rxPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
+        picker.innerHTML = receiverPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
         picker.value = current;
       }
       const st = this.receiverStatus[rowIndex];
@@ -1821,7 +1821,7 @@ export class WebRouter {
         // Receivers tab: a fault is no paragraph but the screen, two lines of big yellow, blinking (setDotAlarm)
         if (inTab && failed) setDotAlarm(informationElement, st!.error!);
         else if (inTab) { clearDotAlarm(informationElement); informationElement.textContent = said; }
-        else setDotName(informationElement, said, FAN_COLS);
+        else setDotName(informationElement, said, FAN_COLUMNS);
         informationElement.classList.toggle('wr-rx-error', failed && inTab);
         if (!inTab) {
           informationElement.closest('tr')?.classList.toggle('wr-row-fault', failed);
@@ -1927,7 +1927,7 @@ export class WebRouter {
    * Why: each reference is a generator by itself.
    */
   setPod33Ref(referenceIndex: number, on: boolean, sync = true): void {
-    if (referenceIndex < 0 || referenceIndex >= POD33_OUTS) return;
+    if (referenceIndex < 0 || referenceIndex >= POD33_OUTPUTS) return;
     this.pod33On[referenceIndex] = on;
     try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
     this.sendReference(referenceIndex);
@@ -2085,7 +2085,7 @@ export class WebRouter {
 
   /** Makes POD-33 output n the output being played. Why: pod33Config is the output being played. */
   private usePod33Output(outputIndex: number): void {
-    this.pod33Out = Math.max(0, Math.min(POD33_OUTS - 1, outputIndex));
+    this.pod33Out = Math.max(0, Math.min(POD33_OUTPUTS - 1, outputIndex));
     Object.assign(this.pod33Config, this.pod33Outputs[this.pod33Out]);
   }
 
@@ -2151,7 +2151,7 @@ export class WebRouter {
    */
   get externalSource(): boolean {
     const own = this.inputIsFlow && (this.audio as any)?.mxlFeed?.flowId === 'wbs-flow-master-stereo';
-    return this.audio?.sourceType === 'mxl' && !isRxRow(this.activeInput) && !own;
+    return this.audio?.sourceType === 'mxl' && !isReceiverRow(this.activeInput) && !own;
   }
 
   /** The meter reads the TAP's master bus as Soundcard In (only while that flow is the one metered). */
@@ -2296,7 +2296,7 @@ export class WebRouter {
       const colour = getComputedStyle(tag).backgroundColor;
       const live = this.isInputLive(rowIndex);
       const className = `wr-wire${live ? ' live' : ''}`;
-      const routed = GRID_COLS.filter((column) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column));
+      const routed = GRID_COLUMNS.filter((column) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column));
       // an input of the other part: only the runs up or down its columns that cross this one
       if (!here[rowIndex]) {
         const edgeVertical = rowIndex < first ? -2 : HEIGHT + 2;
@@ -2357,7 +2357,7 @@ export class WebRouter {
    * routed, the plain masking tape.
    */
   private tapeColours(wrap: HTMLElement): void {
-    for (const column of GRID_COLS) {
+    for (const column of GRID_COLUMNS) {
       const tape = wrap.querySelector<HTMLElement>(`#wrOutStrip${column} .mtape`);
       if (!tape) continue;
       if (outTapes.col[`out${column}`]) continue;
@@ -2549,8 +2549,8 @@ export class WebRouter {
             const channelCount = (flow.channels ?? []).length;
             for (const outputIndex of WebRouter.OUT_FLOWS[flow.flow_id] ?? []) if (channelCount > 2) this.outputChannels[outputIndex] = flow.channels.map(vu);
             for (const rowIndex of WebRouter.SOURCE_FLOWS[flow.flow_id] ?? []) if (channelCount > 2 && receiverRow === undefined && !this.sourceChannels[rowIndex]) this.sourceChannels[rowIndex] = flow.channels.map(vu);
-            const rows = [...(WebRouter.SOURCE_FLOWS[flow.flow_id] ?? []).filter((rowIndex) => ROW_RX[rowIndex] === undefined),
-              ...Object.keys(ROW_RX).map(Number).filter((rowIndex) => ROW_FLOW(rowIndex) === flow.flow_id)];
+            const rows = [...(WebRouter.SOURCE_FLOWS[flow.flow_id] ?? []).filter((rowIndex) => ROW_RECEIVER[rowIndex] === undefined),
+              ...Object.keys(ROW_RECEIVER).map(Number).filter((rowIndex) => ROW_FLOW(rowIndex) === flow.flow_id)];
             if (!rows.length) continue;
             const channels = flow.channels ?? [];
             // a 5.1 flow (the AMS-81's Lo/Ro, passed through) on a stereo VU: its ITU (International Telecommunication Union) fold, in power
@@ -2660,7 +2660,7 @@ export class WebRouter {
     const top = module.closest('.wr-mod-top');
     if (!top) return null;
     const column = module.dataset.outCol === undefined ? -1 : +module.dataset.outCol;
-    if (isRouterCol(column)) return { copy: column - OUT_ROUTER + 1 };
+    if (isRouterColumn(column)) return { copy: column - OUT_ROUTER + 1 };
     const dbfs = (decibels: number): number => (decibels <= -60 ? -120 : decibels - 18); // 0 VU = -18 dBFS
     const levels = (): ReturnType<NonNullable<Extra['levels']>> => {
       if (column < 0) {
@@ -2695,7 +2695,7 @@ export class WebRouter {
     // Every input is always listening: its own level, whether it is playing or not.
     const rowDecibels = INPUTS.map((_, rowIndex): [number, number] => {
       // A POD-33 output has signal only while the POD-33 runs (if it glows it goes)
-      if (ROW_RX[rowIndex] !== undefined) return this.sourceDecibels[rowIndex] ?? [-60, -60];
+      if (ROW_RECEIVER[rowIndex] !== undefined) return this.sourceDecibels[rowIndex] ?? [-60, -60];
       if (isPod33Row(rowIndex)) return this.pod33On[rowIndex - IN_POD33] ? this.pod33Decibels(rowIndex - IN_POD33) : [-60, -60];
       if (this.sourceDecibels[rowIndex]) return this.sourceDecibels[rowIndex];
       if (rowIndex === IN_BITBUDDY && this.bitBuddyEngaged) return this.bitBuddyDecibels();

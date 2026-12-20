@@ -7,7 +7,7 @@
  * one (GET / POST /api/ams81) and calls these functions. The shell re-exports ELMA_KNOB (src/modules/elma-knob.ts).
  */
 
-import { SPEAKERS, CH_COLS } from './kit';
+import { SPEAKERS, CHANNEL_COLUMNS } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import type { ApiTarget } from '../../src/app/api-hover';
 import { PG_CAP, installPgDefs } from '../../src/modules/pg-fader';
@@ -321,7 +321,7 @@ export function renderAms81(
     grid.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
       const c = +strip.dataset.mixCh! - 1;
       // The second of a pair is at the right of its screen (user, 2026-12-05: "the ch two should be right justified").
-      setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS, 'yellow', 1, c % 2 ? 'right' : 'left');
+      setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CHANNEL_COLUMNS, 'yellow', 1, c % 2 ? 'right' : 'left');
     });
     row.querySelectorAll<HTMLButtonElement>('[data-ams-sel]').forEach((b) => {
       const v = b.dataset.amsSel!;

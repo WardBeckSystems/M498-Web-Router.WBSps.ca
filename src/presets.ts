@@ -6,7 +6,7 @@
  * (`applyPreset`, the start state).
  */
 
-import { OUTPUTS, RECEIVERS, IN_POD33, POD33_OUTS } from './kit';
+import { OUTPUTS, RECEIVERS, IN_POD33, POD33_OUTPUTS } from './kit';
 
 /**
  * The presets as written, with one POD-33 row and no receiver rows: broadcast, pod33, bitbuddy, all.
@@ -49,11 +49,11 @@ const PRESETS_4ROW: Record<string, { matrix: boolean[][]; select?: number }> = {
 /** Gives the matrix with all four POD-33 rows: REF 1 takes the routes of the one row, REF 2 … 4 start unrouted. Why: the presets have one POD-33 row. */
 const expandPod33 = (m: boolean[][]): boolean[][] => [
   ...m.slice(0, IN_POD33 + 1),
-  ...Array.from({ length: POD33_OUTS - 1 }, () => new Array(m[0].length).fill(false)),
+  ...Array.from({ length: POD33_OUTPUTS - 1 }, () => new Array(m[0].length).fill(false)),
   ...m.slice(IN_POD33 + 1),
 ];
 /** Gives the row of a preset's selected input in the expanded matrix. Why: the rows after the POD-33 move down. */
-const toRow = (r: number | undefined) => (r === undefined || r <= IN_POD33 ? r : r + POD33_OUTS - 1);
+const toRow = (r: number | undefined) => (r === undefined || r <= IN_POD33 ? r : r + POD33_OUTPUTS - 1);
 /** Gives the matrix with the receiver rows added, unrouted. Why: the presets have no receiver rows. */
 const withRx = (m: boolean[][]): boolean[][] => [...m, ...Object.keys(RECEIVERS).map(() => new Array(m[0].length).fill(false))];
 /** The presets of the router, expanded to all its rows. Why: `applyPreset` and the start state use them. */

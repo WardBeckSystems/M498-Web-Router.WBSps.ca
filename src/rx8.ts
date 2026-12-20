@@ -33,7 +33,7 @@
  * their keys (wr.rx8Choice, wr.rx8Alias).
  */
 
-import { rxPickerHtml, showMoreStreams, type RxStream } from './receiver';
+import { receiverPickerHtml, showMoreStreams, type ReceiverStream } from './receiver';
 import { ams81Modules, AMS_PAIRS, AMS_PRESETS } from './ams81';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
@@ -116,9 +116,9 @@ export function rxModules(): string {
 /** What the RX-8 needs from the router. Why: rx8.ts does not import web-router.ts. */
 export interface Rx8Host {
   daemonUrl(): string;
-  all(): RxStream[];
-  streams(): RxStream[];
-  mxl(): RxStream[];
+  all(): ReceiverStream[];
+  streams(): ReceiverStream[];
+  mxl(): ReceiverStream[];
   /** Gives the body of POST /api/receiver for `ref` on `slot` (label = the name in the Tap). */
   body(slot: string, ref: string, label: string): Record<string, unknown>;
   /** Tells the router that the lines changed (names, streams), so that it draws what shows them. */
@@ -308,7 +308,7 @@ export class Rx8 {
       const st = this.st[n];
       this.el.querySelectorAll<HTMLSelectElement>(`[data-rx8-pick="${n}"]`).forEach((sel) => {
         if (fresh && document.activeElement !== sel) {
-          sel.innerHTML = rxPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[n], () => '');
+          sel.innerHTML = receiverPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[n], () => '');
           // an empty receiver shows its own name on its screen, not "Choose a stream" (user, 2026-12-13)
           sel.options[0].textContent = `RX-${n + 1}`;
           sel.value = this.choice[n];

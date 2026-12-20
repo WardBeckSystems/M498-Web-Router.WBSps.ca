@@ -9,7 +9,7 @@
 
 import type { RouterChannel } from './types';
 import { chinHtml, tapeStore } from '../../src/modules/masking-tape';
-import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT, isRouterCol } from './kit';
+import { GRID_COLUMNS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT, isRouterColumn } from './kit';
 
 /**
  * Gives the head of the module of output `a`: a screw and the model POD02 (user, 2026-12-06: "called these switchers
@@ -17,7 +17,7 @@ import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT, isRo
  *
  * Why: each output module starts with this head.
  */
-export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}" data-out-col="${a}"${isRouterCol(a) ? '' : ' data-card="Router Meter Output"'}><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
+export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}" data-out-col="${a}"${isRouterColumn(a) ? '' : ' data-card="Router Meter Output"'}><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
 /** Gives the foot of the module of output `a`: its OFF key, its tag and name, then a screw. Why: each output module ends with it. */
 export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
@@ -51,7 +51,7 @@ export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 10
  *
  * Why: each row of the grid has one key for each output.
  */
-export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLS): string {
+export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLUMNS): string {
   return cols.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
       <td class="wr-td-crosspoint wr-p1${col >= OUT_CUE ? ' wr-tap-only' : ''}">
         <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name} (Ctrl+Z: the last route back)" aria-label="${c.name} to ${o.name}" aria-pressed="false">
