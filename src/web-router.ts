@@ -2260,7 +2260,9 @@ export class WebRouter {
     const o = svg.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ l: (r.left - o.left) / z, r: (r.right - o.left) / z, t: (r.top - o.top) / z, b: (r.bottom - o.top) / z });
     const btns = new Map<string, ReturnType<typeof rel>>();
-    wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => btns.set(`${b.dataset.row},${b.dataset.col}`, rel(b.getBoundingClientRect())));
+    // only the buttons that show: a hidden one (a module of the other half in 2 × 2) measures 0 × 0 at the window's
+    // corner and pulled its row's line up off its buttons (user, 2026-12-19: "the red line is not matching up when in 2 x 2")
+    wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => { const r = b.getBoundingClientRect(); if (r.width && r.height) btns.set(`${b.dataset.row},${b.dataset.col}`, rel(r)); });
     const here = INPUTS.map((_, r) => !!wrap.querySelector(`#wrInStrip${r}`));
     const first = here.indexOf(true);
     const GAP = 3;
