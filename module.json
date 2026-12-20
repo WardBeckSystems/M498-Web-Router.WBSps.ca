@@ -162,6 +162,25 @@
         "PUSH one: LISTEN, LOCAL or FULL.",
         "WATCH TRANSMIT. Green: the Tap may send."
       ]
+    },
+    {
+      "model": "M488",
+      "name": "McCurdy SA141 Reel Tape Switcher",
+      "foot": "PGM OUT",
+      "does": "TELCO, CART OR A TAPE CHANNEL TO PROGRAMME",
+      "view": "routing",
+      "archive": null,
+      "from": null,
+      "core": { "repo": "WardBeckSystems/M498-Web-Router.WBSps.ca", "path": "src/sa141.ts", "crate": null },
+      "engine": { "plugin": "router", "device": "rtr*" },
+      "io": { "in": "audio", "out": "audio" },
+      "guide": [
+        "PICK a flow at INPUT - SEL.",
+        "PICK an output at PGM.",
+        "TURN the selector to INPUT SEL.",
+        "PUSH CUE, then turn MON. GAIN up.",
+        "LISTEN to programme on this computer."
+      ]
     }
   ]
 }

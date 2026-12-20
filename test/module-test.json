@@ -3,6 +3,7 @@
   "views": [
     {"view": "routing", "selectors": {".wr-td-crosspoint": 8, ".wr-matrix-btn": 8, ".wr-matrix-btn[aria-pressed]": 8, ".wr-off-btn[data-off-col]": 8},
      "press": [{"click": ".wr-matrix-btn.connected[data-col=\"0\"]", "lit": true}]},
+    {"view": "routing", "tab": 2, "models": ["M488"], "selectors": {".mc-sa141 .mc-knob": 4, ".mc-sa141 .mtape": 1}},
     {"view": "receivers", "minModules": 4, "models": ["S482", "AMS-81"]},
     {"view": "mxl", "models": ["TX-8"], "selectors": {".wr-tx8 .wr-tx8-key": 8},
      "press": [{"click": ".wr-tx8-key:not([disabled])", "live": true, "tapDown": true, "unlit": true, "alarm": ".dm-alarm", "text": "NOT SENT"}]}

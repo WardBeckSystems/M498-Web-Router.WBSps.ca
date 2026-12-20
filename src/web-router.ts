@@ -299,6 +299,8 @@ export class WebRouter {
     this.hardwareElement = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hardware = null;
     this.mountHardwareGrid();
+    // The M488 McCURDY SA141 after the hardware outputs: its own chunk (import()), out of the launch JavaScript.
+    void import('./sa141').then((switcher) => switcher.placeReelTapeSwitcher(this.container, this.daemonUrl));
     return this;
   }
 
