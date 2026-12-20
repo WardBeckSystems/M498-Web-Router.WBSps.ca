@@ -340,7 +340,7 @@ export class WebRouter {
    * and a CH key) and the AMS-81 of CH 8 left the tab (user, 2026-12-13: "remove RX 1-16 and change receivers into
    * receivers 1-8 and 9-16, kybosh the other RX"): each RX-n picks and names its own stream and has its own AMS-81
    * (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them"); CH 8 picks its stream on the
-   * router (the M498) or by an RX's CH 8 key. `drawEye` draws the eight-channel audio eye of each S482 (user, 2026-12-16).
+   * router (the M498) or by an RX's CH 8 key. `drawEye` draws the eight-channel audio flux capacitor of each S482 (user, 2026-12-16).
    */
   mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
@@ -366,7 +366,7 @@ export class WebRouter {
       renderAms: () => this.renderAms(),
       receive: (slot, ref) => this.rx8?.assign(lineOf(slot), ref),
     });
-    // The audio eyes: 20 drawings a second, each only while it is on screen.
+    // The audio flux capacitors: 20 drawings a second, each only while it is on screen.
     if (drawEye) el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => shownEvery(cv, 50, () => drawEye(cv, cv.dataset.rxEye!)));
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {

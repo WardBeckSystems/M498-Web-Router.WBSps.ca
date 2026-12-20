@@ -1449,7 +1449,7 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
    receivers should come in and hit an AMS8", "all of them") */
 .wr-rx-pair.wbs-bay .wr-rx-unit { flex: none; display: flex; align-items: stretch; }
 .wr-rxl-keys { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
-/* The eight-channel audio eye (src/views/quad-eye.ts): clear glass, as wide as the module. Its inks are its own. */
+/* The eight-channel audio flux capacitor (src/views/quad-flux.ts): clear glass, as wide as the module. Its inks are its own. */
 .wr-rxl-eye {
   flex: none; display: block; width: 100%; height: auto; aspect-ratio: 1; min-height: 0;
   --eye-grid: rgba(255, 255, 255, 0.22); --eye-ch1: rgba(255, 255, 255, 0.92); --eye-ch2: rgba(255, 196, 120, 0.95);

@@ -104,7 +104,7 @@ export function rxModules(): string {
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>S482</span></div>
     <select class="wr-rx8-pick wr-rxl-pick" data-dm-cols="8" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">RX-${n + 1}</option></select>
     ${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}
-    <canvas class="wr-rxl-eye" data-rx-eye="wbs-rx${n + 1}" width="320" height="320" role="img" aria-label="RX ${n + 1} audio eye" title="The audio eye: 1/2, 3/4, 5/6 and 7/8 a quarter turn apart, 15 s for each quadrant; 1/2 is at the top at each minute. Inside 1 3 5 7, outside 2 4 6 8"></canvas>
+    <canvas class="wr-rxl-eye" data-rx-eye="wbs-rx${n + 1}" width="320" height="320" role="img" aria-label="RX ${n + 1} audio flux capacitor" title="The audio flux capacitor: 1/2, 3/4, 5/6 and 7/8 a quarter turn apart, 15 s for each quadrant; 1/2 is at the top at each minute. Inside 1 3 5 7, outside 2 4 6 8"></canvas>
     <div class="wr-rxl-keys">${keys(n, [...AMS_PRESETS, 'Lo/Ro'], 'wr-rxl-presets', 'presets')}${keys(n, AMS_PAIRS, 'wr-ams-pairkeys', 'pairs')}</div>
     <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} on router CH 8 (its 2-mix): POST /api/receiver {slot: network, …its stream}">CH 8</button>
     <div class="wbs-mod-does">AUDIO MONITOR ${n + 1}</div>
