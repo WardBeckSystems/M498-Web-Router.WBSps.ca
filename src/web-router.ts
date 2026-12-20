@@ -2,17 +2,17 @@
 /**
  * Web Router: the browser routing console of Ward-Beck Systems.
  *
- * What: one grid. Each input row starts with its strip (name · level · VU · always listening, click to play), and its
- * crosspoints follow. Each output module has its name, VU, level and −20 dB. A crosspoint is the mute: there are no
- * separate mute or "to speakers" keys. 8 inputs × 16 outputs (MTR 1-4, RTR 1-12). CH 8 is the receiver: the Tap joins
- * the chosen network stream (AES67 / RAVENNA / SAP, an RX line) into its own MXL ring.
+ * What: one grid. Each input row starts with its strip (name · level · VU (Volume Unit) meter · always listening, click to play), and its
+ * crosspoints follow. Each output module has its name, VU, level and −20 decibels. A crosspoint is the mute: there are no
+ * separate mute or "to speakers" keys. 8 inputs × 16 outputs (`MTR` 1-4, `RTR` 1-12). Channel 8 is the receiver: the Tap joins
+ * the chosen network stream (AES67 / RAVENNA (RAVENNA audio-over-IP technology) / SAP (Session Announcement Protocol), a receiver line) into its own MXL (Media eXchange Layer) ring.
  *
- * The router keeps the state of the POD-33 and M452S generators (CH 3 / CH 4 engage them), but not their control
+ * The router keeps the state of the POD-33 and M452S generators (channel 3 / channel 4 engage them), but not their control
  * panels: a host can make those with setPod33 / setPod33Config / setBitBuddy / setBitBuddyConfig / onChange.
  *
  * Why this file: it holds the WebRouter class, the state of the whole router. The markup of the modules (m498.ts,
  * output-module.ts, receiver.ts, rx8.ts, ams81.ts, hw-outputs.ts), the presets (presets.ts) and the data (kit.ts,
- * types.ts) are in their own files. The XTM (src/) and the demo (demo/main.ts) use it through index.ts.
+ * types.ts) are in their own files. The XTM (Ward-Beck XTM console) (src/) and the demo (demo/main.ts) use it through index.ts.
  */
 
 import { onState } from '../../src/state/statebase';
@@ -45,8 +45,8 @@ import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
 import { announce } from '../../src/app/announce';
 import { gridKeys, keepGridFocus } from './grid-keys';
-/** The receivers tab's one AMS-81: CH 8 (Network) */
-const RX_AMS = 7;
+/** The receivers tab's one AMS-81: channel 8 (Network) */
+const RECEIVER_AMS_ROW = 7;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type RxStream, shortAge, rxPickerHtml, showMoreStreams, mxlListed } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
@@ -63,11 +63,11 @@ import { Rx8, rxModules, renderAlias, askAlias } from './rx8';
  */
 const IN_ALIAS_KEY = 'wr.inAlias';
 /**
- * The frequencies that a POD-33 reference can play from its selector, Hz (0 = silence).
+ * The frequencies that a POD-33 reference can play from its selector, hertz (0 = silence).
  *
  * Why: the POD-33 reference selector offers these.
  */
-const POD_HZ = [1000, 400, 100, 10000, 0];
+const POD_FREQUENCIES = [1000, 400, 100, 10000, 0];
 /** The patterns of the Bit Spitter on its selector. Why: the Bit Spitter selector offers these. */
 const BIT_PATTERNS: [BitBuddyConfig['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
 
@@ -76,15 +76,15 @@ export type { RxStream } from './receiver';
 
 /** The MXL flow of the master bus of the Tap. Why: the meters read this flow when no generator plays. */
 const FLOW_MASTER = 'wbs-flow-master-stereo';
-/** The MXL flow of REF 1 of the POD-33. Why: REF 1 sends on this flow. */
+/** The MXL flow of reference 1 of the POD-33. Why: reference 1 sends on this flow. */
 const FLOW_TONE = 'wbs-flow-ref-tone';
 /**
- * Gives the flow of REF n in the Tap (REF 1 wbs-flow-ref-tone, REF 2 … 4 wbs-flow-ref-tone-2 … -4).
+ * Gives the flow of reference n in the Tap (reference 1 wbs-flow-ref-tone, reference 2 … 4 wbs-flow-ref-tone-2 … -4).
  *
- * Why: each REF has its own flow.
+ * Why: each reference has its own flow.
  */
-const refFlow = (n: number) => (n ? `${FLOW_TONE}-${n + 1}` : FLOW_TONE);
-/** The localStorage key of the on / off state of the REFs. Why: the REFs stay on or off after a reload. */
+const referenceFlow = (referenceIndex: number) => (referenceIndex ? `${FLOW_TONE}-${referenceIndex + 1}` : FLOW_TONE);
+/** The localStorage key of the on / off state of the references. Why: the references stay on or off after a reload. */
 const POD_ON_KEY = 'wr.pod33.on';
 /** The MXL flow of the Bit Spitter. Why: the meters read this flow while the Bit Spitter plays. */
 const FLOW_BITS = 'wbs-flow-bit-spitter';
@@ -98,43 +98,43 @@ export class WebRouter {
   readonly container: HTMLElement;
   private audio: WebRouterAudio | null;
   private daemonUrl: string;
-  private hw: HwOutputs | null = null;
+  private hardware: HwOutputs | null = null;
   private onFlowHint?: (flowId: string) => void;
   private onOpenFlow?: (flowId: string) => void;
   private onOpenReceivers?: () => void;
   private onMeterInput?: (meter: number, input: number) => void;
   private onPlayFlow?: (flowId: string) => void;
-  /** Streams the TAP has heard announced, offered on CH 8 (the RX lines). */
-  rxStreams: RxStream[] = [];
+  /** Streams the TAP has heard announced, offered on channel 8 (the receiver lines). */
+  announcedStreams: RxStream[] = [];
   /** Every MXL audio flow in every domain (nested ones too), offered as well. */
-  rxMxl: RxStream[] = [];
+  mxlStreams: RxStream[] = [];
   /** The point on the meters (GET /api/testpoint), as `kind|ref`. */
   private meterPoint = '';
   /**
    * Gives all streams: the announced ones and the MXL flows. Why: the pickers and the feedback check use all streams.
    */
-  private rxAll(): RxStream[] { return [...this.rxStreams, ...this.rxMxl]; }
+  private allStreams(): RxStream[] { return [...this.announcedStreams, ...this.mxlStreams]; }
   /**
    * A stream's name: its RX-8 alias (user, 2026-12-06: "receive name, then new alias"), else the name it came with
    *
    * Why: the router names a stream by the alias that the user gave it.
    */
-  private rxName(ref: string): string | undefined { return this.rx8?.aliasOf(ref) || this.rxAll().find((s) => s.id === ref)?.name; }
+  private streamName(reference: string): string | undefined { return this.eightReceivers?.aliasOf(reference) || this.allStreams().find((stream) => stream.id === reference)?.name; }
   /** What each receiver row is set to (stream id) and the TAP's word on it. */
-  rxChoice: Record<number, string> = {};
-  rxStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; ref?: string; channels?: number; labels?: string[] }> = {};
+  receiverChoice: Record<number, string> = {};
+  receiverStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; reference?: string; channels?: number; labels?: string[] }> = {};
   /** The AMS-81 of each receiver line (rx1 … rx16) as GET /api/ams81 gave it. Why: each RX-n has its AMS-81 beside it. */
   private ams81: Record<string, Ams81> = {};
-  /** Where a switched-off channel's fader and pan were (slot|preset|ch), so CH ON brings it back as it was. */
-  private amsMem: Record<string, { level: number; pan: number }> = {};
-  private rxKey = '';
+  /** Where a switched-off channel's fader and pan were (`slot|preset|ch`), so `CH ON` brings it back as it was. */
+  private amsMemory: Record<string, { level: number; pan: number }> = {};
+  private receiverKey = '';
 
   /** Rows = inputs, columns = outputs. Soundcard is kept off the speakers to avoid feedback. */
   matrix: boolean[][] = cloneMatrix(PRESETS.broadcast.matrix);
   /** Speakers and Cue/HP start muted so nothing the page hears loops back out of it. */
-  outMutes: boolean[] = OUTPUTS.map((_, i) => i === OUT_SPEAKERS || i === OUT_CUE);
+  outMutes: boolean[] = OUTPUTS.map((_, outputIndex) => outputIndex === OUT_SPEAKERS || outputIndex === OUT_CUE);
   outDims: boolean[] = new Array(OUTPUTS.length).fill(false);
-  /** Speaker (HW 1) level 0…1: the strip's fader, shared with Settings → Monitor Volume. */
+  /** Speaker (hardware output 1) level 0…1: the strip's fader, shared with Settings → Monitor Volume. */
   speakerLevel = 0.7;
   activeInput = 1; // Browser Tab
   /** Router input on each meter INPUT button (1-4), or null when it plays something else. */
@@ -142,7 +142,7 @@ export class WebRouter {
 
   pod33Config: Pod33Config = { ...DEFAULT_POD33_CONFIG };
   /**
-   * The POD-33's four rear AES outputs (CH 3-6), each with its own frequency, level and
+   * The POD-33's four rear AES (Audio Engineering Society) outputs (channel 3-6), each with its own frequency, level and
    * channel / phase; the reference lock is the unit's, shared. pod33Config is the output
    * being played (pod33Out).
    */
@@ -152,17 +152,17 @@ export class WebRouter {
   pod33Out = 0;
   bitBuddyConfig: BitBuddyConfig = { ...DEFAULT_BITBUDDY_CONFIG };
   /**
-   * Each REF its own generator, on or off by itself (user, 2026-12-09: "none of these should work in partnership with
+   * Each reference its own generator, on or off by itself (user, 2026-12-09: "none of these should work in partnership with
    * one another", "they should start on"): all four on until switched off, kept in this browser.
    */
   pod33On: boolean[] = (() => {
-    try { const v = JSON.parse(localStorage.getItem(POD_ON_KEY) || 'null'); if (Array.isArray(v) && v.length === POD33_OUTS) return v.map(Boolean); } catch { /* private window */ }
+    try { const saved = JSON.parse(localStorage.getItem(POD_ON_KEY) || 'null'); if (Array.isArray(saved) && saved.length === POD33_OUTS) return saved.map(Boolean); } catch { /* private window */ }
     return Array.from({ length: POD33_OUTS }, () => true);
   })();
-  /** any REF on (the reference lock, the Bit Spitter's EXT) */
+  /** any reference on (the reference lock, the Bit Spitter's `EXT`) */
   get pod33Engaged(): boolean { return this.pod33On.some(Boolean); }
-  /** MXL 3 transmits POD-33 400 Hz or 100 Hz. */
-  pod33LowHz: 400 | 100 = 400;
+  /** MXL 3 transmits POD-33 400 hertz or 100 hertz. */
+  pod33LowHertz: 400 | 100 = 400;
   bitBuddyEngaged = false;
   /**
    * The Bit Buddy (M452S) has one home: the TAP daemon. While it answers, the daemon is the only
@@ -177,41 +177,41 @@ export class WebRouter {
   /** Last local Bit Buddy change: polls just after it may predate the daemon applying it. */
   private bbLocalAt = 0;
 
-  private needles: { inL: Element[]; inR: Element[]; inP: Element[]; mL: Element[]; mR: Element[]; mP: Element[]; outL: Element[]; outR: Element[]; outP: Element[] } = { inL: [], inR: [], inP: [], mL: [], mR: [], mP: [], outL: [], outR: [], outP: [] };
+  private needles: { inputLeft: Element[]; inputRight: Element[]; inputPhase: Element[]; mirrorLeft: Element[]; mirrorRight: Element[]; mirrorPhase: Element[]; outputLeft: Element[]; outputRight: Element[]; outputPhase: Element[] } = { inputLeft: [], inputRight: [], inputPhase: [], mirrorLeft: [], mirrorRight: [], mirrorPhase: [], outputLeft: [], outputRight: [], outputPhase: [] };
   private built = false;
   private kickTimers: number[] = [];
-  /** Each output's last meter reading [L, R] in VU dB (the hardware tab shows HW 1 / HW 2). */
-  private outDb: [number, number][] = [];
+  /** Each output's last meter reading [L, R] in VU decibels (the hardware tab shows hardware output 1 / hardware output 2). */
+  private outputDecibels: [number, number][] = [];
   /** Own tabs, mounted by the host: the receivers (Network, MoIP) and the hardware grid. */
-  private rxEl: HTMLElement | null = null;
+  private receiversElement: HTMLElement | null = null;
   /** The RX-8 (eight receivers, folded and sent in the background), first in the receivers tab */
-  private rx8: Rx8 | null = null;
-  private hwEl: HTMLElement | null = null;
+  private eightReceivers: Rx8 | null = null;
+  private hardwareElement: HTMLElement | null = null;
   private tabKey = '';
   private wasExternal = false;
   /** the tab's origin, rate and level as a line under its name: gone (user, 2026-12-04: "a mouse over detail", keep the screen clean); the strip's title carries it */
-  private tabInfoEl: Element | null = null;
+  private tabInformationElement: Element | null = null;
   private tabPeak = -120;
   private listeners = new Set<(router: WebRouter) => void>();
   private wireObserver: ResizeObserver | null = null;
   private cueOn = false;
-  private rxStartedAt: Record<number, number> = {};
-  /** Each input's own level (VU dB L, R), heard all the time: TAP flows and the sound card. */
-  private srcDb: Record<number, [number, number]> = {};
-  /** Every channel a row's stream carries (dBFS RMS → VU), when it has more than two: the Network and MoIP
+  private receiverStartedAt: Record<number, number> = {};
+  /** Each input's own level (VU decibels L, R), heard all the time: TAP flows and the sound card. */
+  private sourceDecibels: Record<number, [number, number]> = {};
+  /** Every channel a row's stream carries (dBFS RMS (Root Mean Square) → VU), when it has more than two: the Network and MoIP
    *  receivers' streams before the AMS-81 folds them (think 5.1 / N channels, user 2026-12-03) */
-  private srcCh: Record<number, number[]> = {};
-  private srcAt = 0;
-  private srcBusy = false;
-  private scProbe: { ctx: AudioContext; an: AnalyserNode[]; stream: MediaStream; id: string } | null = null;
-  private scBuf = new Float32Array(2048);
+  private sourceChannels: Record<number, number[]> = {};
+  private sourcesPolledAt = 0;
+  private sourcesBusy = false;
+  private soundCardProbe: { context: AudioContext; analysers: AnalyserNode[]; stream: MediaStream; id: string } | null = null;
+  private soundCardSamples = new Float32Array(2048);
   private scOpening = false;
   private scDenied = false;
-  /** CH 1: the sound card input it plays ('' = the default input), remembered per browser. */
+  /** Channel 1: the sound card input it plays ('' = the default input), remembered per browser. */
   scDevice = '';
   private scInputs: { id: string; label: string }[] = [];
   private wireFrame = 0;
-  /** The API card's resolver is registered once, however often the router is mounted again. */
+  /** The API (Application Programming Interface) card's resolver is registered once, however often the router is mounted again. */
   private apiHover = false;
 
   /**
@@ -219,18 +219,18 @@ export class WebRouter {
    *
    * Why: the host makes one router and mounts it.
    */
-  constructor(container: HTMLElement, opts: WebRouterOptions = {}) {
+  constructor(container: HTMLElement, options: WebRouterOptions = {}) {
     this.container = container;
-    this.audio = opts.audio ?? null;
-    this.daemonUrl = (opts.daemonUrl ?? tapBase()).replace(/\/$/, '');
-    this.onFlowHint = opts.onFlowHint;
-    this.onOpenFlow = opts.onOpenFlow;
-    this.onOpenReceivers = opts.onOpenReceivers;
-    this.onMeterInput = opts.onMeterInput;
-    this.onPlayFlow = opts.onPlayFlow;
-    try { this.rxChoice = JSON.parse(localStorage.getItem('wr.rxChoice') || '{}') || {}; } catch { /* private window */ }
+    this.audio = options.audio ?? null;
+    this.daemonUrl = (options.daemonUrl ?? tapBase()).replace(/\/$/, '');
+    this.onFlowHint = options.onFlowHint;
+    this.onOpenFlow = options.onOpenFlow;
+    this.onOpenReceivers = options.onOpenReceivers;
+    this.onMeterInput = options.onMeterInput;
+    this.onPlayFlow = options.onPlayFlow;
+    try { this.receiverChoice = JSON.parse(localStorage.getItem('wr.rxChoice') || '{}') || {}; } catch { /* private window */ }
     try { this.scDevice = localStorage.getItem('wr.scDevice') || ''; } catch { /* private window */ }
-    try { const a = JSON.parse(localStorage.getItem(IN_ALIAS_KEY) || '[]'); if (Array.isArray(a)) this.inAlias = INPUTS.map((_, i) => String(a[i] ?? '')); } catch { /* private window */ }
+    try { const savedAliases = JSON.parse(localStorage.getItem(IN_ALIAS_KEY) || '[]'); if (Array.isArray(savedAliases)) this.inAlias = INPUTS.map((_, inputIndex) => String(savedAliases[inputIndex] ?? '')); } catch { /* private window */ }
     this.setMeterInputs(this.meterInputs);
     this.exclusive(PRESETS.broadcast.select); // one input per output from the start
   }
@@ -251,7 +251,7 @@ export class WebRouter {
       this.scWatch = true;
       navigator.mediaDevices.addEventListener('devicechange', () => void this.loadSoundCards());
     }
-    if (!this.apiHover) { this.apiHover = true; registerApiHover((el) => this.apiOf(el)); }
+    if (!this.apiHover) { this.apiHover = true; registerApiHover((element) => this.apiOf(element)); }
     return this;
   }
 
@@ -266,39 +266,39 @@ export class WebRouter {
     installKnobDefs(); // the square VU's gradients (its card, lamp, case), once in the document
     this.container.innerHTML = this.renderHtml();
     this.dotNames(this.container);
-    const q = (sel: string) => this.container.querySelector(sel) as Element;
+    const pick = (selector: string) => this.container.querySelector(selector) as Element;
     this.needles = {
-      inL: INPUTS.map((_, i) => q(`#wrInNeedleL${i}`)),
-      inR: INPUTS.map((_, i) => q(`#wrInNeedleR${i}`)),
-      outL: OUTPUTS.map((_, i) => q(`#wrOutNeedleL${i}`)),
-      outR: OUTPUTS.map((_, i) => q(`#wrOutNeedleR${i}`)),
-      inP: INPUTS.map((_, i) => q(`#wrInNeedleP${i}`)),
+      inputLeft: INPUTS.map((_, inputIndex) => pick(`#wrInNeedleL${inputIndex}`)),
+      inputRight: INPUTS.map((_, inputIndex) => pick(`#wrInNeedleR${inputIndex}`)),
+      outputLeft: OUTPUTS.map((_, outputIndex) => pick(`#wrOutNeedleL${outputIndex}`)),
+      outputRight: OUTPUTS.map((_, outputIndex) => pick(`#wrOutNeedleR${outputIndex}`)),
+      inputPhase: INPUTS.map((_, inputIndex) => pick(`#wrInNeedleP${inputIndex}`)),
       // the second rack's M498 (the mirror)
-      mL: INPUTS.map((_, i) => q(`#wrInMNeedleL${i}`)),
-      mR: INPUTS.map((_, i) => q(`#wrInMNeedleR${i}`)),
-      mP: INPUTS.map((_, i) => q(`#wrInMNeedleP${i}`)),
-      outP: OUTPUTS.map((_, i) => q(`#wrOutNeedleP${i}`)),
+      mirrorLeft: INPUTS.map((_, inputIndex) => pick(`#wrInMNeedleL${inputIndex}`)),
+      mirrorRight: INPUTS.map((_, inputIndex) => pick(`#wrInMNeedleR${inputIndex}`)),
+      mirrorPhase: INPUTS.map((_, inputIndex) => pick(`#wrInMNeedleP${inputIndex}`)),
+      outputPhase: OUTPUTS.map((_, outputIndex) => pick(`#wrOutNeedleP${outputIndex}`)),
     };
-    this.tabInfoEl = q('#wrTabInfo');
+    this.tabInformationElement = pick('#wrTabInfo');
     this.tabKey = '';
-    this.rxKey = '';
+    this.receiverKey = '';
     this.attachEvents();
     gridKeys(this.container); // each grid one Tab stop, the arrows inside (XTM #180)
     this.refresh();
-    if (!this.built) boardSource({ root: this.container, of: (mod) => this.boardOf(mod) });
+    if (!this.built) boardSource({ root: this.container, of: (module) => this.boardOf(module) });
     this.built = true;
     this.start();
-    this.rxKey = ''; this.inPickKey = ''; // the grid's own pickers are new: fill them
-    this.renderRx();
-    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel)); // the cards start() found
+    this.receiverKey = ''; this.inPickKey = ''; // the grid's own pickers are new: fill them
+    this.renderReceivers();
+    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((picker) => this.fillScPick(picker)); // the cards start() found
     // Wires follow the layout: fonts loading, the tab being shown, the window resizing.
     this.wireObserver?.disconnect();
     this.wireObserver = new ResizeObserver(() => this.queueWires());
-    this.container.querySelectorAll('.wr-grid').forEach((t) => this.wireObserver!.observe(t));
+    this.container.querySelectorAll('.wr-grid').forEach((grid) => this.wireObserver!.observe(grid));
     // The hardware grid lives at the end of the routing bay (hidden: the M475As are in the Monitoring rack)
-    this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
-    this.hw = null;
-    this.mountHw();
+    this.hardwareElement = this.container.querySelector<HTMLElement>('.wr-hw-mod');
+    this.hardware = null;
+    this.mountHardwareGrid();
     return this;
   }
 
@@ -316,65 +316,65 @@ export class WebRouter {
    * The hardware grid (TAP outputs → sound cards) in its own tab. Why: the host can show the hardware grid in its own
    * tab.
    */
-  mountHardware(el: HTMLElement): this {
-    this.hwEl = el;
-    el.innerHTML = `<div class="wr-rack"><div class="wr-grid-card wr-hw-card"></div></div>`;
-    this.mountHw();
+  mountHardware(element: HTMLElement): this {
+    this.hardwareElement = element;
+    element.innerHTML = `<div class="wr-rack"><div class="wr-grid-card wr-hw-card"></div></div>`;
+    this.mountHardwareGrid();
     return this;
   }
 
-  /** Makes the HW OUT grid one time, in its card. Why: the grid needs its card and the output meters of the router. */
-  private mountHw(): void {
-    const card = this.hwEl?.querySelector<HTMLElement>('.wr-hw-card');
-    if (!card || this.hw) return;
-    this.hw = new HwOutputs(card, this.daemonUrl, (tag) =>
-      tag === 'HW 1' ? this.outDb[OUT_SPEAKERS] ?? null : tag === 'HW 2' ? this.outDb[OUT_CUE] ?? null : null).mount();
+  /** Makes the hardware output grid one time, in its card. Why: the grid needs its card and the output meters of the router. */
+  private mountHardwareGrid(): void {
+    const card = this.hardwareElement?.querySelector<HTMLElement>('.wr-hw-card');
+    if (!card || this.hardware) return;
+    this.hardware = new HwOutputs(card, this.daemonUrl, (tag) =>
+      tag === 'HW 1' ? this.outputDecibels[OUT_SPEAKERS] ?? null : tag === 'HW 2' ? this.outputDecibels[OUT_CUE] ?? null : null).mount();
   }
 
   /**
-   * The receivers in their own tab: RX 1 … RX 16, each its RX module (the red picker of its stream, its yellow alias,
-   * its AMS-81 keys, its CH 8 key) and its AMS-81 (rx8.ts rxModules), two to a rack of ten. The Rx8 class keeps the
+   * The receivers in their own tab: receiver 1 … receiver 16, each its receiver module (the red picker of its stream, its yellow alias,
+   * its AMS-81 keys, its channel 8 key) and its AMS-81 (rx8.ts rxModules), two to a rack of ten. The Rx8 class keeps the
    * picks and the aliases of all sixteen.
    *
    * Why: the host shows the receivers in their own tab. The RX-8 module (the sixteen pickers again, with the aliases
-   * and a CH key) and the AMS-81 of CH 8 left the tab (user, 2026-12-13: "remove RX 1-16 and change receivers into
-   * receivers 1-8 and 9-16, kybosh the other RX"): each RX-n picks and names its own stream and has its own AMS-81
-   * (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them"); CH 8 picks its stream on the
-   * router (the M498) or by an RX's CH 8 key. `drawEye` draws the eight-channel audio flux capacitor of each S482 (user, 2026-12-16).
+   * and a channel key) and the AMS-81 of channel 8 left the tab (user, 2026-12-13: `"remove RX 1-16 and change receivers into`
+   * `receivers 1-8 and 9-16, kybosh the other RX"`): each RX-n picks and names its own stream and has its own AMS-81
+   * (user, 2026-12-13: "the receivers should come in and hit an AMS8", "all of them"); channel 8 picks its stream on the
+   * router (the M498) or by a receiver's channel 8 key. `drawEye` draws the eight-channel audio flux capacitor of each S482 (user, 2026-12-16).
    */
-  mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
+  mountReceivers(element: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
-    this.rxEl = el;
-    // two racks of receivers, RX 1-8 and RX 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
-    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${rxModules()}</div>`;
-    this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx-pair')!, {
+    this.receiversElement = element;
+    // two racks of receivers, receiver 1-8 and receiver 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
+    element.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${rxModules()}</div>`;
+    this.eightReceivers = new Rx8(element.querySelector<HTMLElement>('.wr-rx-pair')!, {
       daemonUrl: () => this.daemonUrl,
-      all: () => this.rxAll(),
-      streams: () => this.rxStreams,
-      mxl: () => this.rxMxl,
-      body: (slot, ref, label) => ({ ...this.rxBody(7, ref), slot, label }),
-      changed: () => { this.rxKey = ''; this.renderRx(); this.renderWhat(); },
-      channels: (ref) => Object.keys(RECEIVERS).filter((k) => ref && this.rxChoice[+k] === ref).map((k) => +k),
-      assign: (idx, ref) => this.setReceiver(idx, ref),
+      all: () => this.allStreams(),
+      streams: () => this.announcedStreams,
+      mxl: () => this.mxlStreams,
+      body: (slot, reference, label) => ({ ...this.receiverBody(7, reference), slot, label }),
+      changed: () => { this.receiverKey = ''; this.renderReceivers(); this.renderWhat(); },
+      channels: (reference) => Object.keys(RECEIVERS).filter((rowKey) => reference && this.receiverChoice[+rowKey] === reference).map((rowKey) => +rowKey),
+      assign: (row, reference) => this.setReceiver(row, reference),
     });
     const lineOf = (slot: string) => +slot.slice(2) - 1; // rx3 → line 2
-    wireAms81(el, {
+    wireAms81(element, {
       ams81: () => this.ams81,
-      amsMem: () => this.amsMem,
-      choice: (slot) => this.rx8?.lines()[lineOf(slot)]?.ref ?? '',
+      amsMem: () => this.amsMemory,
+      choice: (slot) => this.eightReceivers?.lines()[lineOf(slot)]?.ref ?? '',
       postAms: (body) => this.postAms(body),
       renderAms: () => this.renderAms(),
-      receive: (slot, ref) => this.rx8?.assign(lineOf(slot), ref),
+      receive: (slot, reference) => this.eightReceivers?.assign(lineOf(slot), reference),
     });
     // The audio flux capacitors: 20 drawings a second, each only while it is on screen.
-    if (drawEye) el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => shownEvery(cv, 50, () => drawEye(cv, cv.dataset.rxEye!)));
+    if (drawEye) element.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((canvas) => shownEvery(canvas, 50, () => drawEye(canvas, canvas.dataset.rxEye!)));
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {
       // lazy: each set of bars its own frame loop, only while it is on screen (the second rack on its own tab)
-      el.querySelectorAll<HTMLElement>('[data-rx-meters]').forEach((h) => { const t = meters(h, h.dataset.rxMeters!); shownFrames(h, () => t()); });
+      element.querySelectorAll<HTMLElement>('[data-rx-meters]').forEach((host) => { const draw = meters(host, host.dataset.rxMeters!); shownFrames(host, () => draw()); });
     }
-    this.rxKey = '';
-    this.renderRx();
+    this.receiverKey = '';
+    this.renderReceivers();
     return this;
   }
 
@@ -406,34 +406,34 @@ export class WebRouter {
    *
    * Why: the grid shows a key only for a possible route.
    */
-  canRoute(row: number, col: number): boolean {
-    if (!this.daemonOnline && (row >= IN_POD33 || col >= OUT_CUE)) return false;
-    if (this.feedback(row, col)) return false;
-    if (col === OUT_POD33 || col === OUT_POD33_LOW) return isPod33Row(row);
-    if (col === OUT_BITS) return row === IN_BITBUDDY;
-    if (col === OUT_NET_LOOP || col === OUT_MOIP_LOOP) return row === (col === OUT_NET_LOOP ? 7 : 8); // each loop out takes its own receiver
+  canRoute(row: number, column: number): boolean {
+    if (!this.daemonOnline && (row >= IN_POD33 || column >= OUT_CUE)) return false;
+    if (this.feedback(row, column)) return false;
+    if (column === OUT_POD33 || column === OUT_POD33_LOW) return isPod33Row(row);
+    if (column === OUT_BITS) return row === IN_BITBUDDY;
+    if (column === OUT_NET_LOOP || column === OUT_MOIP_LOOP) return row === (column === OUT_NET_LOOP ? 7 : 8); // each loop out takes its own receiver
     // the router's own outputs take what the TAP has as a flow (the tab too: the page sends it, tab-uplink.ts), from a TAP that has them
-    if (isRouterCol(col)) return this.routerOnline && ROW_FLOW(row) !== null;
+    if (isRouterCol(column)) return this.routerOnline && ROW_FLOW(row) !== null;
     return true;
   }
 
   /**
    * A source may go to any number of outputs, but never back into itself: a sound card input that is a monitor /
-   * loopback of the outputs cannot feed HW 1 / HW 2, and a receiver listening to the TAP's own stream cannot go out
+   * loopback of the outputs cannot feed hardware output 1 / hardware output 2, and a receiver listening to the TAP's own stream cannot go out
    * again on the Repeater (any other received stream can).
    *
    * Why: a feedback loop must not be possible.
    */
-  private feedback(row: number, col: number): boolean {
-    if (row === IN_SOUNDCARD && (col === OUT_SPEAKERS || col === OUT_CUE)) {
-      const label = this.scInputs.find((d) => d.id === this.scDevice)?.label ?? '';
+  private feedback(row: number, column: number): boolean {
+    if (row === IN_SOUNDCARD && (column === OUT_SPEAKERS || column === OUT_CUE)) {
+      const label = this.scInputs.find((device) => device.id === this.scDevice)?.label ?? '';
       if (/monitor of|loopback|ward-beck tap/i.test(label)) return true;
     }
-    if (isRxRow(row) && (col === OUT_REPEATER || col === OUT_NET_LOOP || col === OUT_MOIP_LOOP)) {
-      const ref = this.rxChoice[row] ?? '';
-      const s = this.rxAll().find((x) => x.id === ref);
-      const own = new Set(Object.values(this.tapTx).map((t) => t.addr));
-      if ((s && own.has(s.addr)) || /ward-beck|wbs-flow|master bus/i.test(s?.name ?? ref)) return true;
+    if (isRxRow(row) && (column === OUT_REPEATER || column === OUT_NET_LOOP || column === OUT_MOIP_LOOP)) {
+      const reference = this.receiverChoice[row] ?? '';
+      const stream = this.allStreams().find((candidate) => candidate.id === reference);
+      const own = new Set(Object.values(this.tapTransmitters).map((transmitter) => transmitter.address));
+      if ((stream && own.has(stream.addr)) || /ward-beck|wbs-flow|master bus/i.test(stream?.name ?? reference)) return true;
     }
     return false;
   }
@@ -444,14 +444,14 @@ export class WebRouter {
   private routerTap: (string | null)[] = Array(ROUTER_OUTS).fill(null);
 
   /**
-   * Tell the TAP what router output `col` takes (the input on it, or nothing). Why: the Tap makes the routes of the RTR
+   * Tell the TAP what router output `col` takes (the input on it, or nothing). Why: the Tap makes the routes of the `RTR`
    * outputs.
    */
-  private sendRouter(col: number): void {
-    const row = this.matrix.findIndex((r) => r[col]);
+  private sendRouter(column: number): void {
+    const row = this.matrix.findIndex((matrixRow) => matrixRow[column]);
     const flow = row >= 0 ? ROW_FLOW(row) : null;
-    this.routerTap[col - OUT_ROUTER] = flow;
-    this.post('/api/router', { out: col - OUT_ROUTER + 1, inputs: flow ? [flow] : [] });
+    this.routerTap[column - OUT_ROUTER] = flow;
+    this.post('/api/router', { out: column - OUT_ROUTER + 1, inputs: flow ? [flow] : [] });
     this.syncTabUplink();
   }
 
@@ -472,22 +472,22 @@ export class WebRouter {
 
   /**
    * The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with  the
-   * one shown, REF 1 … 4, keeps the one shown).
+   * one shown, reference 1 … 4, keeps the one shown).
    *
    * Why: each page shows the same routes.
    */
-  private readRouter(d: any): void {
-    const outs: any[] = Array.isArray(d?.outputs) ? d.outputs : [];
-    // the RTR keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
+  private readRouter(reply: any): void {
+    const outs: any[] = Array.isArray(reply?.outputs) ? reply.outputs : [];
+    // the `RTR` keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
     let moved = this.routerOnline !== outs.length > 0;
     this.routerOnline = outs.length > 0;
-    outs.slice(0, ROUTER_OUTS).forEach((o, k) => {
-      const col = OUT_ROUTER + k, flow: string | null = o?.inputs?.[0] ?? null;
-      this.routerTap[k] = flow;
-      const cur = this.matrix.findIndex((r) => r[col]);
-      if ((cur >= 0 ? ROW_FLOW(cur) : null) === flow) return;
-      const row = flow ? INPUTS.findIndex((_, r) => ROW_FLOW(r) === flow) : -1;
-      this.matrix.forEach((r, i) => { r[col] = i === row; });
+    outs.slice(0, ROUTER_OUTS).forEach((output, outputIndex) => {
+      const column = OUT_ROUTER + outputIndex, flow: string | null = output?.inputs?.[0] ?? null;
+      this.routerTap[outputIndex] = flow;
+      const currentRow = this.matrix.findIndex((matrixRow) => matrixRow[column]);
+      if ((currentRow >= 0 ? ROW_FLOW(currentRow) : null) === flow) return;
+      const row = flow ? INPUTS.findIndex((_, rowIndex) => ROW_FLOW(rowIndex) === flow) : -1;
+      this.matrix.forEach((matrixRow, rowIndex) => { matrixRow[column] = rowIndex === row; });
       moved = true;
     });
     if (moved) this.refresh();
@@ -496,49 +496,49 @@ export class WebRouter {
 
   /** The TAP's AES67 transmitters by flow: the name it announces (null: an older TAP that takes no
    *  names) and the multicast address it sends to. */
-  private tapTx: Record<string, { name: string | null; addr: string }> = {};
+  private tapTransmitters: Record<string, { name: string | null; address: string }> = {};
 
   /** Each input's alias (the M498's yellow screens, 8 characters; '' = not named): its name everywhere. */
   inAlias: string[] = INPUTS.map(() => '');
 
   /**
-   * Router output `n` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
-   * list", "since they are a decision they generate something"): its POD02 module and what is routed into it, e.g.
-   * "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5"; written on its masking tape: what the tape says.
+   * Router output `outputNumber` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
+   * list", "since they are a decision they generate something"): its POD02 module and what is routed into it, for example
+   * `"POD02 RTR 5 · REF 1 1kHz -18"`; nothing routed: `"POD02 RTR 5"`; written on its masking tape: what the tape says.
    *
    * Why: other lists show what each output makes.
    */
-  routerOutLabel(n: number): string {
-    const col = OUT_ROUTER + n - 1;
+  routerOutLabel(outputNumber: number): string {
+    const column = OUT_ROUTER + outputNumber - 1;
     // its masking tape is its name (user, 2026-12-09: "all these should have names... this is what the masking tape shall be")
-    const tape = (outTapes.text[`out${col}`] ?? '').trim();
+    const tape = (outTapes.text[`out${column}`] ?? '').trim();
     if (tape) return tape;
-    const row = this.matrix.findIndex((r) => r[col]);
+    const row = this.matrix.findIndex((matrixRow) => matrixRow[column]);
     const what = row >= 0 ? this.sourceName(row) : '';
-    return `POD02 RTR ${n}${what ? ` · ${what}` : ''}`;
+    return `POD02 RTR ${outputNumber}${what ? ` · ${what}` : ''}`;
   }
 
   /**
-   * The receivers' lines for another view's RX key (DISCOVERY, product audit 2026-12-10: a found stream to a receiver
-   * in two clicks): RX 1 … 16, each its name (alias, else what it receives) and whether it receives already.
+   * The receivers' lines for another view's receiver key (DISCOVERY, product audit 2026-12-10: a found stream to a receiver
+   * in two clicks): receiver 1 … 16, each its name (alias, else what it receives) and whether it receives already.
    *
    * Why: DISCOVERY sends a found stream to a receiver.
    */
   rxLineList(): { n: number; name: string; busy: boolean; ref: string }[] {
-    return this.rx8?.lines() ?? [];
+    return this.eightReceivers?.lines() ?? [];
   }
 
   /**
-   * Line `n` (0 … 15) receives a found stream: by its announced name when the pickers list it (an AES67 / SAP
-   * session), else by its SDP (RAVENNA, NMOS). The ref taken, or null (no RX-8, nothing to receive by).
+   * Line `lineIndex` (0 … 15) receives a found stream: by its announced name when the pickers list it (an AES67 / SAP
+   * session), else by its SDP (Session Description Protocol) (RAVENNA, NMOS (Networked Media Open Specifications)). The reference taken, or null (no RX-8, nothing to receive by).
    *
    * Why: DISCOVERY sends a found stream to a receiver in two clicks.
    */
-  receiveFound(n: number, name: string, sdp: string): string | null {
-    const ref = this.rxStreams.some((s) => s.id === name) ? name : sdp.trim().startsWith('v=') ? sdp.trim() : '';
-    if (!this.rx8 || !ref) return null;
-    this.rx8.assign(n, ref);
-    return ref;
+  receiveFound(lineIndex: number, name: string, sdp: string): string | null {
+    const reference = this.announcedStreams.some((stream) => stream.id === name) ? name : sdp.trim().startsWith('v=') ? sdp.trim() : '';
+    if (!this.eightReceivers || !reference) return null;
+    this.eightReceivers.assign(lineIndex, reference);
+    return reference;
   }
 
   /**
@@ -556,25 +556,25 @@ export class WebRouter {
    */
   private sourceName(row: number): string {
     if (this.inAlias[row]) return this.inAlias[row];
-    const hz = (f: number) => (f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
+    const hertzText = (frequency: number) => (frequency >= 1000 ? `${frequency / 1000} kHz` : `${frequency} Hz`);
     if (row === IN_SOUNDCARD) {
-      const l = this.scInputs.find((d) => d.id === this.scDevice)?.label;
-      return l ? l.replace(/^monitor of /i, '') : INPUTS[row].name;
+      const label = this.scInputs.find((device) => device.id === this.scDevice)?.label;
+      return label ? label.replace(/^monitor of /i, '') : INPUTS[row].name;
     }
     if (row === IN_TAB) return this.tabInfo?.title || INPUTS[row].name;
     if (isPod33Row(row)) {
-      const o = this.pod33Outputs[row - IN_POD33];
-      const f = !o.freq ? 'silence' : o.freqR && o.freqR !== o.freq ? `${hz(o.freq)}/${hz(o.freqR)}` : hz(o.freq);
-      return `${INPUTS[row].name} ${f}${o.freq && o.levelDb > -100 ? ` ${o.levelDb} dBFS` : ''}`;
+      const output = this.pod33Outputs[row - IN_POD33];
+      const frequencyText = !output.freq ? 'silence' : output.freqR && output.freqR !== output.freq ? `${hertzText(output.freq)}/${hertzText(output.freqR)}` : hertzText(output.freq);
+      return `${INPUTS[row].name} ${frequencyText}${output.freq && output.levelDb > -100 ? ` ${output.levelDb} dBFS` : ''}`;
     }
     if (row === IN_BITBUDDY) {
-      const b = this.bitBuddyConfig;
-      const what = b.pattern === 'tone' ? hz(b.tone) : b.pattern === 'file' ? (b.fileName || 'file') : b.pattern;
+      const bitBuddy = this.bitBuddyConfig;
+      const what = bitBuddy.pattern === 'tone' ? hertzText(bitBuddy.tone) : bitBuddy.pattern === 'file' ? (bitBuddy.fileName || 'file') : bitBuddy.pattern;
       return `Bit Spitter ${what}`;
     }
     if (isRxRow(row)) {
-      const ref = this.rxChoice[row] ?? '';
-      return this.rxName(ref) || INPUTS[row].name;
+      const reference = this.receiverChoice[row] ?? '';
+      return this.streamName(reference) || INPUTS[row].name;
     }
     return INPUTS[row].name;
   }
@@ -586,12 +586,12 @@ export class WebRouter {
    */
   transmitterNames(): Record<string, string> {
     const out: Record<string, string> = {};
-    for (const [c, flow] of Object.entries(MXL_FLOW)) {
-      const col = +c;
-      const rows = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col));
-      const fallback = col === OUT_POD33_LOW ? `POD-33 ${this.pod33LowHz} Hz` : col === OUT_BITS ? this.sourceName(IN_BITBUDDY) : OUTPUTS[col].name;
-      let name = rows.length ? rows.map((r) => this.sourceName(r)).join(' + ') : fallback;
-      if (col === OUT_POD33_LOW && rows.length) name = `${INPUTS[rows[0]].name} ${this.pod33LowHz} Hz`;
+    for (const [columnKey, flow] of Object.entries(MXL_FLOW)) {
+      const column = +columnKey;
+      const rows = INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column));
+      const fallback = column === OUT_POD33_LOW ? `POD-33 ${this.pod33LowHertz} Hz` : column === OUT_BITS ? this.sourceName(IN_BITBUDDY) : OUTPUTS[column].name;
+      let name = rows.length ? rows.map((rowIndex) => this.sourceName(rowIndex)).join(' + ') : fallback;
+      if (column === OUT_POD33_LOW && rows.length) name = `${INPUTS[rows[0]].name} ${this.pod33LowHertz} Hz`;
       out[flow] = name.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 64);
     }
     return out;
@@ -604,9 +604,9 @@ export class WebRouter {
    */
   routedFrom(): Record<string, string[]> {
     const out: Record<string, string[]> = {};
-    for (const [c, flow] of Object.entries(MXL_FLOW)) {
-      const col = +c;
-      out[flow] = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col)).map((r) => this.routedName(r));
+    for (const [columnKey, flow] of Object.entries(MXL_FLOW)) {
+      const column = +columnKey;
+      out[flow] = INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column)).map((rowIndex) => this.routedName(rowIndex));
     }
     return out;
   }
@@ -615,9 +615,9 @@ export class WebRouter {
    * An input as a transmitter's routed_from lists it ("Browser Tab: <tab title>"). Why: routedFrom lists each input by
    * this name.
    */
-  private routedName(r: number): string {
-    const what = this.sourceName(r);
-    return what && what !== INPUTS[r].name ? `${INPUTS[r].name}: ${what}` : INPUTS[r].name;
+  private routedName(rowIndex: number): string {
+    const what = this.sourceName(rowIndex);
+    return what && what !== INPUTS[rowIndex].name ? `${INPUTS[rowIndex].name}: ${what}` : INPUTS[rowIndex].name;
   }
   private sentRoutedFrom = '';
 
@@ -626,7 +626,7 @@ export class WebRouter {
    *
    * Why: the SDP, SAP and Bonjour names follow the routes.
    */
-  private syncTxNames(): void {
+  private syncTransmitterNames(): void {
     if (!this.daemonOnline) return;
     // what feeds each flow: the TAP writes it into the SDP (i=) and re-announces on a change
     const from = this.routedFrom();
@@ -638,12 +638,12 @@ export class WebRouter {
     // a name goes to the TAP only when this page's own name for it changes (user, 2026-12-07: "exactly"): not each
     // time the TAP's differs, so two pages (or a TAP that shortens a name) never post it back and forth
     for (const [flow, name] of Object.entries(this.transmitterNames())) {
-      const tx = this.tapTx[flow];
-      if (!tx || tx.name === null) continue; // an older TAP takes no names
+      const transmitter = this.tapTransmitters[flow];
+      if (!transmitter || transmitter.name === null) continue; // an older TAP takes no names
       if (this.sentNames.get(flow) === name) continue;
       this.sentNames.set(flow, name);
-      if (tx.name === name) continue;
-      tx.name = name;
+      if (transmitter.name === name) continue;
+      transmitter.name = name;
       this.postAes({ flow_id: flow, name });
     }
   }
@@ -657,7 +657,7 @@ export class WebRouter {
     this.daemonOnline = false;
     this.audio?.stopPod33Generator();
     if (this.bitBuddyEngaged) { this.bitBuddyEngaged = false; this.audio?.stopBitBuddyGenerator(); }
-    this.matrix.forEach((r, i) => r.forEach((on, c) => { if (on && !this.canRoute(i, c)) r[c] = false; }));
+    this.matrix.forEach((matrixRow, rowIndex) => matrixRow.forEach((on, columnIndex) => { if (on && !this.canRoute(rowIndex, columnIndex)) matrixRow[columnIndex] = false; }));
     if (this.activeInput >= IN_POD33) this.selectInput(IN_SOUNDCARD);
     this.syncMonitor();
     this.refresh();
@@ -673,11 +673,11 @@ export class WebRouter {
     if (this.daemonTimer !== null) return;
     const poll = () => {
       fetch(`${this.daemonUrl}/api/bitbuddy`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
         .then((st: { active?: boolean; config?: { pattern?: string }; test_tone?: { active?: boolean } }) => {
           const wasOnline = this.daemonOnline;
           this.daemonOnline = true;
-          if (!wasOnline) { this.syncMonitor(); this.refresh(); this.pushRefs(); } // the full router (and the speakers through HW 1) come back; the REFs as this page has them
+          if (!wasOnline) { this.syncMonitor(); this.refresh(); this.pushReferences(); } // the full router (and the speakers through hardware output 1) come back; the references as this page has them
           // The daemon took over: silence the browser copy so it is only heard once.
           if (!wasOnline) this.audio?.stopBitBuddyGenerator();
           const pat = st.config?.pattern as BitBuddyConfig['pattern'] | undefined;
@@ -692,103 +692,103 @@ export class WebRouter {
           this.goOffline();
         });
     };
-    const pollRx = () => {
+    const pollReceivers = () => {
       // The TAP's AES67 transmitters: their names follow what is routed into them
-      // Only the four keys read here: the whole answer is about 330 kB with the SDPs (XTM#42).
+      // Only the four keys read here: the whole answer is about 330 kilobytes with the SDPs (XTM#42).
       fetch(`${this.daemonUrl}/api/aes67?fields=flow_id,name,multicast_ip,port`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => {
-          const txs: any[] = Array.isArray(d?.transmitters) ? d.transmitters : [];
-          this.tapTx = Object.fromEntries(txs.map((t) => [String(t.flow_id), { name: typeof t.name === 'string' ? t.name : null, addr: `${t.multicast_ip}:${t.port}` }]));
-          this.syncTxNames();
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => {
+          const transmitters: any[] = Array.isArray(reply?.transmitters) ? reply.transmitters : [];
+          this.tapTransmitters = Object.fromEntries(transmitters.map((transmitter) => [String(transmitter.flow_id), { name: typeof transmitter.name === 'string' ? transmitter.name : null, address: `${transmitter.multicast_ip}:${transmitter.port}` }]));
+          this.syncTransmitterNames();
         })
         .catch(() => {});
       fetch(`${this.daemonUrl}/api/aoip/multicast`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => {
-          const sessions: any[] = d?.sap?.sessions ?? [];
-          this.rxStreams = sessions
-            .filter((x) => x.multicast_ip && !x.deleted && !x.own) // never offer this TAP's own transmitters (a loop)
-            .map((x) => ({ id: String(x.session_name || x.id), name: String(x.session_name || x.id), addr: `${x.multicast_ip}:${x.port}` }))
-            .sort((a, b) => a.name.localeCompare(b.name));
-          this.renderRx();
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => {
+          const sessions: any[] = reply?.sap?.sessions ?? [];
+          this.announcedStreams = sessions
+            .filter((stream) => stream.multicast_ip && !stream.deleted && !stream.own) // never offer this TAP's own transmitters (a loop)
+            .map((stream) => ({ id: String(stream.session_name || stream.id), name: String(stream.session_name || stream.id), addr: `${stream.multicast_ip}:${stream.port}` }))
+            .sort((first, second) => first.name.localeCompare(second.name));
+          this.renderReceivers();
         })
         .catch(() => {});
-      // Every audio flow in every MXL domain, nested ones too (a CBC file player's clip-player-audio): /api/mxl's
-      // domains, not /api/status (685 kB, the same domains three times over; 2026-12-11 HAR). Only the keys read
-      // below: the whole /api/mxl is 228 kB and new on every tick for its write heads (2.27 MB/s through the stream,
-      // XTM#42, 2026-12-18); these are about 50 kB and change only when a flow comes, goes or ages. A Tap from before
+      // Every audio flow in every MXL domain, nested ones too (a CBC (Canadian Broadcasting Corporation) file player's clip-player-audio): /api/mxl's
+      // domains, not /api/status (685 kilobytes, the same domains three times over; 2026-12-11 network capture). Only the keys read
+      // below: the whole /api/mxl is 228 kilobytes and new on every tick for its write heads (2.27 MB/s through the stream,
+      // XTM#42, 2026-12-18); these are about 50 kilobytes and change only when a flow comes, goes or ages. A Tap from before
       // fields= sends the whole answer, which reads the same.
       fetch(`${this.daemonUrl}/api/mxl?fields=flow_id,id,label,format,media_type,home,age_sec,active`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => {
-          const own = new Set([...Object.values(RECEIVERS).flatMap((r) => [r.flow, r.rx]), TAB_FLOW]); // the tab's own flow is CH 2 already
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => {
+          const own = new Set([...Object.values(RECEIVERS).flatMap((receiver) => [receiver.flow, receiver.rx]), TAB_FLOW]); // the tab's own flow is channel 2 already
           const seen = new Set<string>();
           const out: RxStream[] = [];
-          for (const [label, dom] of Object.entries<any>(d?.domains ?? {})) {
-            for (const f of dom?.flows ?? []) {
-              const id = String(f?.flow_id ?? f?.id ?? '');
-              const audio = /audio/.test(String(f?.format ?? f?.media_type ?? ''));
-              if (!id || !audio || own.has(id) || seen.has(id) || f.home === false) continue; // a receiver's own flow would loop
+          for (const [label, dom] of Object.entries<any>(reply?.domains ?? {})) {
+            for (const flow of dom?.flows ?? []) {
+              const id = String(flow?.flow_id ?? flow?.id ?? '');
+              const audio = /audio/.test(String(flow?.format ?? flow?.media_type ?? ''));
+              if (!id || !audio || own.has(id) || seen.has(id) || flow.home === false) continue; // a receiver's own flow would loop
               seen.add(id);
               out.push({
-                id: `mxl:${id}`, name: String(f.label || id), addr: String(dom?.label || label), mxl: true,
-                age: typeof f.age_sec === 'number' ? shortAge(f.age_sec) : undefined, idle: f.active === false,
+                id: `mxl:${id}`, name: String(flow.label || id), addr: String(dom?.label || label), mxl: true,
+                age: typeof flow.age_sec === 'number' ? shortAge(flow.age_sec) : undefined, idle: flow.active === false,
               });
             }
           }
-          this.rxMxl = out;
-          this.renderRx();
+          this.mxlStreams = out;
+          this.renderReceivers();
         })
         .catch(() => {});
       fetch(`${this.daemonUrl}/api/router`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => this.readRouter(d))
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => this.readRouter(reply))
         .catch(() => { if (this.routerOnline) { this.routerOnline = false; this.refresh(); } });
       fetch(`${this.daemonUrl}/api/testpoint`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => { const p = d?.point; this.meterPoint = p?.kind && p.ref != null ? `${p.kind}|${p.ref}` : ''; this.renderRx(); })
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => { const point = reply?.point; this.meterPoint = point?.kind && point.ref != null ? `${point.kind}|${point.ref}` : ''; this.renderReceivers(); })
         .catch(() => {});
       fetch(`${this.daemonUrl}/api/receiver`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => {
-          for (const [row, rx] of Object.entries(RECEIVERS)) {
-            const st = d?.[rx.slot];
-            const pt = st?.point;
-            const ref = pt?.ref == null ? undefined : pt.kind === 'mxl' ? `mxl:${pt.ref}` : String(pt.ref);
-            this.rxStatus[+row] = { active: !!st?.active, kind: pt?.kind, status: pt?.status, error: pt?.error, hint: pt?.hint, source: pt?.source, ref, channels: typeof pt?.channel_count === 'number' ? pt.channel_count : undefined, labels: Array.isArray(pt?.channel_labels) ? pt.channel_labels.map(String) : undefined };
-            if (st?.active && ref && !this.rxChoice[+row]) this.rxChoice[+row] = ref;
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => {
+          for (const [row, receiver] of Object.entries(RECEIVERS)) {
+            const st = reply?.[receiver.slot];
+            const point = st?.point;
+            const reference = point?.ref == null ? undefined : point.kind === 'mxl' ? `mxl:${point.ref}` : String(point.ref);
+            this.receiverStatus[+row] = { active: !!st?.active, kind: point?.kind, status: point?.status, error: point?.error, hint: point?.hint, source: point?.source, reference: reference, channels: typeof point?.channel_count === 'number' ? point.channel_count : undefined, labels: Array.isArray(point?.channel_labels) ? point.channel_labels.map(String) : undefined };
+            if (st?.active && reference && !this.receiverChoice[+row]) this.receiverChoice[+row] = reference;
             // Always listening: a chosen stream the TAP is not receiving (restart, reload) is started
-            if (!st?.active && this.rxChoice[+row] && Date.now() - (this.rxStartedAt[+row] ?? 0) > 10000) {
-              this.rxStartedAt[+row] = Date.now();
+            if (!st?.active && this.receiverChoice[+row] && Date.now() - (this.receiverStartedAt[+row] ?? 0) > 10000) {
+              this.receiverStartedAt[+row] = Date.now();
               this.startReceiver(+row);
             }
           }
-          this.rx8?.status(d);
-          this.renderRx();
+          this.eightReceivers?.status(reply);
+          this.renderReceivers();
           this.renderAms();
         })
         .catch(() => {});
-      if (this.rxEl && isShown(this.rxEl)) {
+      if (this.receiversElement && isShown(this.receiversElement)) {
         fetch(`${this.daemonUrl}/api/ams81`, { cache: 'no-store' })
-          .then((r) => (r.ok ? r.json() : Promise.reject()))
-          .then((d) => { this.ams81 = d ?? {}; this.renderAms(); })
+          .then((response) => (response.ok ? response.json() : Promise.reject()))
+          .then((reply) => { this.ams81 = reply ?? {}; this.renderAms(); })
           .catch(() => {});
       }
     };
     poll();
-    pollRx();
+    pollReceivers();
     // Lazy flow (user, 2026-12-07: "ditto no bit buddy"): the Bit Buddy is asked for only while something showing it
     // is on screen (the router, its receivers, the XTM-4, the M452S); otherwise the flow's own line says whether the
     // TAP is there, and an offline TAP is looked for every 7th tick (10.5 s).
     onTapLink((online) => { if (!online && this.daemonOnline) this.goOffline(); });
     this.daemonTimer = window.setInterval(() => {
-      const shown = isShown(this.container) || (!!this.rxEl && isShown(this.rxEl))
-        || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((e) => isShown(e));
+      const shown = isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement))
+        || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((element) => isShown(element));
       // shown: every other tick (3 s; user, 2026-12-09: "why so many calls")
       ++this.bbIdle;
       if ((shown && this.bbIdle % 2 === 0) || (!this.daemonOnline && this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
-      if (isShown(this.container) || (!!this.rxEl && isShown(this.rxEl)) || [...document.querySelectorAll('#mxlStage')].some((e) => isShown(e))) pollRx();
+      if (isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement)) || [...document.querySelectorAll('#mxlStage')].some((element) => isShown(element))) pollReceivers();
       this.syncTabUplink(); // the tab shared or unshared, the TAP gone: no network, only a look
     }, 1500);
   }
@@ -799,7 +799,7 @@ export class WebRouter {
    * Why: the names show as the screens of the modules.
    */
   private dotNames(root: ParentNode): void {
-    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', FAN_COLS));
+    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((element) => setDotName(element, element.textContent ?? '', FAN_COLS));
     this.renderWhat();
   }
 
@@ -809,71 +809,71 @@ export class WebRouter {
    * Why: the user names each input.
    */
   private renameInput(row: number): void {
-    const c = INPUTS[row];
-    if (!c) return;
-    askAlias(`${c.tag} ${c.name}`, this.inAlias[row] ?? '', this.inAlias, (v) => {
-      this.inAlias[row] = v;
+    const channel = INPUTS[row];
+    if (!channel) return;
+    askAlias(`${channel.tag} ${channel.name}`, this.inAlias[row] ?? '', this.inAlias, (alias) => {
+      this.inAlias[row] = alias;
       try { localStorage.setItem(IN_ALIAS_KEY, JSON.stringify(this.inAlias)); } catch { /* ignore */ }
       window.dispatchEvent(new CustomEvent('wr-input-names'));
       this.renderWhat();
-      this.syncTxNames();
+      this.syncTransmitterNames();
       this.refresh();
     });
   }
 
   /**
-   * The RX-8's lines (the RX-8 module's, else as this browser last kept them): [line, stream ref, name].
+   * The RX-8's lines (the RX-8 module's, else as this browser last kept them): [line, stream reference, name].
    *
    * Why: the input pickers list the RX-8 lines.
    */
-  private rxLines(): [number, string, string][] {
-    if (this.rx8) return this.rx8.picks().map((p) => [p.n, p.ref, p.name]);
+  private receiverLines(): [number, string, string][] {
+    if (this.eightReceivers) return this.eightReceivers.picks().map((pick) => [pick.n, pick.ref, pick.name]);
     try {
-      const c: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'), a: string[] = JSON.parse(localStorage.getItem('wr.rx8Alias') || '[]');
-      return c.map((ref, n) => [n, ref, a[n] || this.rxName(ref) || ref] as [number, string, string]).filter(([, ref]) => ref);
+      const choices: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'), aliases: string[] = JSON.parse(localStorage.getItem('wr.rx8Alias') || '[]');
+      return choices.map((reference, lineIndex) => [lineIndex, reference, aliases[lineIndex] || this.streamName(reference) || reference] as [number, string, string]).filter(([, reference]) => reference);
     } catch { return []; }
   }
 
   /**
-   * What any input can receive (user, 2026-12-09: "i want to be able to rx anything"): the RX-8's lines, every stream.
+   * What any input can receive (user, 2026-12-09: `"i want to be able to rx anything"`): the RX-8's lines, every stream.
    *
    * Why: each input can receive a stream.
    */
-  private rxOptions(row: number): string {
-    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-    const lines = this.rxLines();
+  private receiverOptions(row: number): string {
+    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
+    const lines = this.receiverLines();
     // the row's own line kept listed while it receives, even before the TAP names it
     const own = ROW_RX[row];
-    const ln = own !== undefined && !lines.some(([n]) => n === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
-    return (ln.length ? `<optgroup label="RECEIVERS">${ln.map(([n, , name]) => `<option value="rx8:${n}">RX ${n + 1} ${esc(name)}</option>`).join('')}</optgroup>` : '')
+    const shownLines = own !== undefined && !lines.some(([lineIndex]) => lineIndex === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
+    return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${lineIndex}">RX ${lineIndex + 1} ${escapeHtml(name)}</option>`).join('')}</optgroup>` : '')
       // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
-      + (this.rxStreams.length ? `<optgroup label="AES67 / SAP">${this.rxStreams.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
-      + (mxlListed() ? (this.rxMxl.length ? `<optgroup label="MXL">${this.rxMxl.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
-        : this.rxMxl.length ? `<option value="__more">More: ${this.rxMxl.length} MXL flows…</option>` : '');
+      + (this.announcedStreams.length ? `<optgroup label="AES67 / SAP">${this.announcedStreams.map((stream) => `<option value="rxs:${escapeHtml(stream.id)}">${escapeHtml(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
+      + (mxlListed() ? (this.mxlStreams.length ? `<optgroup label="MXL">${this.mxlStreams.map((stream) => `<option value="rxs:${escapeHtml(stream.id)}">${escapeHtml(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
+        : this.mxlStreams.length ? `<option value="__more">More: ${this.mxlStreams.length} MXL flows…</option>` : '');
   }
 
   /**
-   * Input `row` receives: an RX-8 line (rx8:n), or a stream (rxs:ref) taken by the RX-8 line under the row (line row +
+   * Input `row` receives: an RX-8 line (rx8:n), or a stream (rxs:reference) taken by the RX-8 line under the row (line row +
    * 1).
    *
    * Why: a pick of a stream on an input starts its receiver.
    */
-  private receiveOn(row: number, v: string): void {
-    let n: number;
-    if (v.startsWith('rx8:')) n = +v.slice(4);
+  private receiveOn(row: number, value: string): void {
+    let lineIndex: number;
+    if (value.startsWith('rx8:')) lineIndex = +value.slice(4);
     else {
-      n = row;
-      const ref = v.slice(4);
-      if (this.rx8) this.rx8.assign(n, ref);
+      lineIndex = row;
+      const reference = value.slice(4);
+      if (this.eightReceivers) this.eightReceivers.assign(lineIndex, reference);
       else {
-        try { const c: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'); c[n] = ref; localStorage.setItem('wr.rx8Choice', JSON.stringify(c)); } catch { /* ignore */ }
-        this.post('/api/receiver', { ...this.rxBody(7, ref), slot: `rx${n + 1}` });
+        try { const choices: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'); choices[lineIndex] = reference; localStorage.setItem('wr.rx8Choice', JSON.stringify(choices)); } catch { /* ignore */ }
+        this.post('/api/receiver', { ...this.receiverBody(7, reference), slot: `rx${lineIndex + 1}` });
       }
     }
-    ROW_RX[row] = n;
+    ROW_RX[row] = lineIndex;
     saveRowRx();
     // its routes now carry the received stream (the TAP's router outputs take the row's flow)
-    for (let c = OUT_ROUTER; c < OUT_ROUTER + ROUTER_OUTS; c++) if (this.matrix[row]?.[c]) this.sendRouter(c);
+    for (let column = OUT_ROUTER; column < OUT_ROUTER + ROUTER_OUTS; column++) if (this.matrix[row]?.[column]) this.sendRouter(column);
     this.inPickKey = '';
     this.selectInput(row);
     this.renderWhat();
@@ -884,13 +884,13 @@ export class WebRouter {
    *
    * Why: each input picks its own source.
    */
-  private pickInput(row: number, v: string): void {
+  private pickInput(row: number, value: string): void {
     if (row === IN_TAB) {
-      if (v === '__share') { this.audio?.connectSystemAudio('browser', true); this.selectInput(IN_TAB); }
+      if (value === '__share') { this.audio?.connectSystemAudio('browser', true); this.selectInput(IN_TAB); }
     } else if (isPod33Row(row)) {
-      if (v !== '') this.setPod33Output(row - IN_POD33, { freq: +v, freqR: undefined });
+      if (value !== '') this.setPod33Output(row - IN_POD33, { freq: +value, freqR: undefined });
     } else if (row === IN_BITBUDDY) {
-      if (v) this.setBitBuddyConfig({ pattern: v as BitBuddyConfig['pattern'] });
+      if (value) this.setBitBuddyConfig({ pattern: value as BitBuddyConfig['pattern'] });
     }
     this.inPickKey = '';
     this.renderWhat();
@@ -904,16 +904,16 @@ export class WebRouter {
    * Why: the selectors follow what the Tap offers.
    */
   private renderInPicks(): void {
-    const b = this.bitBuddyConfig;
-    const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, b.pattern, b.tone, b.fileName ?? '', ROW_RX, this.rxAll().map((x) => x.id), this.rxLines()]);
+    const bitBuddy = this.bitBuddyConfig;
+    const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, bitBuddy.pattern, bitBuddy.tone, bitBuddy.fileName ?? '', ROW_RX, this.allStreams().map((stream) => stream.id), this.receiverLines()]);
     const fresh = key !== this.inPickKey;
     this.inPickKey = key;
-    INPUTS.forEach((_, r) => {
-      if (!isRxRow(r)) this.container.querySelectorAll(`[data-in-alias="${r}"]`).forEach((a) => renderAlias(a, this.inAlias[r] ?? ''));
-      if (r === IN_SOUNDCARD) { if (fresh) this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel)); return; }
-      if (isRxRow(r)) return;
+    INPUTS.forEach((_, rowIndex) => {
+      if (!isRxRow(rowIndex)) this.container.querySelectorAll(`[data-in-alias="${rowIndex}"]`).forEach((aliasElement) => renderAlias(aliasElement, this.inAlias[rowIndex] ?? ''));
+      if (rowIndex === IN_SOUNDCARD) { if (fresh) this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((picker) => this.fillScPick(picker)); return; }
+      if (isRxRow(rowIndex)) return;
       // both racks' M498s (the second a mirror)
-      this.container.querySelectorAll<HTMLSelectElement>(`select[data-in-pick="${r}"]`).forEach((sel) => this.fillInPick(sel, r, fresh));
+      this.container.querySelectorAll<HTMLSelectElement>(`select[data-in-pick="${rowIndex}"]`).forEach((picker) => this.fillInPick(picker, rowIndex, fresh));
     });
   }
 
@@ -921,31 +921,31 @@ export class WebRouter {
    * One M498 selector's list (input `r`), when what it offers changed. Why: the list is made again only when it
    * changed.
    */
-  private fillInPick(sel: HTMLSelectElement, r: number, fresh: boolean): void {
-    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-    const hz = (f: number) => (!f ? 'Silence' : f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
-    const b = this.bitBuddyConfig;
+  private fillInPick(picker: HTMLSelectElement, rowIndex: number, fresh: boolean): void {
+    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
+    const hertzText = (frequency: number) => (!frequency ? 'Silence' : frequency >= 1000 ? `${frequency / 1000} kHz` : `${frequency} Hz`);
+    const bitBuddy = this.bitBuddyConfig;
     {
       // (a selector drawn since the lists were last made is filled too: the router redraws its markup)
-      if (document.activeElement === sel || (!fresh && sel.dataset.filled)) return;
-      sel.dataset.filled = '1';
-      let opts: [string, string][] = [], cur = '';
-      if (r === IN_TAB) {
-        opts = [['tab', this.tabInfo?.title || 'Nothing shared'], ['__share', 'Share a tab…']];
-        cur = 'tab';
-      } else if (isPod33Row(r)) {
-        const o = this.pod33Outputs[r - IN_POD33];
-        const lvl = o.levelDb > -100 ? ` ${o.levelDb}` : '';
-        const list = POD_HZ.includes(o.freq) ? POD_HZ : [o.freq, ...POD_HZ];
-        opts = list.map((f) => [String(f), `REF ${r - IN_POD33 + 1} ${hz(f).replace(" ", "")}${f ? lvl : ''}`]);
-        cur = String(o.freq);
-      } else if (r === IN_BITBUDDY) {
-        opts = BIT_PATTERNS.filter(([p]) => p !== 'file' || b.fileName).map(([p, l]) => [p, p === 'tone' ? `Tone ${hz(b.tone)}` : p === 'file' ? b.fileName || l : l]);
-        cur = b.pattern;
+      if (document.activeElement === picker || (!fresh && picker.dataset.filled)) return;
+      picker.dataset.filled = '1';
+      let options: [string, string][] = [], current = '';
+      if (rowIndex === IN_TAB) {
+        options = [['tab', this.tabInfo?.title || 'Nothing shared'], ['__share', 'Share a tab…']];
+        current = 'tab';
+      } else if (isPod33Row(rowIndex)) {
+        const output = this.pod33Outputs[rowIndex - IN_POD33];
+        const levelText = output.levelDb > -100 ? ` ${output.levelDb}` : '';
+        const list = POD_FREQUENCIES.includes(output.freq) ? POD_FREQUENCIES : [output.freq, ...POD_FREQUENCIES];
+        options = list.map((frequency) => [String(frequency), `REF ${rowIndex - IN_POD33 + 1} ${hertzText(frequency).replace(" ", "")}${frequency ? levelText : ''}`]);
+        current = String(output.freq);
+      } else if (rowIndex === IN_BITBUDDY) {
+        options = BIT_PATTERNS.filter(([pattern]) => pattern !== 'file' || bitBuddy.fileName).map(([pattern, label]) => [pattern, pattern === 'tone' ? `Tone ${hertzText(bitBuddy.tone)}` : pattern === 'file' ? bitBuddy.fileName || label : label]);
+        current = bitBuddy.pattern;
       }
-      if (ROW_RX[r] !== undefined) cur = `rx8:${ROW_RX[r]}`;
-      sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('') + this.rxOptions(r);
-      sel.value = cur;
+      if (ROW_RX[rowIndex] !== undefined) current = `rx8:${ROW_RX[rowIndex]}`;
+      picker.innerHTML = options.map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('') + this.receiverOptions(rowIndex);
+      picker.value = current;
     }
   }
 
@@ -957,14 +957,14 @@ export class WebRouter {
    */
   private renderWhat(): void {
     this.renderInPicks();
-    INPUTS.forEach((_, r) => {
-      if (isRxRow(r)) return;
+    INPUTS.forEach((_, rowIndex) => {
+      if (isRxRow(rowIndex)) return;
       // receiving: the RX-8 line's name
-      if (ROW_RX[r] !== undefined) { const l = this.rxLines().find(([n]) => n === ROW_RX[r]); this.setWhat(r, `RX ${ROW_RX[r] + 1} ${l?.[2] ?? ''}`.trim()); return; }
-      if (r === IN_TAB) { this.setWhat(r, this.tabInfo?.title || 'nothing shared'); return; }
-      const what = this.sourceName(r);
-      const name = INPUTS[r].name;
-      this.setWhat(r, r === IN_SOUNDCARD && what === name ? 'Default input' : what.startsWith(name) ? what.slice(name.length).trim() || '—' : what);
+      if (ROW_RX[rowIndex] !== undefined) { const line = this.receiverLines().find(([lineIndex]) => lineIndex === ROW_RX[rowIndex]); this.setWhat(rowIndex, `RX ${ROW_RX[rowIndex] + 1} ${line?.[2] ?? ''}`.trim()); return; }
+      if (rowIndex === IN_TAB) { this.setWhat(rowIndex, this.tabInfo?.title || 'nothing shared'); return; }
+      const what = this.sourceName(rowIndex);
+      const name = INPUTS[rowIndex].name;
+      this.setWhat(rowIndex, rowIndex === IN_SOUNDCARD && what === name ? 'Default input' : what.startsWith(name) ? what.slice(name.length).trim() || '—' : what);
     });
   }
 
@@ -981,20 +981,20 @@ export class WebRouter {
     // M498 (the same eight inputs: the second a mirror, picked and named on either) and eight output modules, one
     // output each, its meter on top; the second rack starts a tab of its own (ROUTER 2), in APK.audio the rack under
     // the first. A key per input in each module, one lit, in the input's resistor colour.
-    const part = (n: 1 | 2, outs: number[]) => {
-      const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((i) => `<col class="wr-col-s${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
-      const top = `<tr class="wr-mod-top">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
-      const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outs.map((a) => outputFoot(a, this.pod33LowHz)).join('')}</tr>`;
+    const part = (partNumber: 1 | 2, outs: number[]) => {
+      const columns = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((outputIndex) => `<col class="wr-col-s${outputIndex >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
+      const top = `<tr class="wr-mod-top">${M498_TOP}${outs.map((outputIndex) => outputTop(outputIndex)).join('')}</tr>`;
+      const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outs.map((outputIndex) => outputFoot(outputIndex, this.pod33LowHertz)).join('')}</tr>`;
       const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
-              ${outs.map((a) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
+              ${outs.map((outputIndex) => this.renderOutputCell(OUTPUTS[outputIndex], outputIndex)).join('')}
             </tr>`;
-      const body = INPUTS.map((c, k) => this.renderInputRow(c, k, outs, n === 2)).join('');
+      const body = INPUTS.map((channel, rowIndex) => this.renderInputRow(channel, rowIndex, outs, partNumber === 2)).join('');
       return `
-          <div class="wr-wire-wrap wr-part-${n}"${n === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${INPUTS.length};--wr-n-off:${IN_POD33}">
+          <div class="wr-wire-wrap wr-part-${partNumber}"${partNumber === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${INPUTS.length};--wr-n-off:${IN_POD33}">
           <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
-          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix bucket ${n}: inputs down, outputs across">
-            ${cols}<thead>${top}${heads}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>
+          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix bucket ${partNumber}: inputs down, outputs across">
+            ${columns}<thead>${top}${heads}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>
           </table>
           </div>`;
     };
@@ -1015,10 +1015,10 @@ export class WebRouter {
    *
    * Why: each row of the grid starts with its input.
    */
-  private renderInputRow(c: RouterChannel, idx: number, outs: number[], mirror = false): string {
+  private renderInputRow(channel: RouterChannel, rowIndex: number, outs: number[], mirror = false): string {
     // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
-    return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(c, idx, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', idx, tag, 'crop'))}${crosspointCells(c, idx, outs)}</tr>`;
+    return `<tr class="wr-grid-row${rowIndex >= IN_POD33 ? ' wr-tap-only' : ''}">
+      ${m498Cells(channel, rowIndex, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', rowIndex, tag, 'crop'))}${crosspointCells(channel, rowIndex, outs)}</tr>`;
   }
 
   /**
@@ -1026,25 +1026,25 @@ export class WebRouter {
    *
    * Why: each output module shows its meter.
    */
-  private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
+  private renderOutputCell(channel: RouterChannel, outputIndex: number, cell: 'th' | 'td' = 'th'): string {
     // the window only (the MP8's crop), the tape stuck across its foot: no bezel under it (user, 2026-12-12: "i would
     // like masking tape to be on top of the meter movement", "then the row 1 buttons can move up")
-    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over, 'crop'));
+    return outputCell(channel, outputIndex, cell, this.pod33LowHertz, (over) => this.meterPair('wrOut', outputIndex, over, 'crop'));
   }
 
   /** the channel-bar boxes, found again only when the router's markup changed (not every frame: 2026-12-10, a page
    *  too busy to read the TAP's flow) */
-  private chBoxes: HTMLElement[] = [];
+  private channelBoxes: HTMLElement[] = [];
   /** the crosspoint keys, likewise */
-  private xpKeys: HTMLElement[] = [];
+  private crosspointKeys: HTMLElement[] = [];
   /**
    * Gives the boxes of the channel bars, found again only when the markup changed. Why: a search on each frame costs
    * too much.
    */
-  private chBars(): HTMLElement[] {
-    if (!this.chBoxes.length || !this.chBoxes[0].isConnected || !this.chBoxes[this.chBoxes.length - 1].isConnected)
-      this.chBoxes = [...this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]')];
-    return this.chBoxes;
+  private channelBars(): HTMLElement[] {
+    if (!this.channelBoxes.length || !this.channelBoxes[0].isConnected || !this.channelBoxes[this.channelBoxes.length - 1].isConnected)
+      this.channelBoxes = [...this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]')];
+    return this.channelBoxes;
   }
   /**
    * Draws a bar for each channel of a receiver row (5.1 / 7.1 named by speaker), only when its stream has more than two
@@ -1053,42 +1053,42 @@ export class WebRouter {
    * Why: a stream with more than two channels shows each channel.
    */
   private drawChannelBars(): void {
-    this.chBars().forEach((box) => {
-      const dbs = box.dataset.outch !== undefined ? this.outCh[+box.dataset.outch] : this.srcCh[+box.dataset.chbars!];
+    this.channelBars().forEach((box) => {
+      const levels = box.dataset.outch !== undefined ? this.outputChannels[+box.dataset.outch] : this.sourceChannels[+box.dataset.chbars!];
       // written only when it changes: each write of `hidden`, even the same value, makes a style recalc (XTM #76)
-      if (box.hidden !== !dbs) box.hidden = !dbs;
-      if (!dbs) return;
-      if (box.childElementCount !== dbs.length) {
-        const names = SPEAKERS[dbs.length];
-        box.innerHTML = dbs.map((_, c) => `<i title="${names?.[c] ?? `CH ${c + 1}`}"></i>`).join('');
+      if (box.hidden !== !levels) box.hidden = !levels;
+      if (!levels) return;
+      if (box.childElementCount !== levels.length) {
+        const names = SPEAKERS[levels.length];
+        box.innerHTML = levels.map((_, channelIndex) => `<i title="${names?.[channelIndex] ?? `CH ${channelIndex + 1}`}"></i>`).join('');
       }
       // VU (0 = -18 dBFS) over -40 … +3
       // only a changed height is written: an unchanged one still costs a style recalculation
-      dbs.forEach((v, c) => {
-        const el = box.children[c] as HTMLElement, h = `${Math.max(0, Math.min(100, ((v + 40) / 43) * 100)).toFixed(0)}%`;
-        if (el.dataset.h !== h) { el.dataset.h = h; el.style.setProperty('--h', h); }
+      levels.forEach((level, channelIndex) => {
+        const bar = box.children[channelIndex] as HTMLElement, height = `${Math.max(0, Math.min(100, ((level + 40) / 43) * 100)).toFixed(0)}%`;
+        if (bar.dataset.h !== height) { bar.dataset.h = height; bar.style.setProperty('--h', height); }
       });
     });
   }
 
   /**
-   * A stereo VU of POD-33 reference tone `n` (0-3) drawn into `host` (the Ref Tones page): the same meter as its router
+   * A stereo VU of POD-33 reference tone `referenceIndex` (0-3) drawn into `host` (the `Ref Tones` page): the same meter as its router
    * strip, at the level the tone is set to while the POD-33 runs. Returns the per-frame redraw.
    *
-   * Why: the Ref Tones page shows the meter of each REF.
+   * Why: the `Ref Tones` page shows the meter of each reference.
    */
-  refToneMeter(host: HTMLElement, n: number): () => void {
-    let l: Element | null = null, r: Element | null = null, p: Element | null = null;
+  refToneMeter(host: HTMLElement, referenceIndex: number): () => void {
+    let left: Element | null = null, right: Element | null = null, phase: Element | null = null;
     return () => {
       if (!host.firstElementChild) {
         installKnobDefs();
-        host.innerHTML = this.meterPair('wrRef', n);
-        l = host.querySelector(`#wrRefNeedleL${n}`);
-        r = host.querySelector(`#wrRefNeedleR${n}`);
-        p = host.querySelector(`#wrRefNeedleP${n}`);
+        host.innerHTML = this.meterPair('wrRef', referenceIndex);
+        left = host.querySelector(`#wrRefNeedleL${referenceIndex}`);
+        right = host.querySelector(`#wrRefNeedleR${referenceIndex}`);
+        phase = host.querySelector(`#wrRefNeedleP${referenceIndex}`);
       }
-      const db: [number, number] = this.pod33On[n] ? this.pod33Db(n) : [-60, -60];
-      this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]), p, this.rowPhase(IN_POD33 + n, db, null));
+      const levels: [number, number] = this.pod33On[referenceIndex] ? this.pod33Decibels(referenceIndex) : [-60, -60];
+      this.setMeter(left ?? undefined, right ?? undefined, clampDb(levels[0]), clampDb(levels[1]), phase, this.rowPhase(IN_POD33 + referenceIndex, levels, null));
     };
   }
 
@@ -1096,8 +1096,8 @@ export class WebRouter {
    * The strip's meter: the small square VU, `tag` on the black of its case. Why: the inputs and the outputs use the
    * same meter.
    */
-  private meterPair(prefix: string, idx: number, tag = '', short: boolean | 'crop' = false): string {
-    return renderSquareMeterPair(prefix, idx, tag, short);
+  private meterPair(prefix: string, index: number, tag = '', short: boolean | 'crop' = false): string {
+    return renderSquareMeterPair(prefix, index, tag, short);
   }
 
   // ───────────────────────────── events ─────────────────────────────
@@ -1109,88 +1109,88 @@ export class WebRouter {
   private attachEvents(): void {
     const root = this.container;
     // One delegated listener: every control carries a data-* attribute.
-    root.addEventListener('input', (e) => {
-      const t = e.target as HTMLInputElement;
-      if (t.dataset?.outLevel !== undefined) this.setSpeakerLevel(parseFloat(t.value));
+    root.addEventListener('input', (inputEvent) => {
+      const target = inputEvent.target as HTMLInputElement;
+      if (target.dataset?.outLevel !== undefined) this.setSpeakerLevel(parseFloat(target.value));
     });
     // a piece of masking tape on an output meter's black (output-module.ts outTapes)
-    root.addEventListener('click', (e) => { chinClick(e, outTapes); }, true);
-    // Ctrl+Z (⌘Z): the last route a hand changed, back (not while typing in a field)
-    document.addEventListener('keydown', (e) => {
-      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
-      if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    root.addEventListener('click', (clickEvent) => { chinClick(clickEvent, outTapes); }, true);
+    // Control+Z (⌘Z): the last route a hand changed, back (not while typing in a field)
+    document.addEventListener('keydown', (keyEvent) => {
+      if (keyEvent.key.toLowerCase() !== 'z' || !(keyEvent.ctrlKey || keyEvent.metaKey) || keyEvent.shiftKey || keyEvent.altKey) return;
+      if ((keyEvent.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
       if (!root.getClientRects().length && !document.querySelector('#monitorStage .wr-hp-mod')?.getClientRects().length) return;
-      if (this.undoRoute()) e.preventDefault();
+      if (this.undoRoute()) keyEvent.preventDefault();
     });
-    root.addEventListener('keydown', (e) => {
-      const al = (e.target as HTMLElement).closest<HTMLElement>('[data-in-alias]');
-      if (!al || (e.key !== 'Enter' && e.key !== ' ')) return;
-      e.preventDefault();
+    root.addEventListener('keydown', (keyEvent) => {
+      const al = (keyEvent.target as HTMLElement).closest<HTMLElement>('[data-in-alias]');
+      if (!al || (keyEvent.key !== 'Enter' && keyEvent.key !== ' ')) return;
+      keyEvent.preventDefault();
       this.renameInput(+al.dataset.inAlias!);
     });
-    root.addEventListener('change', (e) => {
-      const t = e.target as HTMLSelectElement;
+    root.addEventListener('change', (changeEvent) => {
+      const target = changeEvent.target as HTMLSelectElement;
       // "More: n MXL flows…": every picker lists them from now on (the AES67 / SAP streams first)
-      if (t.value === '__more') {
-        if (t.dataset?.rxPick !== undefined) showMoreStreams(t, this.rxChoice[+t.dataset.rxPick] ?? '', () => { this.rxKey = ''; this.renderRx(); });
-        else if (t.dataset?.inPick !== undefined) {
-          const r = +t.dataset.inPick;
-          showMoreStreams(t, ROW_RX[r] !== undefined ? `rx8:${ROW_RX[r]}` : '', () => { this.inPickKey = ''; this.renderInPicks(); });
+      if (target.value === '__more') {
+        if (target.dataset?.rxPick !== undefined) showMoreStreams(target, this.receiverChoice[+target.dataset.rxPick] ?? '', () => { this.receiverKey = ''; this.renderReceivers(); });
+        else if (target.dataset?.inPick !== undefined) {
+          const rowIndex = +target.dataset.inPick;
+          showMoreStreams(target, ROW_RX[rowIndex] !== undefined ? `rx8:${ROW_RX[rowIndex]}` : '', () => { this.inPickKey = ''; this.renderInPicks(); });
         }
         return;
       }
-      if (t.dataset?.rxPick !== undefined) this.setReceiver(+t.dataset.rxPick, t.value);
-      // any input receives (user, 2026-12-09: "i want to be able to rx anything"): an RX-8 line or a stream
-      if (t.dataset?.inPick !== undefined && t.dataset.rxPick === undefined && /^rx[8s]:/.test(t.value)) { this.receiveOn(+t.dataset.inPick, t.value); return; }
-      if (t.dataset?.inPick !== undefined && ROW_RX[+t.dataset.inPick] !== undefined) { delete ROW_RX[+t.dataset.inPick]; saveRowRx(); this.inPickKey = ''; }
-      if (t.dataset?.scPick !== undefined) { this.setSoundCard(t.value); this.renderWhat(); }
-      else if (t.dataset?.inPick !== undefined && t.dataset.rxPick === undefined) this.pickInput(+t.dataset.inPick, t.value);
+      if (target.dataset?.rxPick !== undefined) this.setReceiver(+target.dataset.rxPick, target.value);
+      // any input receives (user, 2026-12-09: `"i want to be able to rx anything"`): an RX-8 line or a stream
+      if (target.dataset?.inPick !== undefined && target.dataset.rxPick === undefined && /^rx[8s]:/.test(target.value)) { this.receiveOn(+target.dataset.inPick, target.value); return; }
+      if (target.dataset?.inPick !== undefined && ROW_RX[+target.dataset.inPick] !== undefined) { delete ROW_RX[+target.dataset.inPick]; saveRowRx(); this.inPickKey = ''; }
+      if (target.dataset?.scPick !== undefined) { this.setSoundCard(target.value); this.renderWhat(); }
+      else if (target.dataset?.inPick !== undefined && target.dataset.rxPick === undefined) this.pickInput(+target.dataset.inPick, target.value);
     });
-    root.addEventListener('click', (e) => {
-      const el = e.target as HTMLElement;
-      if (el.closest('[data-rx-open]')) { this.onOpenReceivers?.(); return; }
-      const al = el.closest<HTMLElement>('[data-in-alias]');
+    root.addEventListener('click', (clickEvent) => {
+      const element = clickEvent.target as HTMLElement;
+      if (element.closest('[data-rx-open]')) { this.onOpenReceivers?.(); return; }
+      const al = element.closest<HTMLElement>('[data-in-alias]');
       if (al && root.contains(al)) { this.renameInput(+al.dataset.inAlias!); return; }
       // Clicking an input strip (not its picker) plays that input
-      const strip = el.closest<HTMLElement>('.wr-in-strip[data-in-idx], .wr-in-meter[data-in-idx]');
-      if (strip && !el.closest('select') && root.contains(strip)) {
-        // Ctrl-click (⌘) CH 2: share a new tab (a plain click keeps the one shared)
-        if (+strip.dataset.inIdx! === IN_TAB && (e.ctrlKey || e.metaKey)) this.audio?.connectSystemAudio('browser', true);
+      const strip = element.closest<HTMLElement>('.wr-in-strip[data-in-idx], .wr-in-meter[data-in-idx]');
+      if (strip && !element.closest('select') && root.contains(strip)) {
+        // Control-click (⌘) channel 2: share a new tab (a plain click keeps the one shared)
+        if (+strip.dataset.inIdx! === IN_TAB && (clickEvent.ctrlKey || clickEvent.metaKey)) this.audio?.connectSystemAudio('browser', true);
         this.selectInput(+strip.dataset.inIdx!);
         return;
       }
-      const t = el.closest('button');
-      if (!t || !root.contains(t)) return;
-      const d = t.dataset;
-      if (d.fbRow !== undefined) return this.toggleFallback(+d.fbRow, +d.fbCol!);
+      const button = element.closest('button');
+      if (!button || !root.contains(button)) return;
+      const data = button.dataset;
+      if (data.fbRow !== undefined) return this.toggleFallback(+data.fbRow, +data.fbCol!);
       // a lit crosspoint pressed again does nothing (product review S10, XTM#51: one click emptied a route): OFF empties it
-      if (d.row !== undefined) {
-        const row = +d.row, col = +(d.col ?? 0);
-        if (this.matrix[row]?.[col]) return;
-        this.onFb.delete(col); this.remember(col); this.toggleCrosspoint(row, col);
-        if (this.matrix[row]?.[col]) this.sayRoute(row, col, 'routed (Ctrl+Z to undo)');
+      if (data.row !== undefined) {
+        const row = +data.row, column = +(data.col ?? 0);
+        if (this.matrix[row]?.[column]) return;
+        this.onFallback.delete(column); this.remember(column); this.toggleCrosspoint(row, column);
+        if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed (Ctrl+Z to undo)');
         return;
       }
-      if (d.offCol !== undefined) {
-        const kb = document.activeElement === t;
-        this.outputOff(+d.offCol);
+      if (data.offCol !== undefined) {
+        const fromKeyboard = document.activeElement === button;
+        this.outputOff(+data.offCol);
         // OFF greys out and drops the focus: the keyboard stays in the grid (XTM #180)
-        if (kb) requestAnimationFrame(() => keepGridFocus(t));
+        if (fromKeyboard) requestAnimationFrame(() => keepGridFocus(button));
         return;
       }
-      if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
-      if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
-      if (d.lowHz !== undefined) {
-        this.pod33LowHz = this.pod33LowHz === 400 ? 100 : 400;
-        this.post('/api/mxl/low_tone', { hz: this.pod33LowHz }); // the TAP's X67-3 flow follows
-        const el = root.querySelector('#wrLowHz');
-        setDotName(el, `${this.pod33LowHz} Hz`, NAME_COLS);
-        this.syncTxNames();
+      if (data.inIdx !== undefined) return this.selectInput(+data.inIdx);
+      if (data.outDim !== undefined) return this.toggleOut('dim', +data.outDim);
+      if (data.lowHz !== undefined) {
+        this.pod33LowHertz = this.pod33LowHertz === 400 ? 100 : 400;
+        this.post('/api/mxl/low_tone', { hz: this.pod33LowHertz }); // the TAP's X67-3 flow follows
+        const element = root.querySelector('#wrLowHz');
+        setDotName(element, `${this.pod33LowHertz} Hz`, NAME_COLS);
+        this.syncTransmitterNames();
         return;
       }
-      if (d.openFlow !== undefined) {
-        const col = +d.openFlow;
-        const flow = MXL_FLOW[col];
+      if (data.openFlow !== undefined) {
+        const column = +data.openFlow;
+        const flow = MXL_FLOW[column];
         if (flow) this.onOpenFlow?.(flow);
         return;
       }
@@ -1205,125 +1205,125 @@ export class WebRouter {
    *
    * Why: the API hover shows the call for each control.
    */
-  private apiOf(el: Element): ApiTarget | null {
-    const hw = this.hw?.apiOf(el);
-    if (hw) return hw;
-    const h = el as HTMLElement;
-    if (this.rxEl?.contains(el)) return this.rxApiOf(h);
-    return this.container.contains(el) ? this.gridApiOf(h) : null;
+  private apiOf(element: Element): ApiTarget | null {
+    const hardwareTarget = this.hardware?.apiOf(element);
+    if (hardwareTarget) return hardwareTarget;
+    const htmlElement = element as HTMLElement;
+    if (this.receiversElement?.contains(element)) return this.receiverApiOf(htmlElement);
+    return this.container.contains(element) ? this.gridApiOf(htmlElement) : null;
   }
 
   /** The crosspoint grid and its input strips. Why: apiOf calls it for the grid. */
-  private gridApiOf(h: HTMLElement): ApiTarget | null {
+  private gridApiOf(element: HTMLElement): ApiTarget | null {
     const module = 'M498 Web Router';
     const does = 'Inputs down; the meter\'s INPUT 1–4 and the X67 transmitters across. One input per output.';
     const local = (control: string, value: string, path: string, range?: string): ApiTarget => ({ module, does, control, value, range, method: 'LOCAL', path });
-    if (h.matches('button.wr-matrix-btn[data-row][data-col]')) {
-      const row = +h.dataset.row!, col = +h.dataset.col!;
-      const on = this.matrix[row][col], ok = this.canRoute(row, col);
-      const control = `${INPUTS[row].tag} ${INPUTS[row].name} → ${OUTPUTS[col].tag}`;
+    if (element.matches('button.wr-matrix-btn[data-row][data-col]')) {
+      const row = +element.dataset.row!, column = +element.dataset.col!;
+      const on = this.matrix[row][column], ok = this.canRoute(row, column);
+      const control = `${INPUTS[row].tag} ${INPUTS[row].name} → ${OUTPUTS[column].tag}`;
       const value = !ok ? (this.daemonOnline ? 'not this input' : 'needs the TAP') : on ? 'made' : 'open';
-      const flow = MXL_FLOW[col];
-      if (col < METERS || !flow) {
-        return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per output; OFF empties it'),
-          js: `xtmWebRouter.toggleCrosspoint(${row}, ${col})` };
+      const flow = MXL_FLOW[column];
+      if (column < METERS || !flow) {
+        return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[column].tag} is the meter's INPUT ${column + 1} key, in this page; not on the TAP`, 'one input per output; OFF empties it'),
+          js: `xtmWebRouter.toggleCrosspoint(${row}, ${column})` };
       }
       // The transmitter carries its own source; the crosspoint tells the TAP what feeds it (SDP i=, its name)
-      const after = on ? INPUTS.map((_, r) => r).filter((r) => r !== row && this.matrix[r][col] && this.canRoute(r, col)) : [row];
+      const after = on ? INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => rowIndex !== row && this.matrix[rowIndex][column] && this.canRoute(rowIndex, column)) : [row];
       return {
-        module: `${OUTPUTS[col].tag} ${OUTPUTS[col].name}`, does: OUTPUTS[col].sub, control, value,
+        module: `${OUTPUTS[column].tag} ${OUTPUTS[column].name}`, does: OUTPUTS[column].sub, control, value,
         range: 'one input per transmitter; the name it announces follows: {flow_id, name}',
-        method: 'POST', path: '/api/aes67', body: { routed_from: { [flow]: after.map((r) => this.routedName(r)) } },
+        method: 'POST', path: '/api/aes67', body: { routed_from: { [flow]: after.map((rowIndex) => this.routedName(rowIndex)) } },
         read: `/api/aes67 → transmitters[flow_id="${flow}"].name, .sdp (i=)`,
       };
     }
-    if (h.matches('[data-low-hz]')) {
+    if (element.matches('[data-low-hz]')) {
       return {
         module: `${OUTPUTS[OUT_POD33_LOW].tag} ${OUTPUTS[OUT_POD33_LOW].name}`, does: OUTPUTS[OUT_POD33_LOW].sub,
-        control: 'TONE', value: `${this.pod33LowHz} Hz`, range: '400 | 100',
-        method: 'POST', path: '/api/mxl/low_tone', body: { hz: this.pod33LowHz === 400 ? 100 : 400 },
+        control: 'TONE', value: `${this.pod33LowHertz} Hz`, range: '400 | 100',
+        method: 'POST', path: '/api/mxl/low_tone', body: { hz: this.pod33LowHertz === 400 ? 100 : 400 },
       };
     }
-    if (h.matches('[data-open-flow]')) {
-      const col = +h.dataset.openFlow!, flow = MXL_FLOW[col];
+    if (element.matches('[data-open-flow]')) {
+      const column = +element.dataset.openFlow!, flow = MXL_FLOW[column];
       if (!flow) return null;
       return {
-        module: `${OUTPUTS[col].tag} ${OUTPUTS[col].name}`, does: OUTPUTS[col].sub,
-        control: 'TRANSMITTER', value: this.tapTx[flow]?.name ?? flow,
+        module: `${OUTPUTS[column].tag} ${OUTPUTS[column].name}`, does: OUTPUTS[column].sub,
+        control: 'TRANSMITTER', value: this.tapTransmitters[flow]?.name ?? flow,
         method: 'GET', path: '/api/aes67', read: `/api/aes67 → transmitters[flow_id="${flow}"]`,
       };
     }
-    if (h.matches('select[data-sc-pick]')) {
-      const sel = h as HTMLSelectElement;
-      return local('CH 1 DEVICE', sel.selectedOptions[0]?.textContent || 'Default input',
+    if (element.matches('select[data-sc-pick]')) {
+      const picker = element as HTMLSelectElement;
+      return local('CH 1 DEVICE', picker.selectedOptions[0]?.textContent || 'Default input',
         "CH 1's sound card input, opened by this page's Web Audio (getUserMedia); not on the TAP", 'any audio input the browser offers');
     }
-    const rxOpen = h.matches('[data-rx-open]') ? +h.dataset.rxInfo! : NaN;
-    if (isRxRow(rxOpen)) return this.rxApi(rxOpen, this.rxChoice[rxOpen] ?? '');
-    if (!h.matches('.wr-in-strip[data-in-idx]')) return null;
-    const idx = +h.dataset.inIdx!;
-    const c = INPUTS[idx];
-    const live = this.isInputLive(idx) ? 'playing' : 'off';
-    if (isPod33Row(idx)) {
-      const n = idx - IN_POD33;
+    const openReceiver = element.matches('[data-rx-open]') ? +element.dataset.rxInfo! : NaN;
+    if (isRxRow(openReceiver)) return this.receiverApi(openReceiver, this.receiverChoice[openReceiver] ?? '');
+    if (!element.matches('.wr-in-strip[data-in-idx]')) return null;
+    const rowIndex = +element.dataset.inIdx!;
+    const channel = INPUTS[rowIndex];
+    const live = this.isInputLive(rowIndex) ? 'playing' : 'off';
+    if (isPod33Row(rowIndex)) {
+      const referenceIndex = rowIndex - IN_POD33;
       return {
-        module: 'POD-33 Reference Tone', does: c.sub, control: `${c.tag} ${c.name}`, value: this.pod33On[n] ? 'playing' : 'off',
+        module: 'POD-33 Reference Tone', does: channel.sub, control: `${channel.tag} ${channel.name}`, value: this.pod33On[referenceIndex] ? 'playing' : 'off',
         range: 'restart: true plays it, false stops; channel stereo | left | right | invert',
-        method: 'POST', path: '/api/test_tone', body: { ref: n, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: true },
-        read: `/api/test_tone → refs[${n}].active, freq, level_db (its flow ${refFlow(n)})`,
+        method: 'POST', path: '/api/test_tone', body: { ref: referenceIndex, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[referenceIndex] }), restart: true },
+        read: `/api/test_tone → refs[${referenceIndex}].active, freq, level_db (its flow ${referenceFlow(referenceIndex)})`,
       };
     }
-    if (idx === IN_BITBUDDY) {
+    if (rowIndex === IN_BITBUDDY) {
       return {
-        module: 'M452S Bit Spitter', does: c.sub, control: `${c.tag} ${c.name}`, value: this.bitBuddyEngaged ? 'on' : 'off',
+        module: 'M452S Bit Spitter', does: channel.sub, control: `${channel.tag} ${channel.name}`, value: this.bitBuddyEngaged ? 'on' : 'off',
         range: 'active: true plays, false stops; pattern sweep | tone | pink | white | brown | walk1s | prbs | minmax | file',
         method: 'POST', path: '/api/bitbuddy', body: this.bitBuddyPayload(), // the strip plays it (selectInput → setBitBuddy(true))
         read: '/api/bitbuddy → active, config',
       };
     }
-    if (isRxRow(idx)) return this.rxApi(idx, this.rxChoice[idx] ?? '');
-    return local(`${c.tag} ${c.name}`, live, idx === IN_TAB
+    if (isRxRow(rowIndex)) return this.receiverApi(rowIndex, this.receiverChoice[rowIndex] ?? '');
+    return local(`${channel.tag} ${channel.name}`, live, rowIndex === IN_TAB
       ? "plays the shared tab in this page's Web Audio (getDisplayMedia); shared, the page sends it to the TAP (POST /api/ingest/browser-tab, flow wbs-flow-browser-tab)"
       : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
   }
 
   /** A receiver row: the stream it listens to (POST /api/receiver). Why: the API cards of the receivers use it. */
-  private rxApi(idx: number, ref: string, control = 'STREAM'): ApiTarget {
-    const c = INPUTS[idx], slot = RECEIVERS[idx].slot, st = this.rxStatus[idx];
-    const cur = this.rxChoice[idx] ?? '';
+  private receiverApi(rowIndex: number, reference: string, control = 'STREAM'): ApiTarget {
+    const channel = INPUTS[rowIndex], slot = RECEIVERS[rowIndex].slot, st = this.receiverStatus[rowIndex];
+    const current = this.receiverChoice[rowIndex] ?? '';
     return {
-      module: `${c.tag} ${c.name} receiver`, does: c.sub, control,
-      value: st?.active ? this.rxName(cur) || cur || 'listening' : 'nothing',
+      module: `${channel.tag} ${channel.name} receiver`, does: channel.sub, control,
+      value: st?.active ? this.streamName(current) || current || 'listening' : 'nothing',
       range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
-      method: 'POST', path: '/api/receiver', body: this.rxBody(idx, ref), read: `/api/receiver → ${slot}.point.ref`,
+      method: 'POST', path: '/api/receiver', body: this.receiverBody(rowIndex, reference), read: `/api/receiver → ${slot}.point.ref`,
     };
   }
 
   /**
-   * The Receivers tab: an RX-n's picker (POST /api/receiver on its slot rx<n>).
+   * The Receivers tab: an RX-n's picker (POST /api/receiver on its slot receive<n>).
    *
    * Why: apiOf calls it for the receivers tab.
    */
-  private rxApiOf(h: HTMLElement): ApiTarget | null {
-    const amsSlot = h.closest<HTMLElement>('[data-ams]')?.dataset.ams ?? h.closest<HTMLElement>('[data-ams-grid]')?.dataset.amsGrid;
-    if (amsSlot && !h.matches('select, [data-rx8-alias], [data-rx8-ams]')) return amsApiOf(h, amsSlot, this.rx8?.name(+amsSlot.slice(2) - 1) ?? amsSlot, this.ams81[amsSlot]);
-    if (!h.matches('select[data-rx8-pick]')) return null;
-    const n = +h.dataset.rx8Pick!, v = (h as HTMLSelectElement).value;
-    const line = this.rx8?.lines()[n];
-    const slot = `rx${n + 1}`;
-    const ref = v.startsWith('__') ? line?.ref ?? '' : v;
+  private receiverApiOf(element: HTMLElement): ApiTarget | null {
+    const amsSlot = element.closest<HTMLElement>('[data-ams]')?.dataset.ams ?? element.closest<HTMLElement>('[data-ams-grid]')?.dataset.amsGrid;
+    if (amsSlot && !element.matches('select, [data-rx8-alias], [data-rx8-ams]')) return amsApiOf(element, amsSlot, this.eightReceivers?.name(+amsSlot.slice(2) - 1) ?? amsSlot, this.ams81[amsSlot]);
+    if (!element.matches('select[data-rx8-pick]')) return null;
+    const lineIndex = +element.dataset.rx8Pick!, value = (element as HTMLSelectElement).value;
+    const line = this.eightReceivers?.lines()[lineIndex];
+    const slot = `rx${lineIndex + 1}`;
+    const reference = value.startsWith('__') ? line?.ref ?? '' : value;
     return {
-      module: `S482 audio monitor ${n + 1} (RX ${n + 1})`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${n + 1}-ams81)`,
+      module: `S482 audio monitor ${lineIndex + 1} (RX ${lineIndex + 1})`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${lineIndex + 1}-ams81)`,
       control: 'STREAM', value: line?.busy ? line.name : 'nothing',
       range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
-      method: 'POST', path: '/api/receiver', body: ref ? { ...this.rxBody(7, ref), slot } : { slot, stop: true }, read: `/api/receiver → ${slot}.point.ref`,
+      method: 'POST', path: '/api/receiver', body: reference ? { ...this.receiverBody(7, reference), slot } : { slot, stop: true }, read: `/api/receiver → ${slot}.point.ref`,
     };
   }
 
   // ───────────────────────────── routing ─────────────────────────────
 
   /** The transmitters' names and routed-from, one POST at a time (user, 2026-12-09: "no tap for a few seconds"): each
-   *  re-announces its SDP (~0.2 s in the TAP), and twenty at once held all six of the page's connections to the TAP */
+   *  re-announces its SDP (about 0.2 s in the TAP), and twenty at once held all six of the page's connections to the TAP */
   private aesChain: Promise<unknown> = Promise.resolve();
   /**
    * Sends one POST /api/aes67 after the one before it. Why: many POSTs at one time held all connections of the page to
@@ -1331,13 +1331,13 @@ export class WebRouter {
    */
   private postAes(body: unknown): void {
     this.aesChain = this.aesChain.then(() => fetch(`${this.daemonUrl}/api/aes67`, {
-      // flow: '': the answer carries no transmitter. It is not read, and all of them are about 330 kB (XTM#42).
+      // flow: '': the answer carries no transmitter. It is not read, and all of them are about 330 kilobytes (XTM#42).
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...(body as object), flow: '' }),
     }).catch(() => {}));
   }
 
   /**
-   * Sends a JSON POST to the Tap and ignores the reply. Why: the router sends many controls to the Tap; a fault is not
+   * Sends a JSON (JavaScript Object Notation) POST to the Tap and ignores the reply. Why: the router sends many controls to the Tap; a fault is not
    * shown.
    */
   private post(path: string, body?: unknown): void {
@@ -1350,23 +1350,23 @@ export class WebRouter {
 
   /** Resumes the audio context. Why: a browser starts the audio context suspended until a hand acts. */
   private resumeAudio(): void {
-    const ctx = this.audio?.ctx;
-    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const context = this.audio?.ctx;
+    if (context && context.state === 'suspended') context.resume().catch(() => {});
   }
 
-  /** Gives the speaker gain: the level, −20 dB when dimmed. Why: the speakers use the level and the dim together. */
+  /** Gives the speaker gain: the level, −20 decibels when dimmed. Why: the speakers use the level and the dim together. */
   private monitorGain(): number {
     return this.speakerLevel * (this.outDims[OUT_SPEAKERS] ? 0.1 : 1);
   }
 
   /**
-   * Set the speaker level (0…1); the -20 dB dim still applies on top. Why: the strip fader and Settings → Monitor
+   * Set the speaker level (0…1); the -20 decibels dim still applies on top. Why: the strip fader and Settings → Monitor
    * Volume set it.
    */
-  setSpeakerLevel(v: number): void {
-    const lvl = Math.max(0, Math.min(1, isFinite(v) ? v : this.speakerLevel));
-    if (lvl === this.speakerLevel) return;
-    this.speakerLevel = lvl;
+  setSpeakerLevel(level: number): void {
+    const clamped = Math.max(0, Math.min(1, isFinite(level) ? level : this.speakerLevel));
+    if (clamped === this.speakerLevel) return;
+    this.speakerLevel = clamped;
     this.audio?.setMonitorVolume(this.monitorGain());
     this.refresh();
   }
@@ -1376,16 +1376,16 @@ export class WebRouter {
    */
   private syncMonitor(): void {
     if (!this.audio) return;
-    // Speakers: through the TAP's HW 1 bus when it runs (the hardware tab picks the card)
+    // Speakers: through the TAP's hardware output 1 bus when it runs (the hardware tab picks the card)
     this.audio.setMonitorSink?.(this.daemonOnline);
-    const a = this.activeInput;
+    const active = this.activeInput;
     const on =
-      this.matrix[a][OUT_SPEAKERS] ||
-      INPUTS.some((_, r) => isPod33Row(r) && this.pod33On[r - IN_POD33] && this.matrix[r][OUT_SPEAKERS]) ||
+      this.matrix[active][OUT_SPEAKERS] ||
+      INPUTS.some((_, rowIndex) => isPod33Row(rowIndex) && this.pod33On[rowIndex - IN_POD33] && this.matrix[rowIndex][OUT_SPEAKERS]) ||
       (this.bitBuddyEngaged && this.matrix[IN_BITBUDDY][OUT_SPEAKERS]);
     this.audio.setMonitor(on && !this.outMutes[OUT_SPEAKERS], this.monitorGain());
-    // Cue / HP is its own output (the TAP's HW 2), not a second way onto the speakers
-    const cue = !this.externalSource && this.matrix[a][OUT_CUE] && !this.outMutes[OUT_CUE];
+    // Cue / HP is its own output (the TAP's hardware output 2), not a second way onto the speakers
+    const cue = !this.externalSource && this.matrix[active][OUT_CUE] && !this.outMutes[OUT_CUE];
     if (cue !== this.cueOn) { this.cueOn = cue; this.audio.setCue?.(cue); }
   }
 
@@ -1397,8 +1397,8 @@ export class WebRouter {
    * Why: a change can fail to take in the Tap.
    */
   private kick(): void {
-    for (const t of this.kickTimers) clearTimeout(t);
-    this.kickTimers = [400, 1600].map((ms) => window.setTimeout(() => void this.reconcile(), ms));
+    for (const timer of this.kickTimers) clearTimeout(timer);
+    this.kickTimers = [400, 1600].map((delay) => window.setTimeout(() => void this.reconcile(), delay));
   }
 
   /**
@@ -1408,16 +1408,16 @@ export class WebRouter {
   private async reconcile(): Promise<void> {
     if (this.daemonOnline) {
       try {
-        const st = await fetch(`${this.daemonUrl}/api/bitbuddy`, { cache: 'no-store' }).then((r) => r.json());
-        // each REF against the TAP's: on / off, listened to, its setting
-        const refs: Record<string, unknown>[] = st?.test_tone?.refs ?? [];
-        this.pod33Outputs.forEach((_, n) => {
-          const t = refs[n], c = { ...this.pod33Config, ...this.pod33Outputs[n] };
-          if (!t) return;
-          const wrong = !!t.active !== this.pod33On[n] || !!t.listen !== this.listening(n) || (this.pod33On[n] && (
-            t.freq !== c.freq || (t.freq_r ?? null) !== (c.freqR ?? null) || t.level_db !== c.levelDb || t.channel !== c.channelMode
-            || t.beep_hz !== (c.beep ?? 0) || !!t.beep_left !== !!c.beepLeft || (t.pps ?? 0) !== (c.pps ?? 0)));
-          if (wrong) { console.info(`[router] POD-33 REF ${n + 1} out of step with the TAP: re-sent`); this.sendRef(n); }
+        const st = await fetch(`${this.daemonUrl}/api/bitbuddy`, { cache: 'no-store' }).then((response) => response.json());
+        // each reference against the TAP's: on / off, listened to, its setting
+        const references: Record<string, unknown>[] = st?.test_tone?.refs ?? [];
+        this.pod33Outputs.forEach((_, outputIndex) => {
+          const sent = references[outputIndex], settings = { ...this.pod33Config, ...this.pod33Outputs[outputIndex] };
+          if (!sent) return;
+          const wrong = !!sent.active !== this.pod33On[outputIndex] || !!sent.listen !== this.listening(outputIndex) || (this.pod33On[outputIndex] && (
+            sent.freq !== settings.freq || (sent.freq_r ?? null) !== (settings.freqR ?? null) || sent.level_db !== settings.levelDb || sent.channel !== settings.channelMode
+            || sent.beep_hz !== (settings.beep ?? 0) || !!sent.beep_left !== !!settings.beepLeft || (sent.pps ?? 0) !== (settings.pps ?? 0)));
+          if (wrong) { console.info(`[router] POD-33 REF ${outputIndex + 1} out of step with the TAP: re-sent`); this.sendReference(outputIndex); }
         });
         if (!!st?.active !== this.bitBuddyEngaged) {
           console.info('[router] Bit Spitter out of step with the TAP: re-sent');
@@ -1432,14 +1432,14 @@ export class WebRouter {
   }
 
   /**
-   * Tells the host which flow plays now (the Bit Spitter, a REF or the master bus). Why: the meters read the flow of
+   * Tells the host which flow plays now (the Bit Spitter, a reference or the master bus). Why: the meters read the flow of
    * what plays.
    */
   private hintFlow(): void {
-    const ref = isPod33Row(this.activeInput) ? this.activeInput - IN_POD33 : -1;
-    const flow = this.bitBuddyEngaged && (this.activeInput === IN_BITBUDDY || ref < 0)
+    const referenceIndex = isPod33Row(this.activeInput) ? this.activeInput - IN_POD33 : -1;
+    const flow = this.bitBuddyEngaged && (this.activeInput === IN_BITBUDDY || referenceIndex < 0)
       ? FLOW_BITS
-      : ref >= 0 && this.pod33On[ref] ? refFlow(ref) : FLOW_MASTER;
+      : referenceIndex >= 0 && this.pod33On[referenceIndex] ? referenceFlow(referenceIndex) : FLOW_MASTER;
     this.onFlowHint?.(flow);
   }
 
@@ -1447,36 +1447,36 @@ export class WebRouter {
   /** output → its fall-back input (kept in this browser) */
   private fallback: Record<number, number> = (() => { try { return JSON.parse(localStorage.getItem('wr.fallback') || '{}'); } catch { return {}; } })();
   /** the router's picks and names changed in another window (the statebase): read again, drawn again */
-  private stateHooked = onState((k) => k.startsWith('wr.') || k.startsWith('xtm.router'), () => {
+  private stateHooked = onState((key) => key.startsWith('wr.') || key.startsWith('xtm.router'), () => {
     refill(this.fallback as Record<string, unknown>, 'wr.fallback');
     if (this.built) this.refresh();
   });
   /** output → the input it fell back from (on its fall-back now) */
-  private onFb = new Map<number, number>();
+  private onFallback = new Map<number, number>();
   /** output → since when its input has been silent (or, on fall-back, back) */
-  private fbSince = new Map<number, number>();
+  private fallbackSince = new Map<number, number>();
 
   /**
    * Sets or clears input `row` as the fall-back of output `col` (kept in this browser).
    *
    * Why: the user picks the fall-back input of an output.
    */
-  toggleFallback(row: number, col: number): void {
-    if (this.fallback[col] === row) { delete this.fallback[col]; if (this.onFb.has(col)) { const m = this.onFb.get(col)!; this.onFb.delete(col); this.toggleCrosspoint(m, col); } }
-    else this.fallback[col] = row;
+  toggleFallback(row: number, column: number): void {
+    if (this.fallback[column] === row) { delete this.fallback[column]; if (this.onFallback.has(column)) { const mainRow = this.onFallback.get(column)!; this.onFallback.delete(column); this.toggleCrosspoint(mainRow, column); } }
+    else this.fallback[column] = row;
     try { localStorage.setItem('wr.fallback', JSON.stringify(this.fallback)); } catch { /* none */ }
     this.paintFallback();
   }
 
   /** Lights the fall-back keys. Why: the fall-back keys show which input is the fall-back and if it is in use. */
   private paintFallback(): void {
-    this.container.querySelectorAll<HTMLElement>('.wr-fb-btn[data-fb-row]').forEach((b) => {
-      const r = +b.dataset.fbRow!, c = +b.dataset.fbCol!;
-      const set = this.fallback[c] === r;
-      b.classList.toggle('set', set);
-      b.classList.toggle('taken', set && this.onFb.has(c));
+    this.container.querySelectorAll<HTMLElement>('.wr-fb-btn[data-fb-row]').forEach((button) => {
+      const rowIndex = +button.dataset.fbRow!, columnIndex = +button.dataset.fbCol!;
+      const set = this.fallback[columnIndex] === rowIndex;
+      button.classList.toggle('set', set);
+      button.classList.toggle('taken', set && this.onFallback.has(columnIndex));
       // its state for a screen reader (product review S12, XTM#52); written only when it changes
-      if (b.getAttribute('aria-pressed') !== String(set)) b.setAttribute('aria-pressed', String(set));
+      if (button.getAttribute('aria-pressed') !== String(set)) button.setAttribute('aria-pressed', String(set));
     });
   }
 
@@ -1486,44 +1486,44 @@ export class WebRouter {
    *
    * Why: an output must not stay silent when a second input has signal.
    */
-  private fallbackTick(rowDb: [number, number][]): void {
-    const now = performance.now(), loud = (r: number) => Math.max(...(rowDb[r] ?? [-120, -120])) > -60;
-    for (const [k, fb] of Object.entries(this.fallback)) {
-      const col = +k;
-      const back = this.onFb.get(col);
+  private fallbackTick(rowDecibels: [number, number][]): void {
+    const now = performance.now(), loud = (rowIndex: number) => Math.max(...(rowDecibels[rowIndex] ?? [-120, -120])) > -60;
+    for (const [columnKey, fallbackRow] of Object.entries(this.fallback)) {
+      const column = +columnKey;
+      const back = this.onFallback.get(column);
       if (back !== undefined) {
-        if (!loud(back)) { this.fbSince.delete(col); continue; }
-        if (!this.fbSince.has(col)) this.fbSince.set(col, now);
-        if (now - this.fbSince.get(col)! >= 1000) { this.onFb.delete(col); this.fbSince.delete(col); if (!this.matrix[back][col]) this.toggleCrosspoint(back, col); this.paintFallback(); }
+        if (!loud(back)) { this.fallbackSince.delete(column); continue; }
+        if (!this.fallbackSince.has(column)) this.fallbackSince.set(column, now);
+        if (now - this.fallbackSince.get(column)! >= 1000) { this.onFallback.delete(column); this.fallbackSince.delete(column); if (!this.matrix[back][column]) this.toggleCrosspoint(back, column); this.paintFallback(); }
         continue;
       }
-      const main = this.matrix.findIndex((r) => r[col]);
-      if (main < 0 || main === fb || loud(main) || !loud(fb) || !this.canRoute(fb, col)) { this.fbSince.delete(col); continue; }
-      if (!this.fbSince.has(col)) this.fbSince.set(col, now);
-      if (now - this.fbSince.get(col)! >= 3000) { this.fbSince.delete(col); this.toggleCrosspoint(fb, col); this.onFb.set(col, main); this.paintFallback(); }
+      const main = this.matrix.findIndex((matrixRow) => matrixRow[column]);
+      if (main < 0 || main === fallbackRow || loud(main) || !loud(fallbackRow) || !this.canRoute(fallbackRow, column)) { this.fallbackSince.delete(column); continue; }
+      if (!this.fallbackSince.has(column)) this.fallbackSince.set(column, now);
+      if (now - this.fallbackSince.get(column)! >= 3000) { this.fallbackSince.delete(column); this.toggleCrosspoint(fallbackRow, column); this.onFallback.set(column, main); this.paintFallback(); }
     }
   }
 
   /** One step back (product audit 2026-12-10: a lit crosspoint pressed by mistake emptied a route, no way back): the
-   *  output last changed by a hand and what fed it before. Ctrl+Z (⌘Z) while the router or the monitors show. */
-  private undoStep: { col: number; row: number } | null = null;
+   *  output last changed by a hand and what fed it before. Control+Z (⌘Z) while the router or the monitors show. */
+  private undoStep: { column: number; row: number } | null = null;
   /** Keeps what fed output `col` before a hand changes it. Why: undoRoute puts it back. */
-  private remember(col: number): void {
-    this.undoStep = { col, row: this.fedBy(col) };
+  private remember(column: number): void {
+    this.undoStep = { column: column, row: this.fedBy(column) };
   }
 
   /**
    * The input that feeds output `col` and can reach it, or -1. Why: a preset may leave a route the router cannot make
-   * now (a generator on a meter without the TAP); it is not shown, so it does not count (XTM#175: Ctrl+Z after a first
+   * now (a generator on a meter without the TAP); it is not shown, so it does not count (XTM#175: Control+Z after a first
    * route tried to put that hidden one back and did nothing).
    */
-  private fedBy(col: number): number {
-    return this.matrix.findIndex((r, i) => r[col] && this.canRoute(i, col));
+  private fedBy(column: number): number {
+    return this.matrix.findIndex((matrixRow, rowIndex) => matrixRow[column] && this.canRoute(rowIndex, column));
   }
 
   /** Tells a screen reader what a hand did to output `col` (XTM#176): "Soundcard In to Meter Input 3: routed". */
-  private sayRoute(row: number, col: number, what: string): void {
-    announce(`${this.inputName(row)} to ${OUTPUTS[col]?.name ?? ''}: ${what}`);
+  private sayRoute(row: number, column: number, what: string): void {
+    announce(`${this.inputName(row)} to ${OUTPUTS[column]?.name ?? ''}: ${what}`);
   }
 
   /**
@@ -1532,78 +1532,78 @@ export class WebRouter {
    * Why: a crosspoint pushed by mistake can empty a route.
    */
   undoRoute(): boolean {
-    const u = this.undoStep;
-    if (!u) return false;
+    const undo = this.undoStep;
+    if (!undo) return false;
     this.undoStep = null;
-    const cur = this.fedBy(u.col);
-    if (cur === u.row) return false;
-    if (u.row >= 0 && this.canRoute(u.row, u.col)) {
-      this.toggleCrosspoint(u.row, u.col);
-      this.sayRoute(u.row, u.col, 'routed back (undone)');
-    } else if (cur >= 0) {
+    const current = this.fedBy(undo.column);
+    if (current === undo.row) return false;
+    if (undo.row >= 0 && this.canRoute(undo.row, undo.column)) {
+      this.toggleCrosspoint(undo.row, undo.column);
+      this.sayRoute(undo.row, undo.column, 'routed back (undone)');
+    } else if (current >= 0) {
       // the output was empty before: empty it (the OFF key's path)
-      this.onFb.delete(u.col);
-      this.toggleCrosspoint(cur, u.col);
-      this.sayRoute(cur, u.col, 'off (undone)');
+      this.onFallback.delete(undo.column);
+      this.toggleCrosspoint(current, undo.column);
+      this.sayRoute(current, undo.column, 'off (undone)');
     } else return false;
     return true;
   }
 
   /**
-   * OFF under an output's crosspoints: the input on it taken off (Ctrl+Z puts it back).
+   * OFF under an output's crosspoints: the input on it taken off (Control+Z puts it back).
    *
    * Why: a lit crosspoint pushed again does nothing, so this is the only way to empty an output.
    */
-  outputOff(col: number): void {
-    const cur = this.fedBy(col);
-    if (cur < 0) return;
-    this.onFb.delete(col);
-    this.remember(col);
-    this.toggleCrosspoint(cur, col);
-    this.sayRoute(cur, col, 'off (Ctrl+Z to undo)');
+  outputOff(column: number): void {
+    const current = this.fedBy(column);
+    if (current < 0) return;
+    this.onFallback.delete(column);
+    this.remember(column);
+    this.toggleCrosspoint(current, column);
+    this.sayRoute(current, column, 'off (Ctrl+Z to undo)');
   }
 
   /**
    * Routes input `row` to output `col` (one input on each output): the meters, the speakers, the transmitters and the
-   * RTR outputs.
+   * `RTR` outputs.
    *
    * Why: a click on a crosspoint calls it.
    */
-  toggleCrosspoint(row: number, col: number): void {
-    if (!this.canRoute(row, col)) return;
-    if (col < METERS) {
+  toggleCrosspoint(row: number, column: number): void {
+    if (!this.canRoute(row, column)) return;
+    if (column < METERS) {
       // A meter input takes one source: the new crosspoint replaces the old, and the
       // meter's INPUT button follows (the host assigns and plays it). Clicking the lit
       // crosspoint empties that input (the host is told row -1).
-      if (this.matrix[row][col]) {
-        this.matrix[row][col] = false;
+      if (this.matrix[row][column]) {
+        this.matrix[row][column] = false;
         this.refresh();
-        this.onMeterInput?.(col + 1, -1);
+        this.onMeterInput?.(column + 1, -1);
         this.kick();
         return;
       }
-      this.matrix.forEach((r, i) => { r[col] = i === row; });
+      this.matrix.forEach((matrixRow, rowIndex) => { matrixRow[column] = rowIndex === row; });
       this.refresh();
-      this.onMeterInput?.(col + 1, row);
+      this.onMeterInput?.(column + 1, row);
       this.kick();
       return;
     }
     // Exclusive 1:1 routing: an output takes one input. Clicking the lit crosspoint
     // clears the output; any other crosspoint replaces its source.
-    this.route(row, col, !this.matrix[row][col]);
+    this.route(row, column, !this.matrix[row][column]);
     // a router output: the TAP patches the input in at once (sample for sample, at its own timestamp)
-    if (isRouterCol(col)) this.sendRouter(col);
-    // Cue / HP goes to its own bus (HW 2), not the room: making its crosspoint is the unmute
-    if (col === OUT_CUE && this.matrix[row][col]) this.outMutes[OUT_CUE] = false;
-    if (col === OUT_SPEAKERS || col === OUT_CUE) this.syncMonitor(); // the crosspoint is the mute
+    if (isRouterCol(column)) this.sendRouter(column);
+    // Cue / HP goes to its own bus (hardware output 2), not the room: making its crosspoint is the unmute
+    if (column === OUT_CUE && this.matrix[row][column]) this.outMutes[OUT_CUE] = false;
+    if (column === OUT_SPEAKERS || column === OUT_CUE) this.syncMonitor(); // the crosspoint is the mute
     this.refresh();
     this.kick();
   }
 
   /** Exclusive 1:1: putting `row` on output `col` takes every other input off it. Why: an output takes one input. */
-  private route(row: number, col: number, on: boolean): void {
-    if (on) this.matrix.forEach((r, i) => { r[col] = i === row; });
-    else this.matrix[row][col] = false;
+  private route(row: number, column: number, on: boolean): void {
+    if (on) this.matrix.forEach((matrixRow, rowIndex) => { matrixRow[column] = rowIndex === row; });
+    else this.matrix[row][column] = false;
   }
 
   /**
@@ -1612,10 +1612,10 @@ export class WebRouter {
    * Why: an output takes one input.
    */
   private exclusive(prefer?: number): void {
-    const cols = this.matrix[0]?.length ?? 0;
-    for (let c = 0; c < cols; c++) {
-      const rows = this.matrix.map((r, i) => (r[c] ? i : -1)).filter((i) => i >= 0);
-      if (rows.length > 1) this.route(prefer !== undefined && rows.includes(prefer) ? prefer : rows[0], c, true);
+    const columnCount = this.matrix[0]?.length ?? 0;
+    for (let column = 0; column < columnCount; column++) {
+      const rows = this.matrix.map((matrixRow, rowIndex) => (matrixRow[column] ? rowIndex : -1)).filter((rowIndex) => rowIndex >= 0);
+      if (rows.length > 1) this.route(prefer !== undefined && rows.includes(prefer) ? prefer : rows[0], column, true);
     }
   }
 
@@ -1623,31 +1623,31 @@ export class WebRouter {
    * Plays input `idx`: the tab, the sound card, a generator or a receiver. Why: a click on an input strip or a meter
    * key plays that input.
    */
-  selectInput(idx: number): void {
-    if (!this.daemonOnline && idx >= IN_POD33) return; // generators and receivers need the TAP
-    // One input at a time for the Bit Spitter; the POD-33's REFs each run on their own (only the one picked is listened to)
+  selectInput(rowIndex: number): void {
+    if (!this.daemonOnline && rowIndex >= IN_POD33) return; // generators and receivers need the TAP
+    // One input at a time for the Bit Spitter; the POD-33's references each run on their own (only the one picked is listened to)
     const was = this.activeInput;
-    this.activeInput = idx;
+    this.activeInput = rowIndex;
     this.inputIsFlow = false;
     const audio = this.audio;
     this.resumeAudio();
-    if (idx !== IN_BITBUDDY && this.bitBuddyEngaged) this.setBitBuddy(false, false);
-    const rxFlow = ROW_RX[idx] !== undefined ? ROW_FLOW(idx) : null;
-    if (rxFlow) { this.inputIsFlow = true; this.onPlayFlow?.(rxFlow); this.onFlowHint?.(rxFlow); }
-    else if (isPod33Row(idx)) {
-      this.usePod33Output(idx - IN_POD33);
-      this.pod33On[idx - IN_POD33] = true; // picked: it plays
+    if (rowIndex !== IN_BITBUDDY && this.bitBuddyEngaged) this.setBitBuddy(false, false);
+    const receiverFlow = ROW_RX[rowIndex] !== undefined ? ROW_FLOW(rowIndex) : null;
+    if (receiverFlow) { this.inputIsFlow = true; this.onPlayFlow?.(receiverFlow); this.onFlowHint?.(receiverFlow); }
+    else if (isPod33Row(rowIndex)) {
+      this.usePod33Output(rowIndex - IN_POD33);
+      this.pod33On[rowIndex - IN_POD33] = true; // picked: it plays
       try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
     }
-    else if (idx === IN_BITBUDDY) this.setBitBuddy(true, false);
-    else if (isRxRow(idx)) this.startReceiver(idx);
+    else if (rowIndex === IN_BITBUDDY) this.setBitBuddy(true, false);
+    else if (isRxRow(rowIndex)) this.startReceiver(rowIndex);
     else if (audio) {
-      if (idx === IN_SOUNDCARD) Promise.resolve(audio.connectSoundCard(this.scDevice || null)).catch(() => {}); // refused: the input's own lamp says so, not an uncaught error
-      else if (idx === 1) audio.connectSystemAudio('browser');
+      if (rowIndex === IN_SOUNDCARD) Promise.resolve(audio.connectSoundCard(this.scDevice || null)).catch(() => {}); // refused: the input's own lamp says so, not an uncaught error
+      else if (rowIndex === 1) audio.connectSystemAudio('browser');
     }
-    // the REF left and the REF picked: listened to or not (the TAP's input bus), the page's own copy
-    for (const r of new Set([was, idx])) if (isPod33Row(r)) this.sendRef(r - IN_POD33);
-    if (isPod33Row(idx) || isPod33Row(was)) this.playLocal();
+    // the reference left and the reference picked: listened to or not (the TAP's input bus), the page's own copy
+    for (const changedRow of new Set([was, rowIndex])) if (isPod33Row(changedRow)) this.sendReference(changedRow - IN_POD33);
+    if (isPod33Row(rowIndex) || isPod33Row(was)) this.playLocal();
     this.syncMonitor();
     this.hintFlow();
     this.refresh();
@@ -1657,45 +1657,45 @@ export class WebRouter {
   private scWatch = false;
 
   /**
-   * CH 1's list: every sound card input the browser offers (names appear once audio is allowed).
+   * Channel 1's list: every sound card input the browser offers (names appear once audio is allowed).
    *
-   * Why: the user picks the sound card of CH 1.
+   * Why: the user picks the sound card of channel 1.
    */
   private async loadSoundCards(): Promise<void> {
     try {
-      const devs = await navigator.mediaDevices.enumerateDevices();
-      this.scInputs = devs
-        .filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
-        .map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }));
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      this.scInputs = devices
+        .filter((device) => device.kind === 'audioinput' && device.deviceId && device.deviceId !== 'default' && device.deviceId !== 'communications')
+        .map((device, deviceIndex) => ({ id: device.deviceId, label: device.label || `Input ${deviceIndex + 1}` }));
     } catch { this.scInputs = []; }
-    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel));
+    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((picker) => this.fillScPick(picker));
   }
 
-  /** One CH 1 selector (both racks' M498s): the sound cards. Why: each M498 has the same sound card picker. */
-  private fillScPick(sel: HTMLSelectElement): void {
-    if (document.activeElement === sel) return;
-    const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-    const known = this.scInputs.some((d) => d.id === this.scDevice);
+  /** One channel 1 selector (both racks' M498s): the sound cards. Why: each M498 has the same sound card picker. */
+  private fillScPick(picker: HTMLSelectElement): void {
+    if (document.activeElement === picker) return;
+    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
+    const known = this.scInputs.some((device) => device.id === this.scDevice);
     // A sound card's outputs show up as "Monitor of …" inputs: listed as outputs to tap
-    const isOut = (l: string) => /^monitor of /i.test(l);
-    const ins = this.scInputs.filter((d) => !isOut(d.label));
-    const outs = this.scInputs.filter((d) => isOut(d.label) && !/internal/i.test(d.label)); // not the TAP's internal buses
-    const opt = (d: { id: string; label: string }, label = d.label) => `<option value="${esc(d.id)}">${esc(label)}</option>`;
-    sel.innerHTML = '<option value="">Default input</option>'
-      + (this.scDevice && !known ? `<option value="${esc(this.scDevice)}">(not connected)</option>` : '')
-      + (ins.length ? `<optgroup label="Inputs">${ins.map((d) => opt(d)).join('')}</optgroup>` : '')
-      + (outs.length ? `<optgroup label="Outputs (tap what a card plays)">${outs.map((d) => opt(d, '▶ ' + d.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
-      + this.rxOptions(IN_SOUNDCARD);
-    sel.value = ROW_RX[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RX[IN_SOUNDCARD]}` : this.scDevice;
+    const isOut = (label: string) => /^monitor of /i.test(label);
+    const ins = this.scInputs.filter((device) => !isOut(device.label));
+    const outs = this.scInputs.filter((device) => isOut(device.label) && !/internal/i.test(device.label)); // not the TAP's internal buses
+    const option = (device: { id: string; label: string }, label = device.label) => `<option value="${escapeHtml(device.id)}">${escapeHtml(label)}</option>`;
+    picker.innerHTML = '<option value="">Default input</option>'
+      + (this.scDevice && !known ? `<option value="${escapeHtml(this.scDevice)}">(not connected)</option>` : '')
+      + (ins.length ? `<optgroup label="Inputs">${ins.map((device) => option(device)).join('')}</optgroup>` : '')
+      + (outs.length ? `<optgroup label="Outputs (tap what a card plays)">${outs.map((device) => option(device, '▶ ' + device.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
+      + this.receiverOptions(IN_SOUNDCARD);
+    picker.value = ROW_RX[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RX[IN_SOUNDCARD]}` : this.scDevice;
   }
 
-  /** Choose CH 1's sound card input; it plays straight away. Why: the picker of CH 1 calls it. */
+  /** Choose channel 1's sound card input; it plays straight away. Why: the picker of channel 1 calls it. */
   setSoundCard(deviceId: string): void {
     this.scDevice = deviceId;
     this.scDenied = false;
     try { localStorage.setItem('wr.scDevice', deviceId); } catch { /* ignore */ }
     // A loopback / monitor input loses its routes to the outputs (no feedback)
-    this.matrix.forEach((r, i) => r.forEach((on, c) => { if (on && !this.canRoute(i, c)) r[c] = false; }));
+    this.matrix.forEach((matrixRow, rowIndex) => matrixRow.forEach((on, columnIndex) => { if (on && !this.canRoute(rowIndex, columnIndex)) matrixRow[columnIndex] = false; }));
     this.selectInput(IN_SOUNDCARD);
     void this.loadSoundCards(); // names appear once the browser has been allowed the input
   }
@@ -1705,44 +1705,44 @@ export class WebRouter {
    *
    * Why: the pickers of the receivers call it.
    */
-  setReceiver(idx: number, streamId: string): void {
-    if (!isRxRow(idx)) return;
-    if (streamId) this.rxChoice[idx] = streamId; else delete this.rxChoice[idx];
-    try { localStorage.setItem('wr.rxChoice', JSON.stringify(this.rxChoice)); } catch { /* ignore */ }
+  setReceiver(rowIndex: number, streamId: string): void {
+    if (!isRxRow(rowIndex)) return;
+    if (streamId) this.receiverChoice[rowIndex] = streamId; else delete this.receiverChoice[rowIndex];
+    try { localStorage.setItem('wr.rxChoice', JSON.stringify(this.receiverChoice)); } catch { /* ignore */ }
     // Now listening to the TAP's own stream: its Repeater route would loop
-    if (this.matrix[idx][OUT_REPEATER] && !this.canRoute(idx, OUT_REPEATER)) this.matrix[idx][OUT_REPEATER] = false;
+    if (this.matrix[rowIndex][OUT_REPEATER] && !this.canRoute(rowIndex, OUT_REPEATER)) this.matrix[rowIndex][OUT_REPEATER] = false;
     this.refresh();
     if (!streamId) {
-      this.post('/api/receiver', { slot: RECEIVERS[idx].slot, stop: true });
-      this.rxStatus[idx] = { active: false };
-      this.renderRx();
+      this.post('/api/receiver', { slot: RECEIVERS[rowIndex].slot, stop: true });
+      this.receiverStatus[rowIndex] = { active: false };
+      this.renderReceivers();
       return;
     }
-    this.startReceiver(idx); // listening from now on, played or not
+    this.startReceiver(rowIndex); // listening from now on, played or not
   }
 
   /**
    * Have the TAP receive the row's stream, then play the receiver's MXL flow. Why: a receiver row plays only what the
    * Tap receives.
    */
-  private startReceiver(idx: number): void {
-    const rx = RECEIVERS[idx];
-    const ref = this.rxChoice[idx];
-    if (!ref) { this.renderRx(); return; }
+  private startReceiver(rowIndex: number): void {
+    const receiver = RECEIVERS[rowIndex];
+    const reference = this.receiverChoice[rowIndex];
+    if (!reference) { this.renderReceivers(); return; }
     // Already receiving that flow (or just asked to): play it, don't restart it
-    const cur = this.rxStatus[idx];
-    if (cur?.active && cur.ref === ref) {
-      if (this.activeInput === idx) { this.onPlayFlow?.(rx.flow); this.onFlowHint?.(rx.flow); }
+    const current = this.receiverStatus[rowIndex];
+    if (current?.active && current.reference === reference) {
+      if (this.activeInput === rowIndex) { this.onPlayFlow?.(receiver.flow); this.onFlowHint?.(receiver.flow); }
       return;
     }
-    this.rxStatus[idx] = { active: true, status: 'starting', ref };
-    this.renderRx();
+    this.receiverStatus[rowIndex] = { active: true, status: 'starting', reference: reference };
+    this.renderReceivers();
     fetch(`${this.daemonUrl}/api/receiver`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.rxBody(idx, ref)),
+      body: JSON.stringify(this.receiverBody(rowIndex, reference)),
     }).catch(() => {}).finally(() => {
-      if (this.activeInput === idx) { this.onPlayFlow?.(rx.flow); this.onFlowHint?.(rx.flow); }
+      if (this.activeInput === rowIndex) { this.onPlayFlow?.(receiver.flow); this.onFlowHint?.(receiver.flow); }
     });
   }
 
@@ -1751,126 +1751,126 @@ export class WebRouter {
    *
    * Why: startReceiver and the API card use it.
    */
-  private rxBody(idx: number, ref: string): Record<string, unknown> {
-    const slot = RECEIVERS[idx].slot;
-    if (!ref) return { slot, stop: true };
-    const mxl = ref.startsWith('mxl:');
-    const label = this.rxName(ref)
-      ?? (mxl ? ref.slice(4) : ref.startsWith('v=') ? /^s=(.*)$/m.exec(ref)?.[1]?.trim() || 'custom SDP' : ref.split('/')[0]);
-    return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label };
+  private receiverBody(rowIndex: number, reference: string): Record<string, unknown> {
+    const slot = RECEIVERS[rowIndex].slot;
+    if (!reference) return { slot, stop: true };
+    const mxl = reference.startsWith('mxl:');
+    const label = this.streamName(reference)
+      ?? (mxl ? reference.slice(4) : reference.startsWith('v=') ? /^s=(.*)$/m.exec(reference)?.[1]?.trim() || 'custom SDP' : reference.split('/')[0]);
+    return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? reference.slice(4) : reference, label };
   }
 
   /** Changes the AMS-81 of a receiver line (the TAP saves it); the reply is every fold-down. Why: the AMS-81 controls call it. */
   private postAms(body: Record<string, unknown>): void {
     fetch(`${this.daemonUrl}/api/ams81`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => { if (d && !d.error) { this.ams81 = d; this.renderAms(); } })
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((reply) => { if (reply && !reply.error) { this.ams81 = reply; this.renderAms(); } })
       .catch(() => {});
   }
 
   /** Draws the AMS-81 of each receiver line: the lit selection, pairs past the stream's channels dark, the mix. Why: the controls show the Tap's state. */
   private renderAms(): void {
-    if (!this.rxEl) return;
-    renderAms81(this.rxEl, this.ams81, (slot) => this.rx8?.lineState(+slot.slice(2) - 1), this.amsMem);
+    if (!this.receiversElement) return;
+    renderAms81(this.receiversElement, this.ams81, (slot) => this.eightReceivers?.lineState(+slot.slice(2) - 1), this.amsMemory);
   }
 
   /**
    * Receiver rows: the stream list and what the TAP says about each one. Why: the pickers and the screens follow the
    * streams and the Tap.
    */
-  private renderRx(): void {
+  private renderReceivers(): void {
     // the grid or the receivers tab: either can be built first (both are built on first show, XTM.WBSps.ca#39)
-    if (!this.built && !this.rxEl) return;
+    if (!this.built && !this.receiversElement) return;
     // The data tab's marks: ● METER = on the meters (test point), ⇄ ROUTED = the other receiver listens to it
     const pointOf = (id: string) => (id.startsWith('mxl:') ? `mxl|${id.slice(4)}` : `aoip|${id}`);
-    const live = Object.keys(RECEIVERS).filter((k) => this.rxStatus[+k]?.active && this.rxStatus[+k]?.ref).map((k) => [+k, this.rxStatus[+k].ref!] as const);
-    const marks = (idx: number, id: string) => [pointOf(id) === this.meterPoint ? '● METER' : '', live.some(([r, ref]) => r !== idx && ref === id) ? '⇄ ROUTED' : ''].filter(Boolean).join(' ');
-    const all = this.rxAll();
-    const picks = this.rx8?.picks() ?? [];
-    const key = JSON.stringify([all, this.rxChoice, this.meterPoint, live, picks]);
-    const fresh = key !== this.rxKey;
-    this.rxKey = key;
-    this.rx8?.render();
-    for (const k of Object.keys(RECEIVERS)) {
-      const idx = +k;
-      const cur = this.rxChoice[idx] ?? '';
+    const live = Object.keys(RECEIVERS).filter((rowKey) => this.receiverStatus[+rowKey]?.active && this.receiverStatus[+rowKey]?.reference).map((rowKey) => [+rowKey, this.receiverStatus[+rowKey].reference!] as const);
+    const marks = (rowIndex: number, id: string) => [pointOf(id) === this.meterPoint ? '● METER' : '', live.some(([otherRow, reference]) => otherRow !== rowIndex && reference === id) ? '⇄ ROUTED' : ''].filter(Boolean).join(' ');
+    const all = this.allStreams();
+    const picks = this.eightReceivers?.picks() ?? [];
+    const key = JSON.stringify([all, this.receiverChoice, this.meterPoint, live, picks]);
+    const fresh = key !== this.receiverKey;
+    this.receiverKey = key;
+    this.eightReceivers?.render();
+    for (const rowKey of Object.keys(RECEIVERS)) {
+      const rowIndex = +rowKey;
+      const current = this.receiverChoice[rowIndex] ?? '';
       // the router row's picker (the M498's input selector): the receivers' lines by alias first, then every stream
-      for (const sel of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${idx}"]`)) {
-        if (!fresh || document.activeElement === sel) continue;
-        const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-        const rx = picks.length ? `<optgroup label="RECEIVERS">${picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`).join('')}</optgroup>` : '';
-        sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${rx}`);
-        sel.value = cur;
+      for (const picker of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${rowIndex}"]`)) {
+        if (!fresh || document.activeElement === picker) continue;
+        const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
+        const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeHtml(pick.ref)}">RX ${pick.n + 1} ${escapeHtml(pick.name)}</option>`).join('')}</optgroup>` : '';
+        picker.innerHTML = rxPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
+        picker.value = current;
       }
-      const st = this.rxStatus[idx];
+      const st = this.receiverStatus[rowIndex];
       // a fault on the router row: the input's alias blinks the yellow alarm (the dot alarm rule)
-      this.container.querySelectorAll(`[data-in-alias="${idx}"]`).forEach((a) => renderAlias(a, this.inAlias[idx] ?? '', st?.active ? st.error : null));
-      const stream = all.find((s) => s.id === cur);
+      this.container.querySelectorAll(`[data-in-alias="${rowIndex}"]`).forEach((aliasElement) => renderAlias(aliasElement, this.inAlias[rowIndex] ?? '', st?.active ? st.error : null));
+      const stream = all.find((stream) => stream.id === current);
       const state = !st?.active ? '' : st.error ? st.error : st.status === 'waiting' && st.hint ? st.hint : st.source || st.status || '';
-      const addr = this.rxEl?.querySelector(`[data-rx-addr="${idx}"]`);
-      if (addr) addr.textContent = stream?.addr ?? '';
+      const addressElement = this.receiversElement?.querySelector(`[data-rx-addr="${rowIndex}"]`);
+      if (addressElement) addressElement.textContent = stream?.addr ?? '';
       // Receivers tab: the status; router row: the flow it listens to (picked in the Receivers tab)
-      for (const root of [this.container, this.rxEl]) {
-        const info = root?.querySelector(`[data-rx-info="${idx}"]`);
-        if (!info) continue;
-        const inTab = root === this.rxEl;
-        // a fault on the router row (user, 2026-12-04: "the row goes red"): the whole input row turns red, its info
+      for (const root of [this.container, this.receiversElement]) {
+        const informationElement = root?.querySelector(`[data-rx-info="${rowIndex}"]`);
+        if (!informationElement) continue;
+        const inTab = root === this.receiversElement;
+        // a fault on the router row (user, 2026-12-04: "the row goes red"): the whole input row turns red, its information
         // stays the flow's name and the TAP's message is the tooltip, not a paragraph down the input column
-        const err = !!st?.error;
-        const said = inTab ? state : (this.rxName(cur) ?? cur) || 'no flow';
+        const failed = !!st?.error;
+        const said = inTab ? state : (this.streamName(current) ?? current) || 'no flow';
         // Receivers tab: a fault is no paragraph but the screen, two lines of big yellow, blinking (setDotAlarm)
-        if (inTab && err) setDotAlarm(info, st!.error!);
-        else if (inTab) { clearDotAlarm(info); info.textContent = said; }
-        else setDotName(info, said, FAN_COLS);
-        info.classList.toggle('wr-rx-error', err && inTab);
+        if (inTab && failed) setDotAlarm(informationElement, st!.error!);
+        else if (inTab) { clearDotAlarm(informationElement); informationElement.textContent = said; }
+        else setDotName(informationElement, said, FAN_COLS);
+        informationElement.classList.toggle('wr-rx-error', failed && inTab);
         if (!inTab) {
-          info.closest('tr')?.classList.toggle('wr-row-fault', err);
-          if (err) info.setAttribute('title', st!.error!); else info.removeAttribute('title');
+          informationElement.closest('tr')?.classList.toggle('wr-row-fault', failed);
+          if (failed) informationElement.setAttribute('title', st!.error!); else informationElement.removeAttribute('title');
         }
       }
     }
   }
 
   /**
-   * The Speakers (HW 1) or Cue/HP (HW 2) output as its M475A drives it: INPUT keys = the router's inputs (one at a
+   * The Speakers (hardware output 1) or Cue/HP (hardware output 2) output as its M475A drives it: INPUT keys = the router's inputs (one at a
    * time: the crosspoint of the hidden column; the lit key pressed again: off). Choosing an input is the unmute, as the
    * Cue/HP crosspoint always was. On the Speakers the wheel is the speaker level (monitorGain) and MUTE the router's;
    * Cue/HP keeps the TAP's knob and MUTE.
    *
    * Why: the M475A of each output controls it (monitorLinks).
    */
-  private outLink(col: number): RouterLink {
-    const cur = () => this.matrix.findIndex((r) => r[col]);
+  private outLink(column: number): RouterLink {
+    const currentRow = () => this.matrix.findIndex((matrixRow) => matrixRow[column]);
     const link: RouterLink = {
-      inputs: () => INPUTS.map((_, row) => ({ row, label: this.inputName(row), ok: this.canRoute(row, col) })),
-      selected: cur,
+      inputs: () => INPUTS.map((_, row) => ({ row, label: this.inputName(row), ok: this.canRoute(row, column) })),
+      selected: currentRow,
       select: (row) => {
-        const was = cur();
-        if (was !== row) this.remember(col);
-        if (row < 0) { if (was >= 0) { this.toggleCrosspoint(was, col); this.sayRoute(was, col, 'off (Ctrl+Z to undo)'); } return; }
-        if (was !== row) { this.toggleCrosspoint(row, col); if (this.matrix[row]?.[col]) this.sayRoute(row, col, 'routed (Ctrl+Z to undo)'); }
-        if (this.matrix[row][col] && this.outMutes[col]) {
-          this.outMutes[col] = false;
+        const was = currentRow();
+        if (was !== row) this.remember(column);
+        if (row < 0) { if (was >= 0) { this.toggleCrosspoint(was, column); this.sayRoute(was, column, 'off (Ctrl+Z to undo)'); } return; }
+        if (was !== row) { this.toggleCrosspoint(row, column); if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed (Ctrl+Z to undo)'); }
+        if (this.matrix[row][column] && this.outMutes[column]) {
+          this.outMutes[column] = false;
           this.syncMonitor();
           this.refresh();
         }
       },
-      onChange: (cb) => this.onChange(() => cb()),
+      onChange: (listener) => this.onChange(() => listener()),
     };
-    if (col !== OUT_SPEAKERS) return link;
+    if (column !== OUT_SPEAKERS) return link;
     return {
       ...link,
       level: () => this.speakerLevel,
-      setLevel: (v) => this.setSpeakerLevel(v),
+      setLevel: (level) => this.setSpeakerLevel(level),
       muted: () => this.outMutes[OUT_SPEAKERS],
-      setMute: (m) => { if (this.outMutes[OUT_SPEAKERS] !== m) this.toggleOut('mute', OUT_SPEAKERS); },
+      setMute: (muted) => { if (this.outMutes[OUT_SPEAKERS] !== muted) this.toggleOut('mute', OUT_SPEAKERS); },
     };
   }
 
   /** Force a source onto Monitor 1 (speakers) and unmute it. Why: the host can put a source on the speakers. */
-  routeToSpeakers(idx: number = this.activeInput): void {
-    if (idx !== this.activeInput) this.selectInput(idx);
-    this.route(idx, OUT_SPEAKERS, true);
+  routeToSpeakers(rowIndex: number = this.activeInput): void {
+    if (rowIndex !== this.activeInput) this.selectInput(rowIndex);
+    this.route(rowIndex, OUT_SPEAKERS, true);
     this.outMutes[OUT_SPEAKERS] = false;
     this.resumeAudio();
     this.audio?.setMonitor(true, this.monitorGain());
@@ -1884,7 +1884,7 @@ export class WebRouter {
    * Why: the meter keys and the meter columns of the router show the same inputs.
    */
   setMeterInputs(inputs: (number | null)[]): void {
-    for (let c = 0; c < METERS; c++) this.matrix.forEach((r, i) => { r[c] = inputs[c] === i; });
+    for (let column = 0; column < METERS; column++) this.matrix.forEach((matrixRow, rowIndex) => { matrixRow[column] = inputs[column] === rowIndex; });
     this.meterInputs = inputs.slice(0, METERS);
     if (this.built) this.refresh();
   }
@@ -1895,88 +1895,88 @@ export class WebRouter {
    * Why: the host can set the whole grid to a preset.
    */
   applyPreset(name: string): void {
-    const p = PRESETS[name];
-    if (!p) return;
-    this.matrix = cloneMatrix(p.matrix);
-    for (let c = 0; c < METERS; c++) this.matrix.forEach((r, i) => { r[c] = this.meterInputs[c] === i; });
-    this.exclusive(p.select);
-    if (p.select !== undefined) this.selectInput(p.select);
+    const preset = PRESETS[name];
+    if (!preset) return;
+    this.matrix = cloneMatrix(preset.matrix);
+    for (let column = 0; column < METERS; column++) this.matrix.forEach((matrixRow, rowIndex) => { matrixRow[column] = this.meterInputs[column] === rowIndex; });
+    this.exclusive(preset.select);
+    if (preset.select !== undefined) this.selectInput(preset.select);
     else this.refresh();
   }
 
   /** Turns the mute or the dim of output `idx` on or off. Why: the keys of an output call it. */
-  private toggleOut(kind: 'mute' | 'dim', idx: number): void {
-    const arr = kind === 'mute' ? this.outMutes : this.outDims;
-    arr[idx] = !arr[idx];
-    if (idx === OUT_SPEAKERS || idx === OUT_CUE) {
+  private toggleOut(kind: 'mute' | 'dim', outputIndex: number): void {
+    const flags = kind === 'mute' ? this.outMutes : this.outDims;
+    flags[outputIndex] = !flags[outputIndex];
+    if (outputIndex === OUT_SPEAKERS || outputIndex === OUT_CUE) {
       if (kind === 'mute') this.syncMonitor();
       else this.audio?.setMonitorVolume(this.monitorGain());
     }
     this.refresh();
   }
 
-  /** The POD-33 the old way (one unit): every REF on or off together. Why: the old control of one unit stays. */
+  /** The POD-33 the old way (one unit): every reference on or off together. Why: the old control of one unit stays. */
   setPod33(on: boolean, sync = true): void {
-    this.pod33On.forEach((_, n) => this.setPod33Ref(n, on, false));
+    this.pod33On.forEach((_, referenceIndex) => this.setPod33Ref(referenceIndex, on, false));
     if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
   }
 
   /**
-   * REF n on or off by itself (the others untouched): its own flow on the TAP, its own scope and VU.
+   * Reference n on or off by itself (the others untouched): its own flow on the TAP, its own scope and VU.
    *
-   * Why: each REF is a generator by itself.
+   * Why: each reference is a generator by itself.
    */
-  setPod33Ref(n: number, on: boolean, sync = true): void {
-    if (n < 0 || n >= POD33_OUTS) return;
-    this.pod33On[n] = on;
+  setPod33Ref(referenceIndex: number, on: boolean, sync = true): void {
+    if (referenceIndex < 0 || referenceIndex >= POD33_OUTS) return;
+    this.pod33On[referenceIndex] = on;
     try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
-    this.sendRef(n);
+    this.sendReference(referenceIndex);
     this.playLocal();
-    this.restartSpitterIfExt();
+    this.restartSpitterIfExternal();
     if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
     this.kick();
   }
 
   /**
-   * The input picked is REF n: the TAP plays it into the input bus too (the others only on their flows).
+   * The input picked is reference n: the TAP plays it into the input bus too (the others only on their flows).
    *
-   * Why: only the REF picked goes into the input bus.
+   * Why: only the reference picked goes into the input bus.
    */
-  private listening(n: number): boolean {
-    return this.activeInput === IN_POD33 + n && this.pod33On[n];
+  private listening(referenceIndex: number): boolean {
+    return this.activeInput === IN_POD33 + referenceIndex && this.pod33On[referenceIndex];
   }
 
-  /** REF n as this page has it, to the TAP. Why: each REF control sends its state. */
-  private sendRef(n: number): void {
-    this.post('/api/test_tone', { ref: n, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: this.pod33On[n], listen: this.listening(n) });
+  /** reference n as this page has it, to the TAP. Why: each reference control sends its state. */
+  private sendReference(referenceIndex: number): void {
+    this.post('/api/test_tone', { ref: referenceIndex, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[referenceIndex] }), restart: this.pod33On[referenceIndex], listen: this.listening(referenceIndex) });
   }
 
   /**
-   * Sends to the Tap, on connecting, only the REFs that the Tap has differently (reconcile compares each). It never
+   * Sends to the Tap, on connecting, only the references that the Tap has differently (reconcile compares each). It never
    * sends all four again (user, 2026-12-09: "no tap for a few seconds": four POSTs that each restarted the tones held
    * the connections of the page).
    *
-   * Why: the Tap must have the REFs as this page has them, without restarting all tones.
+   * Why: the Tap must have the references as this page has them, without restarting all tones.
    */
-  private pushRefs(): void {
+  private pushReferences(): void {
     void this.reconcile();
   }
 
   /**
-   * The browser's own copy plays the REF picked as the input (while on), nothing else.
+   * The browser's own copy plays the reference picked as the input (while on), nothing else.
    *
-   * Why: without the Tap the page plays the REF itself.
+   * Why: without the Tap the page plays the reference itself.
    */
   private playLocal(): void {
-    const n = this.activeInput - IN_POD33;
-    if (isPod33Row(this.activeInput) && this.pod33On[n]) this.audio?.startPod33Generator({ ...this.pod33Config, ...this.pod33Outputs[n] });
+    const referenceIndex = this.activeInput - IN_POD33;
+    if (isPod33Row(this.activeInput) && this.pod33On[referenceIndex]) this.audio?.startPod33Generator({ ...this.pod33Config, ...this.pod33Outputs[referenceIndex] });
     else this.audio?.stopPod33Generator();
   }
 
   /**
-   * Another input took over (the meter keys): the POD-33's REFs keep running, only nothing listens to them here.
+   * Another input took over (the meter keys): the POD-33's references keep running, only nothing listens to them here.
    *
-   * Why: another input took over, but the REFs keep running.
+   * Why: another input took over, but the references keep running.
    */
   quietPod33(): void {
     this.audio?.stopPod33Generator();
@@ -1998,7 +1998,7 @@ export class WebRouter {
   private applyBitBuddy(on: boolean, sync = true): void {
     this.bitBuddyEngaged = on;
     this.route(IN_BITBUDDY, OUT_SPEAKERS, on);
-    if (on && !this.daemonOnline) this.audio?.startBitBuddyGenerator(this.spitterAudioConfig());
+    if (on && !this.daemonOnline) this.audio?.startBitBuddyGenerator(this.spitterAudioSettings());
     else this.audio?.stopBitBuddyGenerator();
     // With the TAP the spitter plays there: the meters read its flow (else they hear nothing)
     if (on && this.daemonOnline && this.activeInput === IN_BITBUDDY) this.onPlayFlow?.(FLOW_BITS);
@@ -2007,69 +2007,69 @@ export class WebRouter {
 
   /** Gives the body of POST /api/bitbuddy for the settings of this page. Why: setBitBuddy and the restarts send it. */
   private bitBuddyPayload() {
-    const b = this.bitBuddyConfig;
+    const bitBuddy = this.bitBuddyConfig;
     return {
-      active: true, pattern: b.pattern, pro_mode: b.proMode, audio_data: b.audioData === 'audio', sample_rate: b.sampleRate,
-      level_db: b.level, tone_hz: b.tone, ext: b.ext, ch_b: b.bOff ? 'off' : b.invert ? (b.cycle ? 'cycle_invert' : 'invert') : b.cycle ? 'cycle' : 'on',
-      validity: b.invalid, fault: b.fault ?? 'clean', ext_locked: this.extRefLocked,
+      active: true, pattern: bitBuddy.pattern, pro_mode: bitBuddy.proMode, audio_data: bitBuddy.audioData === 'audio', sample_rate: bitBuddy.sampleRate,
+      level_db: bitBuddy.level, tone_hz: bitBuddy.tone, ext: bitBuddy.ext, ch_b: bitBuddy.bOff ? 'off' : bitBuddy.invert ? (bitBuddy.cycle ? 'cycle_invert' : 'invert') : bitBuddy.cycle ? 'cycle' : 'on',
+      validity: bitBuddy.invalid, fault: bitBuddy.fault ?? 'clean', ext_locked: this.extRefLocked,
     };
   }
 
   /**
-   * The Bit Spitter's looped file (WAV / MP3, decoded by the page): sent to the TAP as 16-bit stereo so it plays there
+   * The Bit Spitter's looped file (WAV (Waveform Audio File Format) / MP3, decoded by the page): sent to the TAP as 16-bit stereo so it plays there
    * too, then selected as the source.
    *
    * Why: the user can loop a file on the Bit Spitter.
    */
-  async setBitBuddyFile(name: string, l: Float32Array, r: Float32Array, rate: number): Promise<boolean> {
+  async setBitBuddyFile(name: string, left: Float32Array, right: Float32Array, rate: number): Promise<boolean> {
     let ok = true;
     if (this.daemonOnline) {
-      const pcm = new Int16Array(l.length * 2);
-      for (let i = 0; i < l.length; i++) {
-        pcm[2 * i] = Math.max(-32768, Math.min(32767, Math.round(l[i] * 32767)));
-        pcm[2 * i + 1] = Math.max(-32768, Math.min(32767, Math.round(r[i] * 32767)));
+      const pcm = new Int16Array(left.length * 2);
+      for (let sampleIndex = 0; sampleIndex < left.length; sampleIndex++) {
+        pcm[2 * sampleIndex] = Math.max(-32768, Math.min(32767, Math.round(left[sampleIndex] * 32767)));
+        pcm[2 * sampleIndex + 1] = Math.max(-32768, Math.min(32767, Math.round(right[sampleIndex] * 32767)));
       }
       const bytes = new Uint8Array(pcm.buffer);
       let bin = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      for (let byteIndex = 0; byteIndex < bytes.length; byteIndex += 0x8000) bin += String.fromCharCode(...bytes.subarray(byteIndex, byteIndex + 0x8000));
       ok = await fetch(`${this.daemonUrl}/api/bitbuddy/file`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, rate, pcm_b64: btoa(bin) }),
-      }).then((res) => res.ok, () => false);
+      }).then((response) => response.ok, () => false);
     }
     this.setBitBuddyConfig({ pattern: 'file', fileName: name });
     return ok;
   }
 
   /**
-   * SAMPLE RATE = EXT (the M452S, as the ABS-1 does) locks to an AES reference. In XTM the reference is the POD-33 DARS generator: engaged at a
-   * rate the CS8412 accepts (30-50 kHz).
+   * SAMPLE RATE = `EXT` (the M452S, as the ABS-1 does) locks to an AES reference. In XTM the reference is the POD-33 DARS (Digital Audio Reference Signal) generator: engaged at a
+   * rate the CS8412 accepts (30-50 kilohertz).
    *
-   * Why: EXT needs a reference to lock to.
+   * Why: `EXT` needs a reference to lock to.
    */
   get extRefLocked(): boolean {
     return this.pod33Engaged && this.pod33Config.refClock !== 'int96';
   }
 
   /**
-   * Config handed to the audio engine: `ext` there means "EXT selected and unlocked" (muted).
+   * The settings handed to the audio engine: `ext` there means "`EXT` selected and unlocked" (muted).
    *
-   * Why: the engine mutes the generator when EXT has no lock.
+   * Why: the engine mutes the generator when `EXT` has no lock.
    */
-  private spitterAudioConfig(): BitBuddyConfig {
-    const b = this.bitBuddyConfig;
-    return { ...b, ext: b.ext && !this.extRefLocked };
+  private spitterAudioSettings(): BitBuddyConfig {
+    const bitBuddy = this.bitBuddyConfig;
+    return { ...bitBuddy, ext: bitBuddy.ext && !this.extRefLocked };
   }
 
   /**
-   * Restarts the Bit Spitter when it is on EXT. Why: the Bit Spitter must lock again when the POD-33 reference changes.
+   * Restarts the Bit Spitter when it is on `EXT`. Why: the Bit Spitter must lock again when the POD-33 reference changes.
    */
-  private restartSpitterIfExt(): void {
+  private restartSpitterIfExternal(): void {
     if (!this.bitBuddyEngaged || !this.bitBuddyConfig.ext) return;
-    // EXT follows the POD-33 reference: the TAP or the browser re-locks (or mutes)
+    // `EXT` follows the POD-33 reference: the TAP or the browser re-locks (or mutes)
     if (this.daemonOnline) this.post('/api/bitbuddy', { ...this.bitBuddyPayload(), restart: true });
-    else this.audio?.startBitBuddyGenerator(this.spitterAudioConfig());
+    else this.audio?.startBitBuddyGenerator(this.spitterAudioSettings());
   }
 
   /**
@@ -2078,30 +2078,30 @@ export class WebRouter {
    *
    * Why: the POD-33 control plays one output.
    */
-  playPod33Output(n: number): void {
-    this.usePod33Output(n);
-    this.setPod33Ref(n, true);
+  playPod33Output(outputIndex: number): void {
+    this.usePod33Output(outputIndex);
+    this.setPod33Ref(outputIndex, true);
   }
 
   /** Makes POD-33 output n the output being played. Why: pod33Config is the output being played. */
-  private usePod33Output(n: number): void {
-    this.pod33Out = Math.max(0, Math.min(POD33_OUTS - 1, n));
+  private usePod33Output(outputIndex: number): void {
+    this.pod33Out = Math.max(0, Math.min(POD33_OUTS - 1, outputIndex));
     Object.assign(this.pod33Config, this.pod33Outputs[this.pod33Out]);
   }
 
-  /** The output being played, as the TAP's /api/test_tone takes it. Why: each REF control sends it. */
-  private toneBody(c: Pod33Config = this.pod33Config) {
-    return { freq: c.freq, freq_r: c.freqR ?? null, level_db: c.levelDb, channel: c.channelMode, beep_hz: c.beep ?? 0, beep_left: !!c.beepLeft, pps: c.pps ?? 0 };
+  /** The output being played, as the TAP's /api/test_tone takes it. Why: each reference control sends it. */
+  private toneBody(settings: Pod33Config = this.pod33Config) {
+    return { freq: settings.freq, freq_r: settings.freqR ?? null, level_db: settings.levelDb, channel: settings.channelMode, beep_hz: settings.beep ?? 0, beep_left: !!settings.beepLeft, pps: settings.pps ?? 0 };
   }
 
   /** Update one POD-33 output (0-3); the one playing restarts with it. Why: the POD-33 control changes one output. */
-  setPod33Output(n: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
-    const out = this.pod33Outputs[n];
+  setPod33Output(outputIndex: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
+    const out = this.pod33Outputs[outputIndex];
     if (!out) return;
     Object.assign(out, patch);
-    if (n === this.pod33Out) Object.assign(this.pod33Config, patch);
-    if (this.pod33On[n]) this.sendRef(n);
-    if (this.activeInput === IN_POD33 + n) this.playLocal();
+    if (outputIndex === this.pod33Out) Object.assign(this.pod33Config, patch);
+    if (this.pod33On[outputIndex]) this.sendReference(outputIndex);
+    if (this.activeInput === IN_POD33 + outputIndex) this.playLocal();
     this.refresh();
   }
 
@@ -2112,12 +2112,12 @@ export class WebRouter {
    * Why: the POD-33 control changes the unit.
    */
   setPod33Config(patch: Partial<Pod33Config>): void {
-    const { refClock: _ref, ...perOut } = patch;
+    const { refClock: _referenceClock, ...perOut } = patch;
     Object.assign(this.pod33Outputs[this.pod33Out], perOut);
     Object.assign(this.pod33Config, patch);
-    if (this.pod33On[this.pod33Out]) this.sendRef(this.pod33Out);
+    if (this.pod33On[this.pod33Out]) this.sendReference(this.pod33Out);
     this.playLocal();
-    this.restartSpitterIfExt();
+    this.restartSpitterIfExternal();
     this.refresh();
   }
 
@@ -2128,7 +2128,7 @@ export class WebRouter {
     Object.assign(this.bitBuddyConfig, patch);
     if (!this.bitBuddyEngaged) { /* off: just remember the settings */ }
     else if (this.daemonOnline) this.post('/api/bitbuddy', { ...this.bitBuddyPayload(), restart: true });
-    else this.audio?.startBitBuddyGenerator(this.spitterAudioConfig());
+    else this.audio?.startBitBuddyGenerator(this.spitterAudioSettings());
     this.refresh();
   }
 
@@ -2137,9 +2137,9 @@ export class WebRouter {
    *
    * Why: the panels of the host follow the router.
    */
-  onChange(cb: (router: WebRouter) => void): () => void {
-    this.listeners.add(cb);
-    return () => this.listeners.delete(cb);
+  onChange(listener: (router: WebRouter) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   // ───────────────────────────── visuals ─────────────────────────────
@@ -2163,20 +2163,20 @@ export class WebRouter {
    *
    * Why: the meter keys play inputs without the router.
    */
-  markInput(idx: number): void {
-    this.activeInput = idx;
+  markInput(rowIndex: number): void {
+    this.activeInput = rowIndex;
     this.inputIsFlow = true;
     this.syncMonitor();
     this.refresh();
   }
 
   /**
-   * Tells if input `i` has signal now: it plays, or it is a REF or the Bit Spitter that runs.
+   * Tells if input `i` has signal now: it plays, or it is a reference or the Bit Spitter that runs.
    *
    * Why: a live input glows (if it glows it goes).
    */
-  private isInputLive(i: number): boolean {
-    return (i === this.activeInput && !this.externalSource) || (isPod33Row(i) && this.pod33On[i - IN_POD33]) || (i === IN_BITBUDDY && this.bitBuddyEngaged);
+  private isInputLive(rowIndex: number): boolean {
+    return (rowIndex === this.activeInput && !this.externalSource) || (isPod33Row(rowIndex) && this.pod33On[rowIndex - IN_POD33]) || (rowIndex === IN_BITBUDDY && this.bitBuddyEngaged);
   }
 
   /**
@@ -2187,39 +2187,39 @@ export class WebRouter {
     // Only a possible route is a button; without the TAP only the tab and sound card remain
     root.classList.toggle('wr-tap-off', !this.daemonOnline);
     this.paintFallback();
-    root.querySelectorAll<HTMLButtonElement>('.wr-matrix-btn[data-row]').forEach((b) => {
-      const ok = this.canRoute(+b.dataset.row!, +b.dataset.col!);
-      b.classList.toggle('wr-na', !ok);
-      b.disabled = !ok;
-      const on = ok && this.matrix[+b.dataset.row!][+b.dataset.col!];
-      b.classList.toggle('connected', on);
+    root.querySelectorAll<HTMLButtonElement>('.wr-matrix-btn[data-row]').forEach((button) => {
+      const ok = this.canRoute(+button.dataset.row!, +button.dataset.col!);
+      button.classList.toggle('wr-na', !ok);
+      button.disabled = !ok;
+      const on = ok && this.matrix[+button.dataset.row!][+button.dataset.col!];
+      button.classList.toggle('connected', on);
       // a lit crosspoint is pressed for a screen reader too (product review S12, XTM#52); written only when it changes
-      if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+      if (button.getAttribute('aria-pressed') !== String(on)) button.setAttribute('aria-pressed', String(on));
     });
     // each output's OFF: pressable only while something is on it (XTM#51)
-    root.querySelectorAll<HTMLButtonElement>('.wr-off-btn[data-off-col]').forEach((b) => {
-      const col = +b.dataset.offCol!;
-      const empty = !this.matrix.some((r, i) => r[col] && this.canRoute(i, col));
-      if (b.disabled !== empty) b.disabled = empty;
+    root.querySelectorAll<HTMLButtonElement>('.wr-off-btn[data-off-col]').forEach((button) => {
+      const column = +button.dataset.offCol!;
+      const empty = !this.matrix.some((matrixRow, rowIndex) => matrixRow[column] && this.canRoute(rowIndex, column));
+      if (button.disabled !== empty) button.disabled = empty;
     });
-    INPUTS.forEach((_, i) => {
-      const live = this.isInputLive(i);
+    INPUTS.forEach((_, inputIndex) => {
+      const live = this.isInputLive(inputIndex);
       // both racks' M498s
-      root.querySelectorAll(`[id="wrInStrip${i}"]`).forEach((e) => { e.classList.toggle('selected', live); e.closest('tr')?.classList.toggle('live', live); });
-      root.querySelectorAll(`[id="wrInMeter${i}"]`).forEach((e) => e.classList.toggle('selected', live));
+      root.querySelectorAll(`[id="wrInStrip${inputIndex}"]`).forEach((element) => { element.classList.toggle('selected', live); element.closest('tr')?.classList.toggle('live', live); });
+      root.querySelectorAll(`[id="wrInMeter${inputIndex}"]`).forEach((element) => element.classList.toggle('selected', live));
     });
-    OUTPUTS.forEach((_, i) => {
-      root.querySelector(`[data-out-dim="${i}"]`)?.classList.toggle('active', this.outDims[i]);
+    OUTPUTS.forEach((_, outputIndex) => {
+      root.querySelector(`[data-out-dim="${outputIndex}"]`)?.classList.toggle('active', this.outDims[outputIndex]);
     });
     // An output column is live when any live input is routed to it.
-    OUTPUTS.forEach((_, o) => {
-      const on = INPUTS.some((_, r) => this.isInputLive(r) && this.matrix[r][o]);
-      root.querySelector(`#wrOutStrip${o}`)?.classList.toggle('selected', on);
+    OUTPUTS.forEach((_, outputIndex) => {
+      const on = INPUTS.some((_, rowIndex) => this.isInputLive(rowIndex) && this.matrix[rowIndex][outputIndex]);
+      root.querySelector(`#wrOutStrip${outputIndex}`)?.classList.toggle('selected', on);
     });
 
     this.queueWires();
-    this.syncTxNames();
-    this.listeners.forEach((cb) => cb(this));
+    this.syncTransmitterNames();
+    this.listeners.forEach((listener) => listener(this));
   }
 
   /** Draws the wires on the next frame. Why: many changes in one frame draw the wires one time. */
@@ -2248,104 +2248,104 @@ export class WebRouter {
     const box = wrap.getBoundingClientRect();
     if (!box.width) return; // hidden: drawn again when shown
     // both layers sized at once, before anything is measured against them (a write between reads is a forced layout)
-    const W = wrap.scrollWidth, H = wrap.scrollHeight;
+    const WIDTH = wrap.scrollWidth, HEIGHT = wrap.scrollHeight;
     const fans = wrap.querySelector<SVGSVGElement>(':scope > .wr-fans');
-    for (const l of fans ? [svg, fans] : [svg]) {
-      if (l.getAttribute('width') !== String(W)) l.setAttribute('width', String(W));
-      if (l.getAttribute('height') !== String(H)) l.setAttribute('height', String(H));
+    for (const layer of fans ? [svg, fans] : [svg]) {
+      if (layer.getAttribute('width') !== String(WIDTH)) layer.setAttribute('width', String(WIDTH));
+      if (layer.getAttribute('height') !== String(HEIGHT)) layer.setAttribute('height', String(HEIGHT));
     }
-    // The Rack zooms its modules (CSS zoom): the screen boxes are zoomed, the SVG's own units are not
-    const z = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+    // The Rack zooms its modules (CSS (Cascading Style Sheets) zoom): the screen boxes are zoomed, the SVG (Scalable Vector Graphics)'s own units are not
+    const zoom = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
     // from where the wires' layer sits (inside a border: APK.audio's band over part 2)
-    const o = svg.getBoundingClientRect();
-    const rel = (r: DOMRect) => ({ l: (r.left - o.left) / z, r: (r.right - o.left) / z, t: (r.top - o.top) / z, b: (r.bottom - o.top) / z });
-    const btns = new Map<string, ReturnType<typeof rel>>();
+    const origin = svg.getBoundingClientRect();
+    const relative = (rectangle: DOMRect) => ({ l: (rectangle.left - origin.left) / zoom, r: (rectangle.right - origin.left) / zoom, t: (rectangle.top - origin.top) / zoom, b: (rectangle.bottom - origin.top) / zoom });
+    const buttons = new Map<string, ReturnType<typeof relative>>();
     // only the buttons that show: a hidden one (a module of the other half in 2 × 2) measures 0 × 0 at the window's
     // corner and pulled its row's line up off its buttons (user, 2026-12-19: "the red line is not matching up when in 2 x 2")
-    wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => { const r = b.getBoundingClientRect(); if (r.width && r.height) btns.set(`${b.dataset.row},${b.dataset.col}`, rel(r)); });
-    const here = INPUTS.map((_, r) => !!wrap.querySelector(`#wrInStrip${r}`));
+    wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((button) => { const rectangle = button.getBoundingClientRect(); if (rectangle.width && rectangle.height) buttons.set(`${button.dataset.row},${button.dataset.col}`, relative(rectangle)); });
+    const here = INPUTS.map((_, rowIndex) => !!wrap.querySelector(`#wrInStrip${rowIndex}`));
     const first = here.indexOf(true);
     const GAP = 3;
     // A straight run from a to b on one axis, with gaps where buttons sit on it.
-    const run = (fixed: number, a: number, b: number, holes: [number, number][], horiz: boolean): string => {
-      const cuts = holes.filter(([h0, h1]) => h1 > a && h0 < b).sort((x, y) => x[0] - y[0]);
-      let d = '', at = a;
-      for (const [h0, h1] of cuts) {
-        if (h0 - GAP > at) d += horiz ? `M${at},${fixed}H${h0 - GAP}` : `M${fixed},${at}V${h0 - GAP}`;
-        at = Math.max(at, h1 + GAP);
+    const run = (fixed: number, start: number, end: number, holes: [number, number][], horizontal: boolean): string => {
+      const cuts = holes.filter(([holeStart, holeEnd]) => holeEnd > start && holeStart < end).sort((first, second) => first[0] - second[0]);
+      let path = '', at = start;
+      for (const [holeStart, holeEnd] of cuts) {
+        if (holeStart - GAP > at) path += horizontal ? `M${at},${fixed}H${holeStart - GAP}` : `M${fixed},${at}V${holeStart - GAP}`;
+        at = Math.max(at, holeEnd + GAP);
       }
-      if (b > at) d += horiz ? `M${at},${fixed}H${b}` : `M${fixed},${at}V${b}`;
-      return d;
+      if (end > at) path += horizontal ? `M${at},${fixed}H${end}` : `M${fixed},${at}V${end}`;
+      return path;
     };
-    if (fans) fans.innerHTML = fanScreens(wrap, rel, (r) => this.isInputLive(r)).join('');
+    if (fans) fans.innerHTML = fanScreens(wrap, relative, (rowIndex) => this.isInputLive(rowIndex)).join('');
     // an output's meter: in this part (its box), else past this part's top (a top meter) or foot (a bottom one)
-    const head = (c: number) => {
-      const h = wrap.querySelector(`#wrOutStrip${c}`);
-      if (h) return rel(h.getBoundingClientRect());
-      const y = PAIR_SIDE(c) === 'a' ? -2 : H + 2;
-      return { l: 0, r: 0, t: y, b: y };
+    const head = (column: number) => {
+      const header = wrap.querySelector(`#wrOutStrip${column}`);
+      if (header) return relative(header.getBoundingClientRect());
+      const edgeVertical = PAIR_SIDE(column) === 'a' ? -2 : HEIGHT + 2;
+      return { l: 0, r: 0, t: edgeVertical, b: edgeVertical };
     };
-    const colX = (c: number) => { for (const [k, b] of btns) if (k.endsWith(`,${c}`)) return (b.l + b.r) / 2; return null; };
-    const colHoles = (c: number, except?: ReturnType<typeof rel>) =>
-      [...btns].filter(([k, v]) => k.endsWith(`,${c}`) && v !== except).map(([, v]): [number, number] => [v.t, v.b]);
+    const columnCentre = (column: number) => { for (const [key, box] of buttons) if (key.endsWith(`,${column}`)) return (box.l + box.r) / 2; return null; };
+    const columnHoles = (column: number, except?: ReturnType<typeof relative>) =>
+      [...buttons].filter(([key, box]) => key.endsWith(`,${column}`) && box !== except).map(([, box]): [number, number] => [box.t, box.b]);
     const paths: string[] = [];
-    INPUTS.forEach((_, r) => {
-      const strip = wrap.querySelector(`#wrInStrip${r}`);
+    INPUTS.forEach((_, rowIndex) => {
+      const strip = wrap.querySelector(`#wrInStrip${rowIndex}`);
       const tag = strip?.querySelector('.wr-strip-tag');
       if (!strip || !tag) return;
       const colour = getComputedStyle(tag).backgroundColor;
-      const live = this.isInputLive(r);
-      const cls = `wr-wire${live ? ' live' : ''}`;
-      const routed = GRID_COLS.filter((c) => this.matrix[r][c] && this.canRoute(r, c));
+      const live = this.isInputLive(rowIndex);
+      const className = `wr-wire${live ? ' live' : ''}`;
+      const routed = GRID_COLS.filter((column) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column));
       // an input of the other part: only the runs up or down its columns that cross this one
-      if (!here[r]) {
-        const y = r < first ? -2 : H + 2;
-        let d = '';
-        for (const c of routed) {
-          const x = colX(c), hr = head(c);
-          if (x === null) continue;
-          if (hr.t > y) d += run(x, Math.max(0, y), hr.t, colHoles(c), false);
-          else if (hr.b < y) d += run(x, hr.b, Math.min(H, y), colHoles(c), false);
+      if (!here[rowIndex]) {
+        const edgeVertical = rowIndex < first ? -2 : HEIGHT + 2;
+        let path = '';
+        for (const column of routed) {
+          const centre = columnCentre(column), hr = head(column);
+          if (centre === null) continue;
+          if (hr.t > edgeVertical) path += run(centre, Math.max(0, edgeVertical), hr.t, columnHoles(column), false);
+          else if (hr.b < edgeVertical) path += run(centre, hr.b, Math.min(HEIGHT, edgeVertical), columnHoles(column), false);
         }
-        if (d) paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
+        if (path) paths.push(`<path d="${path}" stroke="${colour}" class="${className}"/>`);
         return;
       }
       // from the meters module's edge (the names module is left of it): the VU stands where the MP8 fans it, so its
       // wire leaves the VU's face and curves to its own row at the module's edge
-      const cellEl = wrap.querySelector(`#wrInMeter${r}`)?.closest('td') ?? strip;
-      const s0 = rel(cellEl.getBoundingClientRect());
-      const face = meterFace(wrap, r, rel);
-      const cols = routed.filter((c) => btns.has(`${r},${c}`));
-      const rowBtns = OUTPUTS.map((_, c) => btns.get(`${r},${c}`)!).filter(Boolean);
-      if (!rowBtns.length) return;
-      // the row's own centre: its two columns of buttons sit 5 px up and 5 px down of it
-      const y = rowBtns.reduce((a, b) => a + (b.t + b.b) / 2, 0) / rowBtns.length;
-      const fy = face ? (face.t + face.b) / 2 : y;
+      const cellElement = wrap.querySelector(`#wrInMeter${rowIndex}`)?.closest('td') ?? strip;
+      const stripBox = relative(cellElement.getBoundingClientRect());
+      const face = meterFace(wrap, rowIndex, relative);
+      const columns = routed.filter((column) => buttons.has(`${rowIndex},${column}`));
+      const rowButtons = OUTPUTS.map((_, column) => buttons.get(`${rowIndex},${column}`)!).filter(Boolean);
+      if (!rowButtons.length) return;
+      // the row's own centre: its two columns of buttons sit 5 pixels up and 5 pixels down of it
+      const rowMiddle = rowButtons.reduce((total, box) => total + (box.t + box.b) / 2, 0) / rowButtons.length;
+      const faceMiddle = face ? (face.t + face.b) / 2 : rowMiddle;
       // the curve lands on the row a little into the matrix's first column (a VU right against the edge still bends)
-      const lx = face ? Math.max(s0.r, Math.min(Math.min(...rowBtns.map((b) => b.l)) - GAP - 2, s0.r + 28)) : s0.r;
-      const mx = face ? (face.r + lx) / 2 : 0;
-      const lead = face ? `M${(face.r + 2).toFixed(1)},${fy.toFixed(1)}C${mx.toFixed(1)},${fy.toFixed(1)} ${mx.toFixed(1)},${y.toFixed(1)} ${lx.toFixed(1)},${y.toFixed(1)}` : '';
+      const leadEnd = face ? Math.max(stripBox.r, Math.min(Math.min(...rowButtons.map((box) => box.l)) - GAP - 2, stripBox.r + 28)) : stripBox.r;
+      const middle = face ? (face.r + leadEnd) / 2 : 0;
+      const lead = face ? `M${(face.r + 2).toFixed(1)},${faceMiddle.toFixed(1)}C${middle.toFixed(1)},${faceMiddle.toFixed(1)} ${middle.toFixed(1)},${rowMiddle.toFixed(1)} ${leadEnd.toFixed(1)},${rowMiddle.toFixed(1)}` : '';
       // every input's snake to the router (user, 2026-12-06: "snakes to the router"): from its VU to the matrix's
       // edge, dim until it makes a crosspoint
-      if (!cols.length) {
-        const edge = Math.min(...rowBtns.map((b) => b.l));
-        const m = rel((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
-        paths.push(`<path d="${lead}M${lx},${y}H${Math.max(lx, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
+      if (!columns.length) {
+        const edge = Math.min(...rowButtons.map((box) => box.l));
+        const mirrorBox = relative((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
+        paths.push(`<path d="${lead}M${leadEnd},${rowMiddle}H${Math.max(leadEnd, Math.min(edge - GAP, mirrorBox.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
         return;
       }
-      const far = btns.get(`${r},${Math.max(...cols)}`)!;
+      const far = buttons.get(`${rowIndex},${Math.max(...columns)}`)!;
       // Along the row: from the strip to the last crosspoint it makes
-      let d = lead + run(y, lx, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
-      for (const c of cols) {
-        const b = btns.get(`${r},${c}`)!;
-        const x = (b.l + b.r) / 2;
-        const hr = head(c);
-        const holes = colHoles(c, b);
+      let path = lead + run(rowMiddle, leadEnd, far.l - GAP, rowButtons.filter((box) => box !== far).map((box) => [box.l, box.r]), true);
+      for (const column of columns) {
+        const box = buttons.get(`${rowIndex},${column}`)!;
+        const centre = (box.l + box.r) / 2;
+        const hr = head(column);
+        const holes = columnHoles(column, box);
         // Up the column to a top meter, down it to a bottom one (the second output of a module)
-        if (hr.t > b.b) d += run(x, b.b + GAP, Math.min(H, hr.t), holes, false);
-        else d += run(x, Math.max(0, hr.b), b.t - GAP, holes, false);
+        if (hr.t > box.b) path += run(centre, box.b + GAP, Math.min(HEIGHT, hr.t), holes, false);
+        else path += run(centre, Math.max(0, hr.b), box.t - GAP, holes, false);
       }
-      paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
+      paths.push(`<path d="${path}" stroke="${colour}" class="${className}"/>`);
     });
     svg.innerHTML = paths.join('');
     this.tapeColours(wrap);
@@ -2357,47 +2357,47 @@ export class WebRouter {
    * routed, the plain masking tape.
    */
   private tapeColours(wrap: HTMLElement): void {
-    for (const c of GRID_COLS) {
-      const t = wrap.querySelector<HTMLElement>(`#wrOutStrip${c} .mtape`);
-      if (!t) continue;
-      if (outTapes.col[`out${c}`]) continue;
-      const r = INPUTS.findIndex((_, i) => this.matrix[i]?.[c] && this.canRoute(i, c));
-      const tag = r < 0 ? null : wrap.querySelector<HTMLElement>(`#wrInStrip${r} .wr-strip-tag`);
-      const col = tag ? getComputedStyle(tag).backgroundColor : '';
-      if (!col) { t.style.removeProperty('--tape'); t.removeAttribute('data-dark'); continue; }
-      t.style.setProperty('--tape', col);
-      const m = col.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255];
-      t.toggleAttribute('data-dark', 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] < 110);
+    for (const column of GRID_COLS) {
+      const tape = wrap.querySelector<HTMLElement>(`#wrOutStrip${column} .mtape`);
+      if (!tape) continue;
+      if (outTapes.col[`out${column}`]) continue;
+      const rowIndex = INPUTS.findIndex((_, inputIndex) => this.matrix[inputIndex]?.[column] && this.canRoute(inputIndex, column));
+      const tag = rowIndex < 0 ? null : wrap.querySelector<HTMLElement>(`#wrInStrip${rowIndex} .wr-strip-tag`);
+      const colour = tag ? getComputedStyle(tag).backgroundColor : '';
+      if (!colour) { tape.style.removeProperty('--tape'); tape.removeAttribute('data-dark'); continue; }
+      tape.style.setProperty('--tape', colour);
+      const colourParts = colour.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255];
+      tape.toggleAttribute('data-dark', 0.299 * colourParts[0] + 0.587 * colourParts[1] + 0.114 * colourParts[2] < 110);
     }
   }
 
   // ───────────────────────────── metering ─────────────────────────────
 
   /**
-   * A POD-33 output's level (VU dB L, R) from its own settings (default: the one playing).
+   * A POD-33 output's level (VU decibels L, R) from its own settings (default: the one playing).
    *
    * Why: the meters show the generator without the audio.
    */
-  private pod33Db(n = this.pod33Out): [number, number] {
-    const { levelDb, channelMode: m, freq, beep, beepLeft, pps } = this.pod33Outputs[n] ?? this.pod33Config;
-    const cal = freq === 0 || levelDb <= -100 ? -60 : levelDb + 18; // dBFS → VU (0 VU = -18 dBFS)
+  private pod33Decibels(outputIndex = this.pod33Out): [number, number] {
+    const { levelDb: levelDecibels, channelMode: mode, freq: frequency, beep, beepLeft, pps: pulsesPerSecond } = this.pod33Outputs[outputIndex] ?? this.pod33Config;
+    const cal = frequency === 0 || levelDecibels <= -100 ? -60 : levelDecibels + 18; // dBFS → VU (0 VU = -18 dBFS)
     // A beep: the tone is off for the second half of each 1/beep s, on both sides or the left only (as the TAP makes it)
-    // (on the clock, as the TAP counts it: every tick on the UTC second; a PPS pulse is too short to show, so it flicks)
-    const gap = pps ? ((Date.now() / 1000) * pps) % 1 >= Math.max(0.1, 0.01 * pps) : !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
-    return [m === 'right' || gap ? -60 : cal, m === 'left' || (gap && !beepLeft) ? -60 : cal];
+    // (on the clock, as the TAP counts it: every tick on the UTC second; a pulse-per-second pulse is too short to show, so it flicks)
+    const gap = pulsesPerSecond ? ((Date.now() / 1000) * pulsesPerSecond) % 1 >= Math.max(0.1, 0.01 * pulsesPerSecond) : !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
+    return [mode === 'right' || gap ? -60 : cal, mode === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
 
   /**
-   * Gives the level of the Bit Spitter (VU dB L, R) from its settings. Why: the meters show the generator without the
+   * Gives the level of the Bit Spitter (VU decibels L, R) from its settings. Why: the meters show the generator without the
    * audio.
    */
-  private bitBuddyDb(): [number, number] {
-    const b = this.bitBuddyConfig, p = b.pattern;
-    if (b.ext && !this.extRefLocked) return [-60, -60]; // EXT with no reference: clock stopped, muted
-    const base = p === 'tone' ? (b.level === null ? -60 : b.level) : p === 'minmax' ? -1 : -14;
-    const j = p === 'tone' ? 0 : Math.sin(Date.now() / 90) * 1.5;
-    const bMuted = b.bOff || (b.cycle && Math.floor(Date.now() / 520) % 2 === 1);
-    return [base + j, bMuted ? -60 : base - j];
+  private bitBuddyDecibels(): [number, number] {
+    const bitBuddy = this.bitBuddyConfig, pattern = bitBuddy.pattern;
+    if (bitBuddy.ext && !this.extRefLocked) return [-60, -60]; // `EXT` with no reference: clock stopped, muted
+    const base = pattern === 'tone' ? (bitBuddy.level === null ? -60 : bitBuddy.level) : pattern === 'minmax' ? -1 : -14;
+    const jitter = pattern === 'tone' ? 0 : Math.sin(Date.now() / 90) * 1.5;
+    const secondMuted = bitBuddy.bOff || (bitBuddy.cycle && Math.floor(Date.now() / 520) % 2 === 1);
+    return [base + jitter, secondMuted ? -60 : base - jitter];
   }
 
   /**
@@ -2405,16 +2405,16 @@ export class WebRouter {
    * A needle is written only when its angle changed. Why (XTM #76): each write of `transform`, even the same value,
    * makes a style recalc; a meter at rest (no signal, a steady tone) wrote about 2,400 of them a second.
    */
-  private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number, p?: Element | null, phase = 0): void {
-    const ang = (db: number) => sqAngle(db).toFixed(1);
-    const [xl, y] = SQ_PIVOT;
-    const put = (el: Element | null | undefined, t: string) => { if (el && el.getAttribute('transform') !== t) el.setAttribute('transform', t); };
-    put(l, `rotate(${ang(dbL)} ${xl} ${y})`);
-    put(r, `rotate(${ang(dbR)} ${xl} ${y})`);
-    if (p) {
+  private setMeter(left: Element | undefined, right: Element | undefined, decibelsLeft: number, decibelsRight: number, phaseNeedle?: Element | null, phase = 0): void {
+    const angle = (decibels: number) => sqAngle(decibels).toFixed(1);
+    const [pivotHorizontal, pivotVertical] = SQ_PIVOT;
+    const put = (element: Element | null | undefined, transform: string) => { if (element && element.getAttribute('transform') !== transform) element.setAttribute('transform', transform); };
+    put(left, `rotate(${angle(decibelsLeft)} ${pivotHorizontal} ${pivotVertical})`);
+    put(right, `rotate(${angle(decibelsRight)} ${pivotHorizontal} ${pivotVertical})`);
+    if (phaseNeedle) {
       // PHASE on the face's percentage scale (100% = 0 VU): p% = 20·log10(p) VU, at rest with nothing
-      const v = Math.max(0, Math.min(1, phase));
-      put(p, `rotate(${v > 0.01 ? ang(20 * Math.log10(v)) : ang(-60)} ${xl} ${y})`);
+      const clamped = Math.max(0, Math.min(1, phase));
+      put(phaseNeedle, `rotate(${clamped > 0.01 ? angle(20 * Math.log10(clamped)) : angle(-60)} ${pivotHorizontal} ${pivotVertical})`);
     }
   }
 
@@ -2424,10 +2424,10 @@ export class WebRouter {
    *
    * Why: the PHASE needle needs a position.
    */
-  private static phasePos(db: [number, number], kind: 'stereo' | 'invert' | 'one'): number {
-    const l = db[0] > -55, r = db[1] > -55;
-    if (!l && !r) return 0;
-    if (!(l && r) || kind === 'one') return 0.5;
+  private static phasePosition(levels: [number, number], kind: 'stereo' | 'invert' | 'one'): number {
+    const leftOn = levels[0] > -55, rightOn = levels[1] > -55;
+    if (!leftOn && !rightOn) return 0;
+    if (!(leftOn && rightOn) || kind === 'one') return 0.5;
     return kind === 'invert' ? 0 : 1;
   }
 
@@ -2436,58 +2436,58 @@ export class WebRouter {
    *
    * Why: the PHASE needle of each row.
    */
-  private rowPhase(i: number, db: [number, number], corr: number | null): number {
-    if (isPod33Row(i)) {
-      const m = (this.pod33Outputs[i - IN_POD33] ?? this.pod33Config).channelMode;
-      return WebRouter.phasePos(db, m === 'invert' ? 'invert' : m === 'stereo' ? 'stereo' : 'one');
+  private rowPhase(rowIndex: number, levels: [number, number], correlation: number | null): number {
+    if (isPod33Row(rowIndex)) {
+      const mode = (this.pod33Outputs[rowIndex - IN_POD33] ?? this.pod33Config).channelMode;
+      return WebRouter.phasePosition(levels, mode === 'invert' ? 'invert' : mode === 'stereo' ? 'stereo' : 'one');
     }
-    if (i === IN_BITBUDDY && this.bitBuddyEngaged) {
-      const b = this.bitBuddyConfig;
-      return WebRouter.phasePos(db, b.bOff ? 'one' : b.invert ? 'invert' : 'stereo');
+    if (rowIndex === IN_BITBUDDY && this.bitBuddyEngaged) {
+      const bitBuddy = this.bitBuddyConfig;
+      return WebRouter.phasePosition(levels, bitBuddy.bOff ? 'one' : bitBuddy.invert ? 'invert' : 'stereo');
     }
-    if (corr === null || (db[0] <= -55 && db[1] <= -55)) return 0;
-    return Math.max(0, Math.min(1, (corr + 1) / 2));
+    if (correlation === null || (levels[0] <= -55 && levels[1] <= -55)) return 0;
+    return Math.max(0, Math.min(1, (correlation + 1) / 2));
   }
 
   /**
-   * The shared tab behind CH 2 (from the audio engine), or null when nothing is shared.
+   * The shared tab behind channel 2 (from the audio engine), or null when nothing is shared.
    *
-   * Why: the strip of CH 2 names the tab.
+   * Why: the strip of channel 2 names the tab.
    */
   get tabInfo(): BrowserTabInfo | null {
-    const t = this.audio?.tabInfo;
-    return t && t.live ? t : null;
+    const information = this.audio?.tabInfo;
+    return information && information.live ? information : null;
   }
 
   /**
-   * Name CH 2 after the shared tab and show its origin, format and live level. Why: the user sees what the shared tab
+   * Name channel 2 after the shared tab and show its origin, format and live level. Why: the user sees what the shared tab
    * is.
    */
   private renderTabStrip(levels?: WebRouterLevels | null): void {
-    const t = this.tabInfo;
-    const key = t ? `${t.title}|${t.origin}|${t.sampleRate}|${t.channelCount}|${t.startedAt}` : '';
+    const information = this.tabInfo;
+    const key = information ? `${information.title}|${information.origin}|${information.sampleRate}|${information.channelCount}|${information.startedAt}` : '';
     if (key !== this.tabKey) {
       this.tabKey = key;
       this.tabPeak = -120;
-      const kind = !t ? 'Browser Tab' : t.surface === 'browser' ? 'Tab' : t.surface === 'window' ? 'Window' : 'Screen';
-      const name = t ? `${kind}: ${t.title}` : 'Browser Tab';
-      this.setWhat(IN_TAB, t ? t.title : 'nothing shared');
+      const kind = !information ? 'Browser Tab' : information.surface === 'browser' ? 'Tab' : information.surface === 'window' ? 'Window' : 'Screen';
+      const name = information ? `${kind}: ${information.title}` : 'Browser Tab';
+      this.setWhat(IN_TAB, information ? information.title : 'nothing shared');
       const row = this.container.querySelector('#wrRowName' + IN_TAB);
-      if (row) { row.textContent = `${IN_TAB + 1}: ${name.length > 30 ? name.slice(0, 29) + '…' : name}`; (row as HTMLElement).title = t ? this.tabTooltip(t) : ''; }
-      this.container.querySelectorAll<HTMLElement>(`[id="wrInStrip${IN_TAB}"]`).forEach((strip) => { strip.title = t ? this.tabTooltip(t) : `${INPUTS[IN_TAB].name} — ${INPUTS[IN_TAB].sub}`; });
+      if (row) { row.textContent = `${IN_TAB + 1}: ${name.length > 30 ? name.slice(0, 29) + '…' : name}`; (row as HTMLElement).title = information ? this.tabTooltip(information) : ''; }
+      this.container.querySelectorAll<HTMLElement>(`[id="wrInStrip${IN_TAB}"]`).forEach((strip) => { strip.title = information ? this.tabTooltip(information) : `${INPUTS[IN_TAB].name} — ${INPUTS[IN_TAB].sub}`; });
     }
-    if (!this.tabInfoEl) return;
-    if (!t) { this.tabInfoEl.textContent = ''; return; }
+    if (!this.tabInformationElement) return;
+    if (!information) { this.tabInformationElement.textContent = ''; return; }
     const live = this.activeInput === IN_TAB && levels?.dbfs;
-    let lvl = '';
+    let levelText = '';
     if (live) {
-      const pk = Math.max(levels!.dbfs![0], levels!.dbfs![1]);
-      this.tabPeak = Math.max(pk, this.tabPeak - 0.15); // slow-falling peak hold
-      lvl = ` · ${pk > -100 ? pk.toFixed(1) : '-∞'} dBFS (pk ${this.tabPeak > -100 ? this.tabPeak.toFixed(1) : '-∞'})`;
+      const peak = Math.max(levels!.dbfs![0], levels!.dbfs![1]);
+      this.tabPeak = Math.max(peak, this.tabPeak - 0.15); // slow-falling peak hold
+      levelText = ` · ${peak > -100 ? peak.toFixed(1) : '-∞'} dBFS (pk ${this.tabPeak > -100 ? this.tabPeak.toFixed(1) : '-∞'})`;
     }
-    const fmt = [t.origin, t.sampleRate ? `${(t.sampleRate / 1000).toFixed(1)} kHz` : '', t.channelCount ? `${t.channelCount} ch` : '']
+    const fmt = [information.origin, information.sampleRate ? `${(information.sampleRate / 1000).toFixed(1)} kHz` : '', information.channelCount ? `${information.channelCount} ch` : '']
       .filter(Boolean).join(' · ');
-    this.tabInfoEl.textContent = `${fmt}${lvl}`;
+    this.tabInformationElement.textContent = `${fmt}${levelText}`;
   }
 
   /**
@@ -2495,31 +2495,31 @@ export class WebRouter {
    *
    * Why: the details of the tab are on hover, not on the screen.
    */
-  private tabTooltip(t: BrowserTabInfo): string {
+  private tabTooltip(information: BrowserTabInfo): string {
     const lines = [
-      `Shared ${t.surface === 'browser' ? 'tab' : t.surface}: ${t.title}`,
-      t.origin ? `Origin: ${t.origin}` : '',
-      t.audioLabel ? `Audio track: ${t.audioLabel}` : '',
-      t.sampleRate ? `Format: ${t.sampleRate} Hz · ${t.channelCount ?? '?'} ch` : '',
-      t.width && t.height ? `Surface: ${t.width}×${t.height}` : '',
-      `Shared since ${new Date(t.startedAt).toLocaleTimeString()}`,
+      `Shared ${information.surface === 'browser' ? 'tab' : information.surface}: ${information.title}`,
+      information.origin ? `Origin: ${information.origin}` : '',
+      information.audioLabel ? `Audio track: ${information.audioLabel}` : '',
+      information.sampleRate ? `Format: ${information.sampleRate} Hz · ${information.channelCount ?? '?'} ch` : '',
+      information.width && information.height ? `Surface: ${information.width}×${information.height}` : '',
+      `Shared since ${new Date(information.startedAt).toLocaleTimeString()}`,
     ];
     return lines.filter(Boolean).join('\n');
   }
 
-  /** TAP flows behind the inputs: POD-33 AES1-4 (ref tone), Bit Buddy, the two receivers. */
-  private static readonly SRC_FLOWS: Record<string, number[]> = {
+  /** TAP flows behind the inputs: POD-33 AES1-4 (reference tone), Bit Buddy, the two receivers. */
+  private static readonly SOURCE_FLOWS: Record<string, number[]> = {
         'wbs-flow-bit-spitter': [IN_BITBUDDY],
     'wbs-network-ams81': [7],
     'wbs-moip-ams81': [8],
   };
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
-  private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
-  private outCh: Record<number, number[]> = {};
+  private static readonly RECEIVER_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
+  private outputChannels: Record<number, number[]> = {};
   /** Each MXL output's own flow: flow → output indexes (X67-1 … 6, in OUTPUTS' order) */
   private static readonly OUT_FLOWS: Record<string, number[]> = Object.fromEntries(
     [['wbs-flow-master-stereo', 'X67-1'], ['wbs-flow-ref-tone', 'X67-2'], ['wbs-flow-ref-tone-low', 'X67-3'], ['wbs-flow-bit-spitter', 'X67-4'],
-      ['wbs-network-ams81', 'X67-5'], ['wbs-moip-ams81', 'X67-6']].map(([f, t]) => [f, [OUTPUTS.findIndex((o) => o.tag === t)]]));
+      ['wbs-network-ams81', 'X67-5'], ['wbs-moip-ams81', 'X67-6']].map(([flow, tag]) => [flow, [OUTPUTS.findIndex((output) => output.tag === tag)]]));
 
   /**
    * Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe.
@@ -2528,151 +2528,151 @@ export class WebRouter {
    */
   private listen(): void {
     const now = performance.now();
-    if (!this.srcBusy && now - this.srcAt > 200) {
-      this.srcAt = now;
-      this.srcBusy = true;
-      const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; this.srcCh = {}; this.outCh = {}; };
+    if (!this.sourcesBusy && now - this.sourcesPolledAt > 200) {
+      this.sourcesPolledAt = now;
+      this.sourcesBusy = true;
+      const drop = () => { for (const rowKey of Object.keys(this.sourceDecibels)) if (+rowKey !== IN_SOUNDCARD && +rowKey !== IN_TAB) delete this.sourceDecibels[+rowKey]; this.sourceChannels = {}; this.outputChannels = {}; };
       // heads and peak / RMS only (full= names no flow): the levels are all this reads, and the 60 min/max bins of
-      // every flow were 645 kB five times a second (2026-12-11 HAR); the same ask as the DATA view's, so one answer
+      // every flow were 645 kilobytes five times a second (2026-12-11 network capture); the same ask as the DATA view's, so one answer
       fetch(`${this.daemonUrl}/api/mxl/rings?bins=360&full=`, { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((d) => {
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((reply) => {
           drop();
-          this.srcCh = {};
-          this.outCh = {};
-          // RMS dBFS → VU (0 VU = -18 dBFS, EBU alignment)
-          const vu = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? c.rms_db + 18 : -60);
-          for (const f of d?.flows ?? []) {
-            const rx = WebRouter.RX_FLOWS[f.flow_id];
-            if (rx !== undefined && (f.channels ?? []).length > 2) this.srcCh[rx] = f.channels.map(vu);
+          this.sourceChannels = {};
+          this.outputChannels = {};
+          // RMS dBFS → VU (0 VU = -18 dBFS, EBU (European Broadcasting Union) alignment)
+          const vu = (channel: any) => (typeof channel?.rms_db === 'number' && channel.rms_db > -100 ? channel.rms_db + 18 : -60);
+          for (const flow of reply?.flows ?? []) {
+            const receiverRow = WebRouter.RECEIVER_FLOWS[flow.flow_id];
+            if (receiverRow !== undefined && (flow.channels ?? []).length > 2) this.sourceChannels[receiverRow] = flow.channels.map(vu);
             // every metering point N channels: an output's flow, an input's flow, all channels
-            const n = (f.channels ?? []).length;
-            for (const o of WebRouter.OUT_FLOWS[f.flow_id] ?? []) if (n > 2) this.outCh[o] = f.channels.map(vu);
-            for (const r of WebRouter.SRC_FLOWS[f.flow_id] ?? []) if (n > 2 && rx === undefined && !this.srcCh[r]) this.srcCh[r] = f.channels.map(vu);
-            const rows = [...(WebRouter.SRC_FLOWS[f.flow_id] ?? []).filter((r) => ROW_RX[r] === undefined),
-              ...Object.keys(ROW_RX).map(Number).filter((r) => ROW_FLOW(r) === f.flow_id)];
+            const channelCount = (flow.channels ?? []).length;
+            for (const outputIndex of WebRouter.OUT_FLOWS[flow.flow_id] ?? []) if (channelCount > 2) this.outputChannels[outputIndex] = flow.channels.map(vu);
+            for (const rowIndex of WebRouter.SOURCE_FLOWS[flow.flow_id] ?? []) if (channelCount > 2 && receiverRow === undefined && !this.sourceChannels[rowIndex]) this.sourceChannels[rowIndex] = flow.channels.map(vu);
+            const rows = [...(WebRouter.SOURCE_FLOWS[flow.flow_id] ?? []).filter((rowIndex) => ROW_RX[rowIndex] === undefined),
+              ...Object.keys(ROW_RX).map(Number).filter((rowIndex) => ROW_FLOW(rowIndex) === flow.flow_id)];
             if (!rows.length) continue;
-            const ch = f.channels ?? [];
-            // a 5.1 flow (the AMS-81's Lo/Ro, passed through) on a stereo VU: its ITU fold, in power
-            const p = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? 10 ** (c.rms_db / 10) : 0);
-            const fold = (a: number, s: number) => { const w = p(ch[a]) + 0.5 * p(ch[2]) + 0.5 * p(ch[s]); return w > 0 ? 10 * Math.log10(w) + 18 : -60; };
-            const db: [number, number] = ch.length >= 6 ? [fold(0, 4), fold(1, 5)] : [vu(ch[0]), vu(ch[1] ?? ch[0])];
-            rows.forEach((r) => { this.srcDb[r] = db; });
+            const channels = flow.channels ?? [];
+            // a 5.1 flow (the AMS-81's Lo/Ro, passed through) on a stereo VU: its ITU (International Telecommunication Union) fold, in power
+            const power = (channel: any) => (typeof channel?.rms_db === 'number' && channel.rms_db > -100 ? 10 ** (channel.rms_db / 10) : 0);
+            const fold = (front: number, surround: number) => { const sum = power(channels[front]) + 0.5 * power(channels[2]) + 0.5 * power(channels[surround]); return sum > 0 ? 10 * Math.log10(sum) + 18 : -60; };
+            const levels: [number, number] = channels.length >= 6 ? [fold(0, 4), fold(1, 5)] : [vu(channels[0]), vu(channels[1] ?? channels[0])];
+            rows.forEach((rowIndex) => { this.sourceDecibels[rowIndex] = levels; });
           }
         })
         .catch(drop)
-        .finally(() => { this.srcBusy = false; });
+        .finally(() => { this.sourcesBusy = false; });
     }
     this.probeSoundCard();
     this.probeTab();
   }
 
-  /** CH 2 keeps listening to the shared tab while another input plays (the share stays open). */
-  private tabProbe: { ctx: AudioContext; an: AnalyserNode[]; stream: MediaStream } | null = null;
+  /** Channel 2 keeps listening to the shared tab while another input plays (the share stays open). */
+  private tabProbe: { context: AudioContext; analysers: AnalyserNode[]; stream: MediaStream } | null = null;
   /**
    * Keeps a small analyser on the shared tab (the share stays open) while another input plays.
    *
-   * Why: the meter of CH 2 shows the tab while another input plays.
+   * Why: the meter of channel 2 shows the tab while another input plays.
    */
   private probeTab(): void {
     const stream = this.audio?.tabStream?.() ?? null;
     if (this.tabProbe && this.tabProbe.stream !== stream) {
-      void this.tabProbe.ctx.close();
+      void this.tabProbe.context.close();
       this.tabProbe = null;
-      delete this.srcDb[IN_TAB];
+      delete this.sourceDecibels[IN_TAB];
     }
     if (!stream) return;
     if (!this.tabProbe) {
-      const ctx = new AudioContext();
-      const split = ctx.createChannelSplitter(2);
-      ctx.createMediaStreamSource(stream).connect(split);
-      const an = [0, 1].map((c) => { const a = ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
-      this.tabProbe = { ctx, an, stream };
+      const context = new AudioContext();
+      const split = context.createChannelSplitter(2);
+      context.createMediaStreamSource(stream).connect(split);
+      const an = [0, 1].map((channelIndex) => { const analyser = context.createAnalyser(); analyser.fftSize = 2048; split.connect(analyser, channelIndex); return analyser; });
+      this.tabProbe = { context: context, analysers: an, stream };
     }
-    const rms = (a: AnalyserNode) => {
-      a.getFloatTimeDomainData(this.scBuf);
+    const rms = (analyser: AnalyserNode) => {
+      analyser.getFloatTimeDomainData(this.soundCardSamples);
       let sum = 0;
-      for (let i = 0; i < this.scBuf.length; i++) sum += this.scBuf[i] * this.scBuf[i];
-      const r = Math.sqrt(sum / this.scBuf.length);
-      return r > 1e-5 ? 20 * Math.log10(r) + 18 : -60;
+      for (let sampleIndex = 0; sampleIndex < this.soundCardSamples.length; sampleIndex++) sum += this.soundCardSamples[sampleIndex] * this.soundCardSamples[sampleIndex];
+      const level = Math.sqrt(sum / this.soundCardSamples.length);
+      return level > 1e-5 ? 20 * Math.log10(level) + 18 : -60;
     };
-    const prev = this.srcDb[IN_TAB] ?? [-60, -60];
-    const k = 0.12;
-    const [l, r] = this.tabProbe.an;
-    this.srcDb[IN_TAB] = [prev[0] + (rms(l) - prev[0]) * k, prev[1] + (rms(r) - prev[1]) * k];
+    const previous = this.sourceDecibels[IN_TAB] ?? [-60, -60];
+    const smoothing = 0.12;
+    const [left, right] = this.tabProbe.analysers;
+    this.sourceDecibels[IN_TAB] = [previous[0] + (rms(left) - previous[0]) * smoothing, previous[1] + (rms(right) - previous[1]) * smoothing];
   }
 
   /**
-   * CH 1 listens to its sound card all the time (its own small analyser, not the meter's input).
+   * Channel 1 listens to its sound card all the time (its own small analyser, not the meter's input).
    *
-   * Why: the meter of CH 1 shows the sound card all the time.
+   * Why: the meter of channel 1 shows the sound card all the time.
    */
   private probeSoundCard(): void {
     const id = this.scDevice || 'default';
-    if (this.scProbe && this.scProbe.id !== id) this.closeProbe();
-    if (!this.scProbe) {
+    if (this.soundCardProbe && this.soundCardProbe.id !== id) this.closeProbe();
+    if (!this.soundCardProbe) {
       if (this.scOpening || this.scDenied || !navigator.mediaDevices?.getUserMedia) return;
       this.scOpening = true;
       navigator.mediaDevices.getUserMedia({ audio: { deviceId: this.scDevice ? { exact: this.scDevice } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 } })
         .then((stream) => {
-          const ctx = new AudioContext();
-          const src = ctx.createMediaStreamSource(stream);
-          const split = ctx.createChannelSplitter(2);
-          src.connect(split);
-          const an = [0, 1].map((c) => { const a = ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
-          this.scProbe = { ctx, an, stream, id };
+          const context = new AudioContext();
+          const source = context.createMediaStreamSource(stream);
+          const split = context.createChannelSplitter(2);
+          source.connect(split);
+          const an = [0, 1].map((channelIndex) => { const analyser = context.createAnalyser(); analyser.fftSize = 2048; split.connect(analyser, channelIndex); return analyser; });
+          this.soundCardProbe = { context: context, analysers: an, stream, id };
           void this.loadSoundCards(); // names are readable now
         })
         .catch(() => { this.scDenied = true; })
         .finally(() => { this.scOpening = false; });
       return;
     }
-    const rms = (a: AnalyserNode) => {
-      a.getFloatTimeDomainData(this.scBuf);
+    const rms = (analyser: AnalyserNode) => {
+      analyser.getFloatTimeDomainData(this.soundCardSamples);
       let sum = 0;
-      for (let i = 0; i < this.scBuf.length; i++) sum += this.scBuf[i] * this.scBuf[i];
-      const r = Math.sqrt(sum / this.scBuf.length);
-      return r > 1e-5 ? 20 * Math.log10(r) + 18 : -60; // dBFS → VU, 0 VU = -18 dBFS
+      for (let sampleIndex = 0; sampleIndex < this.soundCardSamples.length; sampleIndex++) sum += this.soundCardSamples[sampleIndex] * this.soundCardSamples[sampleIndex];
+      const level = Math.sqrt(sum / this.soundCardSamples.length);
+      return level > 1e-5 ? 20 * Math.log10(level) + 18 : -60; // dBFS → VU, 0 VU = -18 dBFS
     };
-    const [l, r] = this.scProbe.an;
-    const prev = this.srcDb[IN_SOUNDCARD] ?? [-60, -60];
-    const k = 0.12; // ~300 ms VU ballistics at 60 fps
-    this.srcDb[IN_SOUNDCARD] = [prev[0] + (rms(l) - prev[0]) * k, prev[1] + (rms(r) - prev[1]) * k];
+    const [left, right] = this.soundCardProbe.analysers;
+    const previous = this.sourceDecibels[IN_SOUNDCARD] ?? [-60, -60];
+    const smoothing = 0.12; // about 300 milliseconds VU ballistics at 60 frames a second
+    this.sourceDecibels[IN_SOUNDCARD] = [previous[0] + (rms(left) - previous[0]) * smoothing, previous[1] + (rms(right) - previous[1]) * smoothing];
   }
 
   /** Stops the sound card probe. Why: destroy and a new sound card stop the old one. */
   private closeProbe(): void {
-    this.scProbe?.stream.getTracks().forEach((t) => t.stop());
-    void this.scProbe?.ctx.close();
-    this.scProbe = null;
-    delete this.srcDb[IN_SOUNDCARD];
+    this.soundCardProbe?.stream.getTracks().forEach((track) => track.stop());
+    void this.soundCardProbe?.context.close();
+    this.soundCardProbe = null;
+    delete this.sourceDecibels[IN_SOUNDCARD];
   }
 
   /** The level of each input, left and right, dBVU, as the meters show it. */
-  private inDb: [number, number][] = [];
+  private inputDecibels: [number, number][] = [];
   /**
    * Gives what the circuit board of an RX-8, an MP8 or a POD02 shows of its levels, or null for a module of another file.
    *
-   * Why: the user holds the model number of any module for its board (XTM.WBSps.ca#164). An RTR output is a device of
+   * Why: the user holds the model number of any module for its board (XTM.WBSps.ca#164). An `RTR` output is a device of
    * the Tap, and its board meters the flows of that device; the others have their levels only here.
    */
-  private boardOf(mod: HTMLElement): Held | null {
-    const top = mod.closest('.wr-mod-top');
+  private boardOf(module: HTMLElement): Held | null {
+    const top = module.closest('.wr-mod-top');
     if (!top) return null;
-    const col = mod.dataset.outCol === undefined ? -1 : +mod.dataset.outCol;
-    if (isRouterCol(col)) return { copy: col - OUT_ROUTER + 1 };
-    const dbfs = (db: number): number => (db <= -60 ? -120 : db - 18); // 0 VU = -18 dBFS
+    const column = module.dataset.outCol === undefined ? -1 : +module.dataset.outCol;
+    if (isRouterCol(column)) return { copy: column - OUT_ROUTER + 1 };
+    const dbfs = (decibels: number): number => (decibels <= -60 ? -120 : decibels - 18); // 0 VU = -18 dBFS
     const levels = (): ReturnType<NonNullable<Extra['levels']>> => {
-      if (col < 0) {
+      if (column < 0) {
         const off = this.container.classList.contains('wr-tap-off'); // with no Tap the lower rows are not there
-        const all = this.inDb.map((d, r) => (off && r >= IN_POD33 ? -120 : dbfs(Math.max(...d))));
+        const all = this.inputDecibels.map((levels, rowIndex) => (off && rowIndex >= IN_POD33 ? -120 : dbfs(Math.max(...levels))));
         return { online: true, in: all, out: all, from: 'INPUTS', to: 'INPUTS' };
       }
-      const rows = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col));
+      const rows = INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => this.matrix[rowIndex][column] && this.canRoute(rowIndex, column));
       return {
-        online: true, from: rows.map((r) => INPUTS[r].name).join(' + '), to: OUTPUTS[col].name,
-        in: rows.length ? [0, 1].map((c) => dbfs(Math.max(...rows.map((r) => this.inDb[r]?.[c] ?? -60)))) : null,
-        out: (this.outDb[col] ?? [-60, -60]).map(dbfs),
+        online: true, from: rows.map((rowIndex) => INPUTS[rowIndex].name).join(' + '), to: OUTPUTS[column].name,
+        in: rows.length ? [0, 1].map((channelIndex) => dbfs(Math.max(...rows.map((rowIndex) => this.inputDecibels[rowIndex]?.[channelIndex] ?? -60)))) : null,
+        out: (this.outputDecibels[column] ?? [-60, -60]).map(dbfs),
       };
     };
     return { open: () => Promise.resolve({ parts: () => ({}), levels }) };
@@ -2681,9 +2681,9 @@ export class WebRouter {
   /** Per-frame hook: move needles from the host's live levels. Why: the host calls it on each frame. */
   render(levels?: WebRouterLevels | null): void {
     if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
-    const vuL = levels?.vuDb ? levels.vuDb[0] : -60;
-    const vuR = levels?.vuDb ? levels.vuDb[1] : -60;
-    const n = this.needles;
+    const vuLeft = levels?.vuDb ? levels.vuDb[0] : -60;
+    const vuRight = levels?.vuDb ? levels.vuDb[1] : -60;
+    const needles = this.needles;
     if (this.externalSource !== this.wasExternal) { this.wasExternal = this.externalSource; this.refresh(); }
     // on screen as the IntersectionObserver says (no layout read: the frame's other meters write before this runs, so
     // an offsetWidth here forced a layout every frame; XTM#70, a trace 2026-12-11: 2 071 of them, 4.5 s)
@@ -2693,62 +2693,62 @@ export class WebRouter {
     // Each input's own level: generators from their settings, the playing source from the engine.
     this.listen();
     // Every input is always listening: its own level, whether it is playing or not.
-    const rowDb = INPUTS.map((_, i): [number, number] => {
+    const rowDecibels = INPUTS.map((_, rowIndex): [number, number] => {
       // A POD-33 output has signal only while the POD-33 runs (if it glows it goes)
-      if (ROW_RX[i] !== undefined) return this.srcDb[i] ?? [-60, -60];
-      if (isPod33Row(i)) return this.pod33On[i - IN_POD33] ? this.pod33Db(i - IN_POD33) : [-60, -60];
-      if (this.srcDb[i]) return this.srcDb[i];
-      if (i === IN_BITBUDDY && this.bitBuddyEngaged) return this.bitBuddyDb();
-      if (i === this.activeInput && !this.externalSource && (i !== IN_TAB || this.tabInfo)) return [vuL, vuR];
+      if (ROW_RX[rowIndex] !== undefined) return this.sourceDecibels[rowIndex] ?? [-60, -60];
+      if (isPod33Row(rowIndex)) return this.pod33On[rowIndex - IN_POD33] ? this.pod33Decibels(rowIndex - IN_POD33) : [-60, -60];
+      if (this.sourceDecibels[rowIndex]) return this.sourceDecibels[rowIndex];
+      if (rowIndex === IN_BITBUDDY && this.bitBuddyEngaged) return this.bitBuddyDecibels();
+      if (rowIndex === this.activeInput && !this.externalSource && (rowIndex !== IN_TAB || this.tabInfo)) return [vuLeft, vuRight];
       return [-60, -60];
     });
-    this.inDb = rowDb;
-    const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
-    const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
-    rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
+    this.inputDecibels = rowDecibels;
+    const correlation = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
+    const rowPhases = rowDecibels.map((levels, rowIndex) => this.rowPhase(rowIndex, levels, rowIndex === this.activeInput ? correlation : null));
+    rowDecibels.forEach((levels, rowIndex) => this.setMeter(needles.inputLeft[rowIndex], needles.inputRight[rowIndex], levels[0], levels[1], needles.inputPhase[rowIndex], rowPhases[rowIndex]));
     // the mirror's needles only while the second rack shows (lazy)
-    if (mirrorShown) rowDb.forEach((db, i) => this.setMeter(n.mL[i], n.mR[i], db[0], db[1], n.mP[i], rowP[i]));
+    if (mirrorShown) rowDecibels.forEach((levels, rowIndex) => this.setMeter(needles.mirrorLeft[rowIndex], needles.mirrorRight[rowIndex], levels[0], levels[1], needles.mirrorPhase[rowIndex], rowPhases[rowIndex]));
     this.drawChannelBars();
-    this.fallbackTick(rowDb);
+    this.fallbackTick(rowDecibels);
     // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
-    if (!this.xpKeys.length || !this.xpKeys[0].isConnected || !this.xpKeys[this.xpKeys.length - 1].isConnected) this.xpKeys = [...this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]')];
-    this.xpKeys.forEach((b) => {
-      const r = +b.dataset.row!, o = +b.dataset.col!;
-      const db = rowDb[r];
-      b.classList.toggle('wr-signal', this.matrix[r][o] && this.isInputLive(r) && !this.outMutes[o] && Math.max(db[0], db[1]) > -50);
+    if (!this.crosspointKeys.length || !this.crosspointKeys[0].isConnected || !this.crosspointKeys[this.crosspointKeys.length - 1].isConnected) this.crosspointKeys = [...this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]')];
+    this.crosspointKeys.forEach((button) => {
+      const rowIndex = +button.dataset.row!, outputIndex = +button.dataset.col!;
+      const levels = rowDecibels[rowIndex];
+      button.classList.toggle('wr-signal', this.matrix[rowIndex][outputIndex] && this.isInputLive(rowIndex) && !this.outMutes[outputIndex] && Math.max(levels[0], levels[1]) > -50);
     });
     // An output hears the power sum of the inputs routed to it, so each meter shows its own inputs.
-    const sumDb = (dbs: number[]) => {
-      const p = dbs.reduce((a, d) => a + (d > -60 ? Math.pow(10, d / 10) : 0), 0);
-      return p > 0 ? 10 * Math.log10(p) : -60;
+    const sumDecibels = (levels: number[]) => {
+      const power = levels.reduce((total, level) => total + (level > -60 ? Math.pow(10, level / 10) : 0), 0);
+      return power > 0 ? 10 * Math.log10(power) : -60;
     };
 
-    OUTPUTS.forEach((_, o) => {
-      const dim = (this.outDims[o] ? -20 : 0)
-        + (o === OUT_SPEAKERS ? 20 * Math.log10(Math.max(1e-3, this.speakerLevel)) : 0);
-      let db: [number, number] = [-60, -60];
-      if (!this.outMutes[o]) {
-        // X67-2 sends REF 1's own flow; X67-3 the low tone (always running)
-        if (o === OUT_POD33 && this.pod33On[0]) db = this.pod33Db(0);
-        else if (o === OUT_POD33_LOW) db = [0, 0];
-        else if (o === OUT_BITS && this.bitBuddyEngaged) {
-          // The transmitter's L channel blinks on the Bit Spitter's ~0.5 s cycle
-          const bits = this.bitBuddyDb();
-          db = [Math.floor(Date.now() / 520) % 2 === 1 ? -60 : bits[0], bits[1]];
+    OUTPUTS.forEach((_, outputIndex) => {
+      const dim = (this.outDims[outputIndex] ? -20 : 0)
+        + (outputIndex === OUT_SPEAKERS ? 20 * Math.log10(Math.max(1e-3, this.speakerLevel)) : 0);
+      let levels: [number, number] = [-60, -60];
+      if (!this.outMutes[outputIndex]) {
+        // X67-2 sends reference 1's own flow; X67-3 the low tone (always running)
+        if (outputIndex === OUT_POD33 && this.pod33On[0]) levels = this.pod33Decibels(0);
+        else if (outputIndex === OUT_POD33_LOW) levels = [0, 0];
+        else if (outputIndex === OUT_BITS && this.bitBuddyEngaged) {
+          // The transmitter's L channel blinks on the Bit Spitter's about 0.5 s cycle
+          const bits = this.bitBuddyDecibels();
+          levels = [Math.floor(Date.now() / 520) % 2 === 1 ? -60 : bits[0], bits[1]];
         }
         else {
-          const routed = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][o] && this.isInputLive(r));
-          if (routed.length) db = [sumDb(routed.map((r) => rowDb[r][0])), sumDb(routed.map((r) => rowDb[r][1]))];
-          else if (this.externalSource && o < METERS) db = [vuL, vuR]; // an MXL flow drives the meters directly
+          const routed = INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => this.matrix[rowIndex][outputIndex] && this.isInputLive(rowIndex));
+          if (routed.length) levels = [sumDecibels(routed.map((rowIndex) => rowDecibels[rowIndex][0])), sumDecibels(routed.map((rowIndex) => rowDecibels[rowIndex][1]))];
+          else if (this.externalSource && outputIndex < METERS) levels = [vuLeft, vuRight]; // an MXL flow drives the meters directly
         }
-        db = [clampDb(db[0] + dim), clampDb(db[1] + dim)];
+        levels = [clampDb(levels[0] + dim), clampDb(levels[1] + dim)];
       }
-      this.outDb[o] = db;
+      this.outputDecibels[outputIndex] = levels;
       // an output's phase: its live routed input's (the first), or the engine's for an MXL feed
-      const src = INPUTS.map((_, r) => r).find((r) => this.matrix[r][o] && this.isInputLive(r));
-      const outP = this.outMutes[o] || (db[0] <= -55 && db[1] <= -55) ? 0
-        : src !== undefined ? rowP[src] : corr !== null ? Math.max(0, Math.min(1, 0.75 + 0.25 * corr)) : 0;
-      this.setMeter(n.outL[o], n.outR[o], db[0], db[1], n.outP[o], outP);
+      const source = INPUTS.map((_, rowIndex) => rowIndex).find((rowIndex) => this.matrix[rowIndex][outputIndex] && this.isInputLive(rowIndex));
+      const outputPhase = this.outMutes[outputIndex] || (levels[0] <= -55 && levels[1] <= -55) ? 0
+        : source !== undefined ? rowPhases[source] : correlation !== null ? Math.max(0, Math.min(1, 0.75 + 0.25 * correlation)) : 0;
+      this.setMeter(needles.outputLeft[outputIndex], needles.outputRight[outputIndex], levels[0], levels[1], needles.outputPhase[outputIndex], outputPhase);
     });
   }
 }
