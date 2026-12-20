@@ -783,7 +783,15 @@ export class WebRouter {
     // Lazy flow (user, 2026-12-07: "ditto no bit buddy"): the Bit Buddy is asked for only while something showing it
     // is on screen (the router, its receivers, the XTM-4, the M452S); otherwise the flow's own line says whether the
     // TAP is there, and an offline TAP is looked for every 7th tick (10.5 s).
-    onTapLink((online) => { if (!online && this.daemonOnline) this.goOffline(); });
+    // A flow that drops is a question, not an answer: the router goes to the tab and sound card only when the TAP itself
+    // does not answer (within 10 s: a busy computer answers slowly). Why: a flow that dropped and came back flipped the
+    // router between its 4 channels and the full TAP each second while the computer was loaded (user, 2026-12-20).
+    onTapLink((online) => {
+      if (online || !this.daemonOnline) return;
+      fetch(`${this.daemonUrl}/api/version`, { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+        .then((response) => { if (!response.ok) throw new Error(String(response.status)); })
+        .catch(() => { if (this.daemonOnline) this.goOffline(); });
+    });
     this.daemonTimer = window.setInterval(() => {
       const shown = isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement))
         || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((element) => isShown(element));
