@@ -14,8 +14,8 @@ export { vuDbToAngle, renderArtMeterPair, renderMeterPair, artTemplate, PIVOT_L,
 // The TX-8: the Tap's AES67 transmitters, eight to a module (the TRANSMITTERS view and the Tap page rack).
 export { Tx8, tx8Module, TX8 } from './tx8';
 export type { Tx8Flow, Tx8Options } from './tx8';
-// The sound-server face and the Profile face: the Tap's state (SETTINGS and the Tap page rack, Tap installs item 17).
-export { SoundFace, soundFace, soundView } from './sound-face';
+// The sound-server face and the Profile face (the Tap's state: SETTINGS and the Tap page rack, Tap installs item 17)
+// are not exported here: import './sound-face' and './profile-face' themselves. Why: the XTM loads them on first use
+// with import() (src/app/tap-faces.ts); an export from this entry would keep them in the XTM's launch JavaScript.
 export type { SoundView } from './sound-face';
-export { ProfileFace, profileFace, profileView, PROFILES } from './profile-face';
 export type { ProfileStatus, ProfileView } from './profile-face';
