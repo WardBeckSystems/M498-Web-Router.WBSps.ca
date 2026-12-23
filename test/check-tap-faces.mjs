@@ -37,7 +37,7 @@ globalThis.IntersectionObserver = dom.window.IntersectionObserver = class {
 const tap = {
   sound: { ok: false, connected: false, clients: null, max_clients: 64, near_limit: false, other_taps: [], fix: { title: 'No sound', why: 'the sound server refuses the Tap' } },
   profile: { profile: 'listen', source: 'tap.json', gates: { receive: true, transmit: false, announce: false, loopback_only: false }, test_mode: false },
-  version: { tap_version: '26.12.12' },
+  version: { tap_version: '26.12.22' },
   post: null,
   down: false,
 };
@@ -92,12 +92,12 @@ check(!lit('[data-sound-lamp="near"]') && !lit('[data-sound-lamp="others"]'), 's
 new profileModule.ProfileFace(holder);
 await sleep(200);
 const ps = query('[data-profile-screen]');
-check(ps.dataset.dm === 'LISTEN 26.12.12', `profile: screen LISTEN 26.12.12 (is "${ps.dataset.dm}")`);
+check(ps.dataset.dm === 'LISTEN 26.12.22', `profile: screen LISTEN 26.12.22 (is "${ps.dataset.dm}")`);
 check(lit('[data-profile-lamp="receive"]') && !lit('[data-profile-lamp="transmit"]') && !lit('[data-profile-lamp="announce"]'), 'profile listen: RECEIVE lit, TRANSMIT and ANNOUNCE out');
 check(query('[data-profile-key="listen"]').getAttribute('aria-pressed') === 'true', 'profile listen: the LISTEN key lit');
 tap.profile = { profile: 'full', source: 'tap.json', gates: { receive: true, transmit: true, announce: true, loopback_only: false }, test_mode: true };
 await sleep(5200);
-check(ps.dataset.dm === 'FULL 26.12.12', `profile full: screen FULL (is "${ps.dataset.dm}")`);
+check(ps.dataset.dm === 'FULL 26.12.22', `profile full: screen FULL (is "${ps.dataset.dm}")`);
 check(lit('[data-profile-lamp="transmit"]') && lit('[data-profile-lamp="announce"]') && lit('[data-profile-lamp="test"]'), 'profile full: TRANSMIT, ANNOUNCE and TEST MODE lit');
 check(query('[data-profile-key="full"]').getAttribute('aria-pressed') === 'true' && query('[data-profile-key="listen"]').getAttribute('aria-pressed') === 'false', 'profile full: the FULL key lit, LISTEN out');
 
@@ -126,15 +126,15 @@ check(ss.dataset.dm === 'NO TAP', `no Tap: the sound screen shows NO TAP (is "${
 // version: a new copy of the face (a new read of /api/version); a hosted page, so a different build is the alarm
 tap.down = false;
 for (const [site, alarm] of [['26.12.11-27', true], ['26.12.12-32', false]]) {
-  tap.version = { tap_version: '26.12.12', site: { dir: '/site', source: 'env', xtm_version: site, xtm_commit: 'cfbfcb5', built: '2026-12-11T00:00:00Z' } };
+  tap.version = { tap_version: '26.12.22', site: { dir: '/site', source: 'env', xtm_version: site, xtm_commit: 'cfbfcb5', built: '2026-12-11T00:00:00Z' } };
   const versionModule = await load('profile-face.ts', site);
   const host = document.createElement('div');
   document.body.appendChild(host);
   new versionModule.ProfileFace(host);
   await sleep(300);
   const vs = host.querySelector('[data-profile-screen]');
-  if (alarm) check(vs.classList.contains('dm-alarm') && vs.title === 'VERSION: this XTM is 26.12.12-32; the Tap serves XTM 26.12.11-27 (Tap 26.12.12)', `version: a stale site shows VERSION (title "${vs.title}")`);
-  else check(!vs.classList.contains('dm-alarm') && vs.dataset.dm === 'FULL 26.12.12', `version: the same build shows no alarm (is "${vs.dataset.dm}")`);
+  if (alarm) check(vs.classList.contains('dm-alarm') && vs.title === 'VERSION: this XTM is 26.12.12-32; the Tap serves XTM 26.12.11-27 (Tap 26.12.22)', `version: a stale site shows VERSION (title "${vs.title}")`);
+  else check(!vs.classList.contains('dm-alarm') && vs.dataset.dm === 'FULL 26.12.22', `version: the same build shows no alarm (is "${vs.dataset.dm}")`);
 }
 
 console.log(bad ? `${bad} fault(s)` : 'check-tap-faces: all pass');
