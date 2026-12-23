@@ -13,7 +13,7 @@
  *
  * Why: the pickers, the RX-8 and the router list the same streams.
  */
-export interface ReceiverStream { id: string; name: string; addr: string; mxl?: boolean; age?: string; idle?: boolean }
+export interface ReceiverStream { id: string; name: string; address: string; mxl?: boolean; age?: string; idle?: boolean }
 
 /**
  * The MXL flows that go around the receivers: no receiver line (nor the router's channel 8 / MoIP receiver) lists them.
@@ -69,16 +69,16 @@ export function receiverPickerHtml(all: ReceiverStream[], streams: ReceiverStrea
   const optionHtml = (stream: ReceiverStream) => {
     const routeMarks = marks(stream.id);
     const classes = [stream.idle ? 'wr-rx-idle' : '', routeMarks.includes('METER') ? 'wr-rx-meter' : routeMarks ? 'wr-rx-routed' : ''].filter(Boolean).join(' ');
-    const tip = stream.mxl ? `${stream.id.slice(4)} · ${stream.addr}${stream.age ? ` · writing ${stream.age}` : ''}${stream.idle ? ' · writer stopped' : ''}` : stream.addr;
+    const tip = stream.mxl ? `${stream.id.slice(4)} · ${stream.address}${stream.age ? ` · writing ${stream.age}` : ''}${stream.idle ? ' · writer stopped' : ''}` : stream.address;
     return `<option value="${escapeHtml(stream.id)}"${classes ? ` class="${classes}"` : ''} title="${escapeHtml(tip)}">${escapeHtml([stream.name, stream.age, routeMarks].filter(Boolean).join(' · '))}</option>`;
   };
-  const mxlDomains = [...new Set(mxl.map((stream) => stream.addr))];
+  const mxlDomains = [...new Set(mxl.map((stream) => stream.address))];
   const custom = (streamId: string) => (streamId.startsWith('mxl:') ? `${streamId.slice(4)} (no MXL writer)` : streamId.startsWith('v=') ? `Custom SDP (${/^s=(.*)$/m.exec(streamId)?.[1]?.trim() || 'pasted'})` : /^\d+\.\d+\.\d+\.\d+:\d+/.test(streamId) ? streamId.replace(/\//g, ' · ') : `${streamId} (not heard)`);
   return `<option value="">${all.length ? 'Choose a stream…' : 'No streams announced'}</option>`
     + (currentId && !known ? `<option value="${escapeHtml(currentId)}">${escapeHtml(custom(currentId))}</option>` : '')
     + (currentStream?.mxl && !mxlShown ? optionHtml(currentStream) : '')
     + (streams.length ? `<optgroup label="AES67 / SAP">${streams.map((stream) => optionHtml(stream)).join('')}</optgroup>` : '')
-    + (mxlShown ? mxlDomains.map((domain) => `<optgroup label="MXL · ${escapeHtml(domain)}">${mxl.filter((stream) => stream.addr === domain).map((stream) => optionHtml(stream)).join('')}</optgroup>`).join('')
+    + (mxlShown ? mxlDomains.map((domain) => `<optgroup label="MXL · ${escapeHtml(domain)}">${mxl.filter((stream) => stream.address === domain).map((stream) => optionHtml(stream)).join('')}</optgroup>`).join('')
       : mxl.length ? `<option value="__more">More: ${mxl.length} MXL flows…</option>` : '')
     + `<option value="__ip">Address : port…</option><option value="__sdp">Paste an SDP…</option>`;
 }

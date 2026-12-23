@@ -45,8 +45,8 @@ export const IN_COLOURS = ['#7b4a26', '#d32f2f', '#f57c00', '#fbc02d', '#2e9d44'
  *
  * Why: the router, the receivers tab and the AMS-81 find a receiver by its row.
  */
-export const RECEIVERS: Record<number, { slot: 'network' | 'moip'; flow: string; rx: string }> = {
-  7: { slot: 'network', flow: 'wbs-network-ams81', rx: 'wbs-network-rx' },
+export const RECEIVERS: Record<number, { slot: 'network' | 'moip'; flow: string; receive: string }> = {
+  7: { slot: 'network', flow: 'wbs-network-ams81', receive: 'wbs-network-rx' },
 };
 /** Tells if `row` is a receiver row. Why: receiver rows have their own routing rules and screens. */
 export const isReceiverRow = (row: number) => RECEIVERS[row] !== undefined;

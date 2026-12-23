@@ -40,11 +40,11 @@ export interface BitBuddyConfig {
   tone: 1000 | 400;
   /** SAMPLE RATE set to `EXT` (lock to an AES (Audio Engineering Society) reference). */
   ext: boolean;
-  /** CHB CYCLE: channel B on and off about every 0.5 seconds. */
+  /** `CHB` CYCLE: channel B on and off about every 0.5 seconds. */
   cycle: boolean;
-  /** CHB INVERT: channel B out of phase. */
+  /** `CHB` INVERT: channel B out of phase. */
   invert: boolean;
-  /** CHB OFF: channel B muted. */
+  /** `CHB` OFF: channel B muted. */
   bOff: boolean;
   /** INVALID: the validity bit set on the AES stream. */
   invalid: boolean;
@@ -78,7 +78,7 @@ export const DEFAULT_BITBUDDY_CONFIG: BitBuddyConfig = {
   fault: 'clean',
 };
 
-/** What the user shared through getDisplayMedia (channel 2). Why: the strip, the WBR module and the tooltip show it. */
+/** What the user shared through getDisplayMedia (channel 2). Why: the strip, the `WBR` module and the tooltip show it. */
 export interface BrowserTabInfo {
   /** The title of the tab or window, or a default when the browser hides it. */
   title: string;

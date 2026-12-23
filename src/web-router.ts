@@ -28,7 +28,7 @@ import {
   type WebRouterLevels,
   type WebRouterOptions,
 } from './types';
-import { clampDb, renderSquareMeterPair, sqAngle, SQ_PIVOT } from './vu-meter';
+import { clampDecibels, renderSquareMeterPair, squareAngle, SQUARE_PIVOT } from './vu-meter';
 import { installKnobDefs } from '../../src/modules/insert-rack';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
@@ -49,12 +49,12 @@ import { gridKeys, keepGridFocus } from './grid-keys';
 const RECEIVER_AMS_ROW = 7;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type ReceiverStream, shortAge, receiverPickerHtml, showMoreStreams, mxlListed } from './receiver';
-import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
+import { M498_TOP, M498_FOOT, model498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
 import { boardSource, type Extra, type Held } from '../../src/modules/board-parts';
-import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
-import { Rx8, rxModules, renderAlias, askAlias } from './rx8';
+import { HardwareOutputs, HARDWARE_OUTPUT_MODULE } from './hw-outputs';
+import { Receive8, receiveModules, renderAlias, askAlias } from './rx8';
 
 /**
  * The localStorage key of the aliases of the M498 inputs (src/app/input-assign.ts reads the same key).
@@ -98,7 +98,7 @@ export class WebRouter {
   readonly container: HTMLElement;
   private audio: WebRouterAudio | null;
   private daemonUrl: string;
-  private hardware: HwOutputs | null = null;
+  private hardware: HardwareOutputs | null = null;
   private onFlowHint?: (flowId: string) => void;
   private onOpenFlow?: (flowId: string) => void;
   private onOpenReceivers?: () => void;
@@ -185,7 +185,7 @@ export class WebRouter {
   /** Own tabs, mounted by the host: the receivers (Network, MoIP) and the hardware grid. */
   private receiversElement: HTMLElement | null = null;
   /** The RX-8 (eight receivers, folded and sent in the background), first in the receivers tab */
-  private eightReceivers: Rx8 | null = null;
+  private eightReceivers: Receive8 | null = null;
   private hardwareElement: HTMLElement | null = null;
   private tabKey = '';
   private wasExternal = false;
@@ -329,13 +329,13 @@ export class WebRouter {
   private mountHardwareGrid(): void {
     const card = this.hardwareElement?.querySelector<HTMLElement>('.wr-hw-card');
     if (!card || this.hardware) return;
-    this.hardware = new HwOutputs(card, this.daemonUrl, (tag) =>
+    this.hardware = new HardwareOutputs(card, this.daemonUrl, (tag) =>
       tag === 'HW 1' ? this.outputDecibels[OUT_SPEAKERS] ?? null : tag === 'HW 2' ? this.outputDecibels[OUT_CUE] ?? null : null).mount();
   }
 
   /**
    * The receivers in their own tab: receiver 1 … receiver 16, each its receiver module (the red picker of its stream, its yellow alias,
-   * its AMS-81 keys, its channel 8 key) and its AMS-81 (rx8.ts rxModules), two to a rack of ten. The Rx8 class keeps the
+   * its AMS-81 keys, its channel 8 key) and its AMS-81 (rx8.ts receiveModules), two to a rack of ten. The Rx8 class keeps the
    * picks and the aliases of all sixteen.
    *
    * Why: the host shows the receivers in their own tab. The RX-8 module (the sixteen pickers again, with the aliases
@@ -348,8 +348,8 @@ export class WebRouter {
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
     this.receiversElement = element;
     // two racks of receivers, receiver 1-8 and receiver 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
-    element.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${rxModules()}</div>`;
-    this.eightReceivers = new Rx8(element.querySelector<HTMLElement>('.wr-rx-pair')!, {
+    element.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${receiveModules()}</div>`;
+    this.eightReceivers = new Receive8(element.querySelector<HTMLElement>('.wr-rx-pair')!, {
       daemonUrl: () => this.daemonUrl,
       all: () => this.allStreams(),
       streams: () => this.announcedStreams,
@@ -362,8 +362,8 @@ export class WebRouter {
     const lineOf = (slot: string) => +slot.slice(2) - 1; // rx3 → line 2
     wireAms81(element, {
       ams81: () => this.ams81,
-      amsMem: () => this.amsMemory,
-      choice: (slot) => this.eightReceivers?.lines()[lineOf(slot)]?.ref ?? '',
+      ams81Memory: () => this.amsMemory,
+      choice: (slot) => this.eightReceivers?.lines()[lineOf(slot)]?.reference ?? '',
       postAms: (body) => this.postAms(body),
       renderAms: () => this.renderAms(),
       receive: (slot, reference) => this.eightReceivers?.assign(lineOf(slot), reference),
@@ -435,7 +435,7 @@ export class WebRouter {
       const reference = this.receiverChoice[row] ?? '';
       const stream = this.allStreams().find((candidate) => candidate.id === reference);
       const own = new Set(Object.values(this.tapTransmitters).map((transmitter) => transmitter.address));
-      if ((stream && own.has(stream.addr)) || /ward-beck|wbs-flow|master bus/i.test(stream?.name ?? reference)) return true;
+      if ((stream && own.has(stream.address)) || /ward-beck|wbs-flow|master bus/i.test(stream?.name ?? reference)) return true;
     }
     return false;
   }
@@ -479,11 +479,11 @@ export class WebRouter {
    * Why: each page shows the same routes.
    */
   private readRouter(reply: any): void {
-    const outs: any[] = Array.isArray(reply?.outputs) ? reply.outputs : [];
+    const outputs: any[] = Array.isArray(reply?.outputs) ? reply.outputs : [];
     // the `RTR` keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
-    let moved = this.routerOnline !== outs.length > 0;
-    this.routerOnline = outs.length > 0;
-    outs.slice(0, ROUTER_OUTPUTS).forEach((output, outputIndex) => {
+    let moved = this.routerOnline !== outputs.length > 0;
+    this.routerOnline = outputs.length > 0;
+    outputs.slice(0, ROUTER_OUTPUTS).forEach((output, outputIndex) => {
       const column = OUT_ROUTER + outputIndex, flow: string | null = output?.inputs?.[0] ?? null;
       this.routerTap[outputIndex] = flow;
       const currentRow = this.matrix.findIndex((matrixRow) => matrixRow[column]);
@@ -504,7 +504,7 @@ export class WebRouter {
   inAlias: string[] = INPUTS.map(() => '');
 
   /**
-   * Router output `outputNumber` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
+   * Router output `outputNumber` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD (Ward-Beck POD (the POD-22 / POD-33 consoles)) 22 should show up in the
    * list", "since they are a decision they generate something"): its POD02 module and what is routed into it, for example
    * `"POD02 RTR 5 · REF 1 1kHz -18"`; nothing routed: `"POD02 RTR 5"`; written on its masking tape: what the tape says.
    *
@@ -526,7 +526,7 @@ export class WebRouter {
    *
    * Why: DISCOVERY sends a found stream to a receiver.
    */
-  rxLineList(): { n: number; name: string; busy: boolean; ref: string }[] {
+  receiveLineList(): { line: number; name: string; busy: boolean; reference: string }[] {
     return this.eightReceivers?.lines() ?? [];
   }
 
@@ -711,7 +711,7 @@ export class WebRouter {
           const sessions: any[] = reply?.sap?.sessions ?? [];
           this.announcedStreams = sessions
             .filter((stream) => stream.multicast_ip && !stream.deleted && !stream.own) // never offer this TAP's own transmitters (a loop)
-            .map((stream) => ({ id: String(stream.session_name || stream.id), name: String(stream.session_name || stream.id), addr: `${stream.multicast_ip}:${stream.port}` }))
+            .map((stream) => ({ id: String(stream.session_name || stream.id), name: String(stream.session_name || stream.id), address: `${stream.multicast_ip}:${stream.port}` }))
             .sort((first, second) => first.name.localeCompare(second.name));
           this.renderReceivers();
         })
@@ -724,7 +724,7 @@ export class WebRouter {
       fetch(`${this.daemonUrl}/api/mxl?fields=flow_id,id,label,format,media_type,home,age_sec,active`, { cache: 'no-store' })
         .then((response) => (response.ok ? response.json() : Promise.reject()))
         .then((reply) => {
-          const own = new Set([...Object.values(RECEIVERS).flatMap((receiver) => [receiver.flow, receiver.rx]), TAB_FLOW]); // the tab's own flow is channel 2 already
+          const own = new Set([...Object.values(RECEIVERS).flatMap((receiver) => [receiver.flow, receiver.receive]), TAB_FLOW]); // the tab's own flow is channel 2 already
           const seen = new Set<string>();
           const out: ReceiverStream[] = [];
           for (const [label, dom] of Object.entries<any>(reply?.domains ?? {})) {
@@ -734,7 +734,7 @@ export class WebRouter {
               if (!id || !audio || own.has(id) || seen.has(id) || flow.home === false) continue; // a receiver's own flow would loop
               seen.add(id);
               out.push({
-                id: `mxl:${id}`, name: String(flow.label || id), addr: String(dom?.label || label), mxl: true,
+                id: `mxl:${id}`, name: String(flow.label || id), address: String(dom?.label || label), mxl: true,
                 age: typeof flow.age_sec === 'number' ? shortAge(flow.age_sec) : undefined, idle: flow.active === false,
               });
             }
@@ -837,7 +837,7 @@ export class WebRouter {
    * Why: the input pickers list the RX-8 lines.
    */
   private receiverLines(): [number, string, string][] {
-    if (this.eightReceivers) return this.eightReceivers.picks().map((pick) => [pick.n, pick.ref, pick.name]);
+    if (this.eightReceivers) return this.eightReceivers.picks().map((pick) => [pick.line, pick.reference, pick.name]);
     try {
       const choices: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'), aliases: string[] = JSON.parse(localStorage.getItem('wr.rx8Alias') || '[]');
       return choices.map((reference, lineIndex) => [lineIndex, reference, aliases[lineIndex] || this.streamName(reference) || reference] as [number, string, string]).filter(([, reference]) => reference);
@@ -991,15 +991,15 @@ export class WebRouter {
     // M498 (the same eight inputs: the second a mirror, picked and named on either) and eight output modules, one
     // output each, its meter on top; the second rack starts a tab of its own (ROUTER 2), in APK.audio the rack under
     // the first. A key per input in each module, one lit, in the input's resistor colour.
-    const part = (partNumber: 1 | 2, outs: number[]) => {
-      const columns = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((outputIndex) => `<col class="wr-col-s${outputIndex >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
-      const top = `<tr class="wr-mod-top">${M498_TOP}${outs.map((outputIndex) => outputTop(outputIndex)).join('')}</tr>`;
-      const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outs.map((outputIndex) => outputFoot(outputIndex, this.pod33LowHertz)).join('')}</tr>`;
+    const part = (partNumber: 1 | 2, outputs: number[]) => {
+      const columns = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outputs.map((outputIndex) => `<col class="wr-col-s${outputIndex >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
+      const top = `<tr class="wr-mod-top">${M498_TOP}${outputs.map((outputIndex) => outputTop(outputIndex)).join('')}</tr>`;
+      const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outputs.map((outputIndex) => outputFoot(outputIndex, this.pod33LowHertz)).join('')}</tr>`;
       const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
-              ${outs.map((outputIndex) => this.renderOutputCell(OUTPUTS[outputIndex], outputIndex)).join('')}
+              ${outputs.map((outputIndex) => this.renderOutputCell(OUTPUTS[outputIndex], outputIndex)).join('')}
             </tr>`;
-      const body = INPUTS.map((channel, rowIndex) => this.renderInputRow(channel, rowIndex, outs, partNumber === 2)).join('');
+      const body = INPUTS.map((channel, rowIndex) => this.renderInputRow(channel, rowIndex, outputs, partNumber === 2)).join('');
       return `
           <div class="wr-wire-wrap wr-part-${partNumber}"${partNumber === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${INPUTS.length};--wr-n-off:${IN_POD33}">
           <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
@@ -1014,7 +1014,7 @@ export class WebRouter {
           ${part(1, RACK_COLS[0])}
           ${part(2, RACK_COLS[1])}
           <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
-          ${HW_OUT_MODULE}
+          ${HARDWARE_OUTPUT_MODULE}
         </div>
 
       </div>`;
@@ -1025,10 +1025,10 @@ export class WebRouter {
    *
    * Why: each row of the grid starts with its input.
    */
-  private renderInputRow(channel: RouterChannel, rowIndex: number, outs: number[], mirror = false): string {
+  private renderInputRow(channel: RouterChannel, rowIndex: number, outputs: number[], mirror = false): string {
     // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
     return `<tr class="wr-grid-row${rowIndex >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(channel, rowIndex, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', rowIndex, tag, 'crop'))}${crosspointCells(channel, rowIndex, outs)}</tr>`;
+      ${model498Cells(channel, rowIndex, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', rowIndex, tag, 'crop'))}${crosspointCells(channel, rowIndex, outputs)}</tr>`;
   }
 
   /**
@@ -1087,7 +1087,7 @@ export class WebRouter {
    *
    * Why: the `Ref Tones` page shows the meter of each reference.
    */
-  refToneMeter(host: HTMLElement, referenceIndex: number): () => void {
+  referenceToneMeter(host: HTMLElement, referenceIndex: number): () => void {
     let left: Element | null = null, right: Element | null = null, phase: Element | null = null;
     return () => {
       if (!host.firstElementChild) {
@@ -1098,7 +1098,7 @@ export class WebRouter {
         phase = host.querySelector(`#wrRefNeedleP${referenceIndex}`);
       }
       const levels: [number, number] = this.pod33On[referenceIndex] ? this.pod33Decibels(referenceIndex) : [-60, -60];
-      this.setMeter(left ?? undefined, right ?? undefined, clampDb(levels[0]), clampDb(levels[1]), phase, this.rowPhase(IN_POD33 + referenceIndex, levels, null));
+      this.setMeter(left ?? undefined, right ?? undefined, clampDecibels(levels[0]), clampDecibels(levels[1]), phase, this.rowPhase(IN_POD33 + referenceIndex, levels, null));
     };
   }
 
@@ -1321,7 +1321,7 @@ export class WebRouter {
     const lineIndex = +element.dataset.rx8Pick!, value = (element as HTMLSelectElement).value;
     const line = this.eightReceivers?.lines()[lineIndex];
     const slot = `rx${lineIndex + 1}`;
-    const reference = value.startsWith('__') ? line?.ref ?? '' : value;
+    const reference = value.startsWith('__') ? line?.reference ?? '' : value;
     return {
       module: `S482 audio monitor ${lineIndex + 1} (RX ${lineIndex + 1})`, does: `receives a stream on TAP slot ${slot}, folds it to stereo and sends the fold-down (flow wbs-rx${lineIndex + 1}-ams81)`,
       control: 'STREAM', value: line?.busy ? line.name : 'nothing',
@@ -1694,13 +1694,13 @@ export class WebRouter {
     const known = this.scInputs.some((device) => device.id === this.scDevice);
     // A sound card's outputs show up as "Monitor of …" inputs: listed as outputs to tap
     const isOut = (label: string) => /^monitor of /i.test(label);
-    const ins = this.scInputs.filter((device) => !isOut(device.label));
-    const outs = this.scInputs.filter((device) => isOut(device.label) && !/internal/i.test(device.label)); // not the TAP's internal buses
+    const inputs = this.scInputs.filter((device) => !isOut(device.label));
+    const outputs = this.scInputs.filter((device) => isOut(device.label) && !/internal/i.test(device.label)); // not the TAP's internal buses
     const option = (device: { id: string; label: string }, label = device.label) => `<option value="${escapeHtml(device.id)}">${escapeHtml(label)}</option>`;
     picker.innerHTML = '<option value="">Default input</option>'
       + (this.scDevice && !known ? `<option value="${escapeHtml(this.scDevice)}">(not connected)</option>` : '')
-      + (ins.length ? `<optgroup label="Inputs">${ins.map((device) => option(device)).join('')}</optgroup>` : '')
-      + (outs.length ? `<optgroup label="Outputs (tap what a card plays)">${outs.map((device) => option(device, '▶ ' + device.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
+      + (inputs.length ? `<optgroup label="Inputs">${inputs.map((device) => option(device)).join('')}</optgroup>` : '')
+      + (outputs.length ? `<optgroup label="Outputs (tap what a card plays)">${outputs.map((device) => option(device, '▶ ' + device.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
       + this.receiverOptions(IN_SOUNDCARD);
     picker.value = ROW_RECEIVER[IN_SOUNDCARD] !== undefined ? `rx8:${ROW_RECEIVER[IN_SOUNDCARD]}` : this.scDevice;
   }
@@ -1814,7 +1814,7 @@ export class WebRouter {
       for (const picker of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${rowIndex}"]`)) {
         if (!fresh || document.activeElement === picker) continue;
         const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
-        const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeHtml(pick.ref)}">RX ${pick.n + 1} ${escapeHtml(pick.name)}</option>`).join('')}</optgroup>` : '';
+        const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeHtml(pick.reference)}">RX ${pick.line + 1} ${escapeHtml(pick.name)}</option>`).join('')}</optgroup>` : '';
         picker.innerHTML = receiverPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
         picker.value = current;
       }
@@ -1824,7 +1824,7 @@ export class WebRouter {
       const stream = all.find((stream) => stream.id === current);
       const state = !st?.active ? '' : st.error ? st.error : st.status === 'waiting' && st.hint ? st.hint : st.source || st.status || '';
       const addressElement = this.receiversElement?.querySelector(`[data-rx-addr="${rowIndex}"]`);
-      if (addressElement) addressElement.textContent = stream?.addr ?? '';
+      if (addressElement) addressElement.textContent = stream?.address ?? '';
       // Receivers tab: the status; router row: the flow it listens to (picked in the Receivers tab)
       for (const root of [this.container, this.receiversElement]) {
         const informationElement = root?.querySelector(`[data-rx-info="${rowIndex}"]`);
@@ -2274,7 +2274,7 @@ export class WebRouter {
     const zoom = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
     // from where the wires' layer sits (inside a border: APK.audio's band over part 2)
     const origin = svg.getBoundingClientRect();
-    const relative = (rectangle: DOMRect) => ({ l: (rectangle.left - origin.left) / zoom, r: (rectangle.right - origin.left) / zoom, t: (rectangle.top - origin.top) / zoom, b: (rectangle.bottom - origin.top) / zoom });
+    const relative = (rectangle: DOMRect) => ({ left: (rectangle.left - origin.left) / zoom, right: (rectangle.right - origin.left) / zoom, top: (rectangle.top - origin.top) / zoom, bottom: (rectangle.bottom - origin.top) / zoom });
     const buttons = new Map<string, ReturnType<typeof relative>>();
     // only the buttons that show: a hidden one (a module of the other half in 2 × 2) measures 0 × 0 at the window's
     // corner and pulled its row's line up off its buttons (user, 2026-12-19: "the red line is not matching up when in 2 x 2")
@@ -2299,11 +2299,11 @@ export class WebRouter {
       const header = wrap.querySelector(`#wrOutStrip${column}`);
       if (header) return relative(header.getBoundingClientRect());
       const edgeVertical = PAIR_SIDE(column) === 'a' ? -2 : HEIGHT + 2;
-      return { l: 0, r: 0, t: edgeVertical, b: edgeVertical };
+      return { left: 0, right: 0, top: edgeVertical, bottom: edgeVertical };
     };
-    const columnCentre = (column: number) => { for (const [key, box] of buttons) if (key.endsWith(`,${column}`)) return (box.l + box.r) / 2; return null; };
+    const columnCentre = (column: number) => { for (const [key, box] of buttons) if (key.endsWith(`,${column}`)) return (box.left + box.right) / 2; return null; };
     const columnHoles = (column: number, except?: ReturnType<typeof relative>) =>
-      [...buttons].filter(([key, box]) => key.endsWith(`,${column}`) && box !== except).map(([, box]): [number, number] => [box.t, box.b]);
+      [...buttons].filter(([key, box]) => key.endsWith(`,${column}`) && box !== except).map(([, box]): [number, number] => [box.top, box.bottom]);
     const paths: string[] = [];
     INPUTS.forEach((_, rowIndex) => {
       const strip = wrap.querySelector(`#wrInStrip${rowIndex}`);
@@ -2320,8 +2320,8 @@ export class WebRouter {
         for (const column of routed) {
           const centre = columnCentre(column), hr = head(column);
           if (centre === null) continue;
-          if (hr.t > edgeVertical) path += run(centre, Math.max(0, edgeVertical), hr.t, columnHoles(column), false);
-          else if (hr.b < edgeVertical) path += run(centre, hr.b, Math.min(HEIGHT, edgeVertical), columnHoles(column), false);
+          if (hr.top > edgeVertical) path += run(centre, Math.max(0, edgeVertical), hr.top, columnHoles(column), false);
+          else if (hr.bottom < edgeVertical) path += run(centre, hr.bottom, Math.min(HEIGHT, edgeVertical), columnHoles(column), false);
         }
         if (path) paths.push(`<path d="${path}" stroke="${colour}" class="${className}"/>`);
         return;
@@ -2335,31 +2335,31 @@ export class WebRouter {
       const rowButtons = OUTPUTS.map((_, column) => buttons.get(`${rowIndex},${column}`)!).filter(Boolean);
       if (!rowButtons.length) return;
       // the row's own centre: its two columns of buttons sit 5 pixels up and 5 pixels down of it
-      const rowMiddle = rowButtons.reduce((total, box) => total + (box.t + box.b) / 2, 0) / rowButtons.length;
-      const faceMiddle = face ? (face.t + face.b) / 2 : rowMiddle;
+      const rowMiddle = rowButtons.reduce((total, box) => total + (box.top + box.bottom) / 2, 0) / rowButtons.length;
+      const faceMiddle = face ? (face.top + face.bottom) / 2 : rowMiddle;
       // the curve lands on the row a little into the matrix's first column (a VU right against the edge still bends)
-      const leadEnd = face ? Math.max(stripBox.r, Math.min(Math.min(...rowButtons.map((box) => box.l)) - GAP - 2, stripBox.r + 28)) : stripBox.r;
-      const middle = face ? (face.r + leadEnd) / 2 : 0;
-      const lead = face ? `M${(face.r + 2).toFixed(1)},${faceMiddle.toFixed(1)}C${middle.toFixed(1)},${faceMiddle.toFixed(1)} ${middle.toFixed(1)},${rowMiddle.toFixed(1)} ${leadEnd.toFixed(1)},${rowMiddle.toFixed(1)}` : '';
+      const leadEnd = face ? Math.max(stripBox.right, Math.min(Math.min(...rowButtons.map((box) => box.left)) - GAP - 2, stripBox.right + 28)) : stripBox.right;
+      const middle = face ? (face.right + leadEnd) / 2 : 0;
+      const lead = face ? `M${(face.right + 2).toFixed(1)},${faceMiddle.toFixed(1)}C${middle.toFixed(1)},${faceMiddle.toFixed(1)} ${middle.toFixed(1)},${rowMiddle.toFixed(1)} ${leadEnd.toFixed(1)},${rowMiddle.toFixed(1)}` : '';
       // every input's snake to the router (user, 2026-12-06: "snakes to the router"): from its VU to the matrix's
       // edge, dim until it makes a crosspoint
       if (!columns.length) {
-        const edge = Math.min(...rowButtons.map((box) => box.l));
+        const edge = Math.min(...rowButtons.map((box) => box.left));
         const mirrorBox = relative((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
-        paths.push(`<path d="${lead}M${leadEnd},${rowMiddle}H${Math.max(leadEnd, Math.min(edge - GAP, mirrorBox.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
+        paths.push(`<path d="${lead}M${leadEnd},${rowMiddle}H${Math.max(leadEnd, Math.min(edge - GAP, mirrorBox.right + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
         return;
       }
       const far = buttons.get(`${rowIndex},${Math.max(...columns)}`)!;
       // Along the row: from the strip to the last crosspoint it makes
-      let path = lead + run(rowMiddle, leadEnd, far.l - GAP, rowButtons.filter((box) => box !== far).map((box) => [box.l, box.r]), true);
+      let path = lead + run(rowMiddle, leadEnd, far.left - GAP, rowButtons.filter((box) => box !== far).map((box) => [box.left, box.right]), true);
       for (const column of columns) {
         const box = buttons.get(`${rowIndex},${column}`)!;
-        const centre = (box.l + box.r) / 2;
+        const centre = (box.left + box.right) / 2;
         const hr = head(column);
         const holes = columnHoles(column, box);
         // Up the column to a top meter, down it to a bottom one (the second output of a module)
-        if (hr.t > box.b) path += run(centre, box.b + GAP, Math.min(HEIGHT, hr.t), holes, false);
-        else path += run(centre, Math.max(0, hr.b), box.t - GAP, holes, false);
+        if (hr.top > box.bottom) path += run(centre, box.bottom + GAP, Math.min(HEIGHT, hr.top), holes, false);
+        else path += run(centre, Math.max(0, hr.bottom), box.top - GAP, holes, false);
       }
       paths.push(`<path d="${path}" stroke="${colour}" class="${className}"/>`);
     });
@@ -2398,7 +2398,7 @@ export class WebRouter {
     const { levelDb: levelDecibels, channelMode: mode, freq: frequency, beep, beepLeft, pps: pulsesPerSecond } = this.pod33Outputs[outputIndex] ?? this.pod33Config;
     const cal = frequency === 0 || levelDecibels <= -100 ? -60 : levelDecibels + 18; // dBFS → VU (0 VU = -18 dBFS)
     // A beep: the tone is off for the second half of each 1/beep s, on both sides or the left only (as the TAP makes it)
-    // (on the clock, as the TAP counts it: every tick on the UTC second; a pulse-per-second pulse is too short to show, so it flicks)
+    // (on the clock, as the TAP counts it: every tick on the UTC (Coordinated Universal Time) second; a pulse-per-second pulse is too short to show, so it flicks)
     const gap = pulsesPerSecond ? ((Date.now() / 1000) * pulsesPerSecond) % 1 >= Math.max(0.1, 0.01 * pulsesPerSecond) : !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
     return [mode === 'right' || gap ? -60 : cal, mode === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
@@ -2422,8 +2422,8 @@ export class WebRouter {
    * makes a style recalc; a meter at rest (no signal, a steady tone) wrote about 2,400 of them a second.
    */
   private setMeter(left: Element | undefined, right: Element | undefined, decibelsLeft: number, decibelsRight: number, phaseNeedle?: Element | null, phase = 0): void {
-    const angle = (decibels: number) => sqAngle(decibels).toFixed(1);
-    const [pivotHorizontal, pivotVertical] = SQ_PIVOT;
+    const angle = (decibels: number) => squareAngle(decibels).toFixed(1);
+    const [pivotHorizontal, pivotVertical] = SQUARE_PIVOT;
     const put = (element: Element | null | undefined, transform: string) => { if (element && element.getAttribute('transform') !== transform) element.setAttribute('transform', transform); };
     put(left, `rotate(${angle(decibelsLeft)} ${pivotHorizontal} ${pivotVertical})`);
     put(right, `rotate(${angle(decibelsRight)} ${pivotHorizontal} ${pivotVertical})`);
@@ -2757,7 +2757,7 @@ export class WebRouter {
           if (routed.length) levels = [sumDecibels(routed.map((rowIndex) => rowDecibels[rowIndex][0])), sumDecibels(routed.map((rowIndex) => rowDecibels[rowIndex][1]))];
           else if (this.externalSource && outputIndex < METERS) levels = [vuLeft, vuRight]; // an MXL flow drives the meters directly
         }
-        levels = [clampDb(levels[0] + dim), clampDb(levels[1] + dim)];
+        levels = [clampDecibels(levels[0] + dim), clampDecibels(levels[1] + dim)];
       }
       this.outputDecibels[outputIndex] = levels;
       // an output's phase: its live routed input's (the first), or the engine's for an MXL feed

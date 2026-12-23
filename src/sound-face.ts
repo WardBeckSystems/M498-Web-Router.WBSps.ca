@@ -12,7 +12,7 @@
  *   commands stay in the runtime prompt (src/app/no-sound.ts).
  * - The state comes from src/core/sound-status.ts, the same read as the prompt (one request each 5 s). The face
  *   listens only while it shows.
- * - The model number is M498, the number of the Web Router repo; the name at the foot tells its faces apart (XTM #167).
+ * - The model number is M498, the number of the Web Router repository; the name at the foot tells its faces apart (XTM (Ward-Beck XTM console) #167).
  *
  * Used by: src/app/tap-faces.ts (SETTINGS) and the Tap page rack (XTM.WBSps.ca#48), through src/index.ts.
  */
@@ -22,7 +22,7 @@ import { onShown } from '../../src/modules/visible-loop';
 import { onSoundStatus, type SoundStatus } from '../../src/core/sound-status';
 
 /** The width of the screen, in characters. Why: two rows of 8 hold CLIENTS and 23/64. */
-const COLS = 8;
+const COLUMNS = 8;
 
 /** The lamps of the face, in their order on the panel. */
 export const SOUND_LAMPS = ['connected', 'near', 'others'] as const;
@@ -49,30 +49,30 @@ export interface SoundView {
  *
  * Why: one pure function holds the rules; the face draws its result and the test (test/check-tap-faces.mjs) checks it.
  */
-export function soundView(s: SoundStatus | null): SoundView {
-  if (!s) {
+export function soundView(status: SoundStatus | null): SoundView {
+  if (!status) {
     const tips = { connected: 'NO TAP', near: 'NO TAP', others: 'NO TAP' };
     return { screen: 'NO TAP', alarm: null, lamps: { connected: false, near: false, others: false }, tips };
   }
-  const others = Array.isArray(s.other_taps) ? s.other_taps.length : 0;
-  const used = s.clients != null && s.max_clients ? `${s.clients}/${s.max_clients}` : '--';
-  const lamps = { connected: !!s.connected, near: !!s.near_limit, others: others > 0 };
+  const others = Array.isArray(status.other_taps) ? status.other_taps.length : 0;
+  const used = status.clients != null && status.max_clients ? `${status.clients}/${status.max_clients}` : '--';
+  const lamps = { connected: !!status.connected, near: !!status.near_limit, others: others > 0 };
   const tips = {
-    connected: s.connected ? 'CONNECTED: the Tap has a connection to the sound server' : 'NOT CONNECTED: the sound server refuses the Tap, or it does not run',
-    near: `${used} clients of the sound server${s.near_limit ? ': almost full' : ''}`,
+    connected: status.connected ? 'CONNECTED: the Tap has a connection to the sound server' : 'NOT CONNECTED: the sound server refuses the Tap, or it does not run',
+    near: `${used} clients of the sound server${status.near_limit ? ': almost full' : ''}`,
     others: others ? `${others} other Tap process${others === 1 ? '' : 'es'} still run${others === 1 ? 's' : ''} and use clients` : 'No other Tap process runs',
   };
-  const alarm = s.ok ? null : `NO SOUND: ${s.fix?.why || (s.connected ? 'the sound server is almost full' : 'the Tap cannot connect to the sound server')}`;
+  const alarm = status.ok ? null : `NO SOUND: ${status.fix?.why || (status.connected ? 'the sound server is almost full' : 'the Tap cannot connect to the sound server')}`;
   return { screen: `CLIENTS ${used}`, alarm, lamps, tips };
 }
 
-/** Gives the HTML of the sound-server face. Why: SoundFace draws it; the Tap page can draw it too. */
+/** Gives the HTML (HyperText Markup Language) of the sound-server face. Why: SoundFace draws it; the Tap page can draw it too. */
 export function soundFace(): string {
   return `<section class="wbs-mod wr-tapface wr-sound" aria-label="Sound server">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M498</span></div>
-    <div class="wr-tapface-screen"><span class="dm-name" data-sound-screen style="--dm-cols:${COLS}"></span></div>
-    <div class="wbs-mod-grp wr-tapface-lamps">${SOUND_LAMPS.map((k) =>
-      `<span class="wr-tapface-lamp" data-sound-lamp="${k}" data-ink="${INK[k]}"><i></i><b>${LEGEND[k]}</b></span>`).join('')}</div>
+    <div class="wr-tapface-screen"><span class="dm-name" data-sound-screen style="--dm-cols:${COLUMNS}"></span></div>
+    <div class="wbs-mod-grp wr-tapface-lamps">${SOUND_LAMPS.map((lamp) =>
+      `<span class="wr-tapface-lamp" data-sound-lamp="${lamp}" data-ink="${INK[lamp]}"><i></i><b>${LEGEND[lamp]}</b></span>`).join('')}</div>
     <div class="wbs-mod-does">SOUND SERVER</div>
   </section>`;
 }
@@ -85,12 +85,12 @@ export class SoundFace {
   private off: (() => void) | null = null;
 
   /** Draws the face into `el` and listens to the state while the face shows. Why: the host makes one. */
-  constructor(private el: HTMLElement) {
-    el.insertAdjacentHTML('beforeend', soundFace());
-    const face = el.lastElementChild as HTMLElement;
+  constructor(private element: HTMLElement) {
+    element.insertAdjacentHTML('beforeend', soundFace());
+    const face = element.lastElementChild as HTMLElement;
     this.draw(soundView(null));
     const watch = onShown(face, (on) => {
-      if (on && !this.off) this.off = onSoundStatus((s) => this.draw(soundView(s)));
+      if (on && !this.off) this.off = onSoundStatus((status) => this.draw(soundView(status)));
       if (!on && this.off) { this.off(); this.off = null; }
     });
     this.stop = () => { watch(); this.off?.(); this.off = null; };
@@ -100,15 +100,15 @@ export class SoundFace {
   dispose(): void { this.stop(); }
 
   /** Draws one view: the screen or its alarm, and the lamps. Only what changed is written. Why: each state calls it. */
-  draw(v: SoundView): void {
-    const screen = this.el.querySelector('[data-sound-screen]');
-    if (v.alarm) setDotAlarm(screen, v.alarm, COLS);
-    else { clearDotAlarm(screen); setDotName(screen, v.screen, COLS, 'red', 2); }
-    for (const k of SOUND_LAMPS) {
-      const l = this.el.querySelector<HTMLElement>(`[data-sound-lamp="${k}"]`);
-      if (!l) continue;
-      l.classList.toggle('on', v.lamps[k]);
-      if (l.title !== v.tips[k]) l.title = v.tips[k];
+  draw(view: SoundView): void {
+    const screen = this.element.querySelector('[data-sound-screen]');
+    if (view.alarm) setDotAlarm(screen, view.alarm, COLUMNS);
+    else { clearDotAlarm(screen); setDotName(screen, view.screen, COLUMNS, 'red', 2); }
+    for (const lamp of SOUND_LAMPS) {
+      const lampElement = this.element.querySelector<HTMLElement>(`[data-sound-lamp="${lamp}"]`);
+      if (!lampElement) continue;
+      lampElement.classList.toggle('on', view.lamps[lamp]);
+      if (lampElement.title !== view.tips[lamp]) lampElement.title = view.tips[lamp];
     }
   }
 }

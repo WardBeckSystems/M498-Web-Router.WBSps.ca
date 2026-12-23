@@ -5,24 +5,24 @@
  * hides one, on the unit in the McCurdy 1977 catalog (pages 17 and 18, with the block diagram).
  *
  * The panel, as printed, and what each part does here:
- *   the TELCO key           (TAPE OUT SEL. printed under it) lit: the telephone line feeds programme in place of the
- *                           selector. The catalog's diagram instead sends the TAPE input out to TELCO: not built here.
- *   the INPUT SEL. switch   twenty positions: which source the selector's first position takes.
- *   the SOURCE SEL. knob    three positions, INPUT SEL., CART. and TAPE: what feeds programme.
+ *   the `TELCO` key           (TAPE OUT `SEL`. printed under it) lit: the telephone line feeds programme in place of the
+ *                           selector. The catalog's diagram instead sends the TAPE input out to `TELCO`: not built here.
+ *   the INPUT `SEL`. switch   twenty positions: which source the selector's first position takes.
+ *   the SOURCE `SEL`. knob    three positions, INPUT `SEL`., CART. and TAPE: what feeds programme.
  *   the window              the large white card: a masking tape on it names the source on the input selector's position
  *                           (a click writes on it).
- *   the OUTPUT SEL. key     1, OFF or 2: which of the two lines programme goes out on.
- *   PGM GAIN                -20 ... +10 decibels (heard on the monitor: see below).
- *   MON. GAIN               the monitor's level (fully left: off), over the HDST jack: a click plugs the headphones in,
+ *   the OUTPUT `SEL`. key     1, OFF or 2: which of the two lines programme goes out on.
+ *   `PGM` GAIN                -20 ... +10 decibels (heard on the monitor: see below).
+ *   MON. GAIN               the monitor's level (fully left: off), over the `HDST` jack: a click plugs the headphones in,
  *                           and the monitor plays on the output the M470W picked for its headphones.
  *   the OFF / ON toggle     power. Off, the switcher sends nothing and the monitor is silent.
- *   the SA 141 badge, the speaker openings, the pilot lamp and the 0.25 S.B. (slow blow) fuse.
+ *   the `SA` 141 badge, the speaker openings, the pilot lamp and the 0.25 S.B. (slow blow) fuse.
  *
- * Each source is a flow of the Audio Tap that the user picks: a click on the TELCO, CART., TAPE or INPUT SEL. legend opens
- * the list of flows (an INPUT SEL. legend picks the flow of the position the switch is on). Each of the two lines is one
+ * Each source is a flow of the Audio Tap that the user picks: a click on the `TELCO`, CART., TAPE or INPUT `SEL`. legend opens
+ * the list of flows (an INPUT `SEL`. legend picks the flow of the position the switch is on). Each of the two lines is one
  * output of the Tap's router (outputs 1 ... 12, POST /api/router {out, inputs: [flow]}), picked at the foot of the module
  * (none at first: the switcher writes to the Tap only when the user has picked an output, and only on a change). The
- * router sums at unity, so PGM GAIN acts on what the monitor hears, not on the router's output.
+ * router sums at unity, so `PGM` GAIN acts on what the monitor hears, not on the router's output.
  *
  * The monitor plays by the M470W's listening path (the shell's src/audio/flow-player.ts). It is silent after a reload
  * until the user turns MON. GAIN or plugs the headphones in (the browser's rule for sound). The panel stays in this browser.
@@ -57,7 +57,7 @@ const reelTapes = tapeStore('xtm.mccurdy.m488');
 
 /** The panel as it is set. */
 interface Panel {
-  /** The flows of TELCO, CART, TAPE and the twenty input positions ('' = none picked). */
+  /** The flows of `TELCO`, CART, TAPE and the twenty input positions ('' = none picked). */
   telcoFlow: string; cartFlow: string; tapeFlow: string; channelFlows: string[];
   /** The input selector's position, 0 … 19. */
   inputSelect: number;
@@ -68,7 +68,7 @@ interface Panel {
   monitorGain: number;
   headphones: boolean;
   power: boolean;
-  /** The OUTPUT SEL. key: line 1, line 2, or 0 for OFF. */
+  /** The OUTPUT `SEL`. key: line 1, line 2, or 0 for OFF. */
   line: number;
   /** The router output of line 1 and of line 2, 1 … 12, or 0 for none. */
   lineOutputs: [number, number];
@@ -119,7 +119,7 @@ const WIDTH = 330, HEIGHT = 520;
 /** The window: the large white card. */
 const CARD = { left: 22, top: 232, width: 286, height: 76 };
 
-/** A legend that sets the OUTPUT SEL. key (data-mc-line: 1, 0 for OFF, or 2). */
+/** A legend that sets the OUTPUT `SEL`. key (data-mc-line: 1, 0 for OFF, or 2). */
 const lineLegend = (line: number, left: number, top: number, words: string) =>
   `<g data-mc-line="${line}" role="button" tabindex="0" aria-label="OUTPUT SEL. ${words}" style="cursor:pointer" class="mc-sa-pick"><rect x="${left - 9}" y="${top - 10}" width="18" height="13" fill="transparent"/>${silk(left, top, words, 9)}</g>`;
 
@@ -216,7 +216,7 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     <button type="button" class="wbs-mod-does mc-sa-output" data-mc-output title="The router output of the line OUTPUT SEL. stands on: an output of the Tap's router (RTR 1 … 12), or none"></button>`;
   racks.watch(slot); // the flows for the pickers, only while the rack shows
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(panel)); } catch { /* a private window */ } };
-  /** Gives the router output the OUTPUT SEL. key stands on (0 = none: OFF, or a line with no output picked). */
+  /** Gives the router output the OUTPUT `SEL`. key stands on (0 = none: OFF, or a line with no output picked). */
   const selectedOutput = () => (panel.line ? panel.lineOutputs[panel.line - 1] ?? 0 : 0);
   /** The output programme went to last (so that a change clears it). */
   let sentTo = 0;

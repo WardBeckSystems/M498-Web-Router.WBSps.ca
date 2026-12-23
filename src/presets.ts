@@ -46,20 +46,20 @@ const PRESETS_4ROW: Record<string, { matrix: boolean[][]; select?: number }> = {
   },
 };
 
-/** Gives the matrix with all four POD-33 rows: REF 1 takes the routes of the one row, REF 2 … 4 start unrouted. Why: the presets have one POD-33 row. */
-const expandPod33 = (m: boolean[][]): boolean[][] => [
-  ...m.slice(0, IN_POD33 + 1),
-  ...Array.from({ length: POD33_OUTPUTS - 1 }, () => new Array(m[0].length).fill(false)),
-  ...m.slice(IN_POD33 + 1),
+/** Gives the matrix with all four POD-33 rows: `REF` 1 takes the routes of the one row, `REF` 2 … 4 start unrouted. Why: the presets have one POD-33 row. */
+const expandPod33 = (matrix: boolean[][]): boolean[][] => [
+  ...matrix.slice(0, IN_POD33 + 1),
+  ...Array.from({ length: POD33_OUTPUTS - 1 }, () => new Array(matrix[0].length).fill(false)),
+  ...matrix.slice(IN_POD33 + 1),
 ];
 /** Gives the row of a preset's selected input in the expanded matrix. Why: the rows after the POD-33 move down. */
-const toRow = (r: number | undefined) => (r === undefined || r <= IN_POD33 ? r : r + POD33_OUTPUTS - 1);
+const toRow = (row: number | undefined) => (row === undefined || row <= IN_POD33 ? row : row + POD33_OUTPUTS - 1);
 /** Gives the matrix with the receiver rows added, unrouted. Why: the presets have no receiver rows. */
-const withRx = (m: boolean[][]): boolean[][] => [...m, ...Object.keys(RECEIVERS).map(() => new Array(m[0].length).fill(false))];
+const withReceive = (matrix: boolean[][]): boolean[][] => [...matrix, ...Object.keys(RECEIVERS).map(() => new Array(matrix[0].length).fill(false))];
 /** The presets of the router, expanded to all its rows. Why: `applyPreset` and the start state use them. */
 export const PRESETS: Record<string, { matrix: boolean[][]; select?: number }> = Object.fromEntries(
-  Object.entries(PRESETS_4ROW).map(([k, p]) => [k, { matrix: withRx(expandPod33(p.matrix)), select: toRow(p.select) }]),
+  Object.entries(PRESETS_4ROW).map(([key, preset]) => [key, { matrix: withReceive(expandPod33(preset.matrix)), select: toRow(preset.select) }]),
 );
 
 /** Gives a copy of a matrix, each row filled out to the number of outputs. Why: a preset must not change when the router changes its matrix. */
-export const cloneMatrix = (m: boolean[][]) => m.map((row) => [...row, ...new Array(Math.max(0, OUTPUTS.length - row.length)).fill(false)]);
+export const cloneMatrix = (matrix: boolean[][]) => matrix.map((row) => [...row, ...new Array(Math.max(0, OUTPUTS.length - row.length)).fill(false)]);

@@ -2,12 +2,12 @@
 /**
  * Standalone demo of the Web Router: a logging stub engine and a sine-wobble level source.
  *
- * Why a separate file: the router can be tried without the XTM audio engine. Used by: index.html (npm run dev).
+ * Why a separate file: the router can be tried without the XTM (Ward-Beck XTM console) audio engine. Used by: index.html (npm run development).
  */
 import { WebRouter, type WebRouterAudio } from '../src';
 import '../src/web-router.css';
 
-const log = (name: string) => (...args: unknown[]) => console.log(`[audio] ${name}`, ...args);
+const log = (name: string) => (...values: unknown[]) => console.log(`[audio] ${name}`, ...values);
 const audio: WebRouterAudio = {
   setMonitor: log('setMonitor'),
   setMonitorVolume: log('setMonitorVolume'),
@@ -22,12 +22,12 @@ const audio: WebRouterAudio = {
 
 const router = new WebRouter(document.getElementById('router')!, {
   audio,
-  onFlowHint: (f) => console.log('[flow]', f),
+  onFlowHint: (flow) => console.log('[flow]', flow),
 }).mount();
 
 const tick = () => {
-  const t = performance.now() / 1000;
-  router.render({ vuDb: [-12 + 6 * Math.sin(t * 2.1), -12 + 6 * Math.sin(t * 1.7)] });
+  const seconds = performance.now() / 1000;
+  router.render({ vuDb: [-12 + 6 * Math.sin(seconds * 2.1), -12 + 6 * Math.sin(seconds * 1.7)] });
   requestAnimationFrame(tick);
 };
 tick();
