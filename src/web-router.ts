@@ -1236,7 +1236,7 @@ export class WebRouter {
       const flow = MXL_FLOW[column];
       if (column < METERS || !flow) {
         return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[column].tag} is the meter's INPUT ${column + 1} key, in this page; not on the TAP`, 'one input per output; OFF empties it'),
-          js: `xtmWebRouter.toggleCrosspoint(${row}, ${column})` };
+          javascript: `xtmWebRouter.toggleCrosspoint(${row}, ${column})` };
       }
       // The transmitter carries its own source; the crosspoint tells the TAP what feeds it (SDP i=, its name)
       const after = on ? INPUTS.map((_, rowIndex) => rowIndex).filter((rowIndex) => rowIndex !== row && this.matrix[rowIndex][column] && this.canRoute(rowIndex, column)) : [row];
