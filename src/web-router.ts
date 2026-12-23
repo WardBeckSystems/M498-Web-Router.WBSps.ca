@@ -1580,7 +1580,13 @@ export class WebRouter {
    * Why: a click on a crosspoint calls it.
    */
   toggleCrosspoint(row: number, column: number): void {
-    if (!this.canRoute(row, column)) return;
+    if (!this.canRoute(row, column)) {
+      // a press that changes nothing says why (#251)
+      const reason = !this.daemonOnline && (row >= IN_POD33 || column >= OUT_CUE) ? 'no Audio Tap'
+        : this.feedback(row, column) ? 'it would feed back into itself' : 'this output does not take this input';
+      this.sayRoute(row, column, `${reason}: not routed`);
+      return;
+    }
     if (column < METERS) {
       // A meter input takes one source: the new crosspoint replaces the old, and the
       // meter's INPUT button follows (the host assigns and plays it). Clicking the lit
