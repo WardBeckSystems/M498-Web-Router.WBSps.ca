@@ -3,7 +3,7 @@
   "modules": [
     {
       "model": "M488",
-      "keys": 8,
+      "keys": 11,
       "lit": [],
       "dm": []
     }
