@@ -1,36 +1,31 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * M488 McCURDY SA141, the reel tape switcher, after the user's data sheet (p017.jpg, 2026-12-20, plan section 9): its
- * 2 RU (rack units) grey front turned on end, in the ROUTER rack after the two router racks.
+ * M488 McCURDY SA141, the reel tape switcher: its 2 RU (rack units) front turned on end, in the ROUTER rack after the two
+ * router racks. The legends are those printed on the two units photographed for sale in 2026 and, where a user's label
+ * hides one, on the unit in the McCurdy 1977 catalog (pages 17 and 18, with the block diagram).
  *
  * The panel, as printed, and what each part does here:
- *   the TELCO key           (TAPE-CHANNEL printed under it) lit: the telephone line feeds programme in place of the
- *                           selector (the telco goes to air on the tape channel).
- *   the input selector      the rotary switch with twelve positions: which tape channel (reel machine) the selector's
- *                           first position takes.
- *   the selector            three positions, printed for the input selector, CART and TAPE: what feeds programme: the tape channel of
- *                           the input selector, the cart, or the tape.
- *   the window              the large white card: a masking tape on it names the reel on the input selector's channel
+ *   the TELCO key           (TAPE OUT SEL. printed under it) lit: the telephone line feeds programme in place of the
+ *                           selector. The catalog's diagram instead sends the TAPE input out to TELCO: not built here.
+ *   the INPUT SEL. switch   twenty positions: which source the selector's first position takes.
+ *   the SOURCE SEL. knob    three positions, INPUT SEL., CART. and TAPE: what feeds programme.
+ *   the window              the large white card: a masking tape on it names the source on the input selector's position
  *                           (a click writes on it).
- *   the CUE key (ON)        lit: the operator listens to programme on this computer (the monitor).
- *   the programme gain      −20 … +10 decibels (heard on the monitor: see below).
- *   the monitor gain        the monitor's level (fully left: off).
- *   the headset jack        between the gains: a click plugs the headphones in: the monitor plays on the output the
- *                           M470W picked for its headphones in place of this computer's speakers.
+ *   the OUTPUT SEL. key     1, OFF or 2: which of the two lines programme goes out on.
+ *   PGM GAIN                -20 ... +10 decibels (heard on the monitor: see below).
+ *   MON. GAIN               the monitor's level (fully left: off), over the HDST jack: a click plugs the headphones in,
+ *                           and the monitor plays on the output the M470W picked for its headphones.
  *   the OFF / ON toggle     power. Off, the switcher sends nothing and the monitor is silent.
- *   the SA 141 badge, the speaker slots, the second jack and the 1A fuse as on the sheet.
+ *   the SA 141 badge, the speaker openings, the pilot lamp and the 0.25 S.B. (slow blow) fuse.
  *
- * The legends the sheet's small photo leaves unsure are guesses: CUE and ON at the lit key over the programme gain, the
- * headset legend at the jack between the gains (the sheet's back page would settle them).
+ * Each source is a flow of the Audio Tap that the user picks: a click on the TELCO, CART., TAPE or INPUT SEL. legend opens
+ * the list of flows (an INPUT SEL. legend picks the flow of the position the switch is on). Each of the two lines is one
+ * output of the Tap's router (outputs 1 ... 12, POST /api/router {out, inputs: [flow]}), picked at the foot of the module
+ * (none at first: the switcher writes to the Tap only when the user has picked an output, and only on a change). The
+ * router sums at unity, so PGM GAIN acts on what the monitor hears, not on the router's output.
  *
- * Each source is a flow of the Audio Tap that the user picks: a click on the TELCO, CART, TAPE or input selector legend
- * opens the list of flows (the input selector's legend picks the flow of the channel it is on). Programme goes out on
- * one output of the Tap's router (router outputs 1 … 12, POST /api/router {out, inputs: [flow]}), picked at the foot of
- * the module (none at first: the switcher writes to the Tap only when the user has picked an output, and only on a
- * change). The router sums at unity, so the programme gain acts on what the monitor hears, not on the router's output.
- *
- * The monitor plays by the M470W's listening path (the shell's src/audio/flow-player.ts). The panel stays in this browser;
- * CUE does not (after a reload the monitor is silent until CUE is pushed).
+ * The monitor plays by the M470W's listening path (the shell's src/audio/flow-player.ts). It is silent after a reload
+ * until the user turns MON. GAIN or plugs the headphones in (the browser's rule for sound). The panel stays in this browser.
  *
  * Why a separate file: the face loads when the ROUTER is first built (import() from web-router.ts mount), so it stays out
  * of the launch JavaScript; it puts its own slot after the hardware outputs (placeReelTapeSwitcher). Used by: web-router.ts.
@@ -45,15 +40,15 @@ import {
 } from '../../src/views/xtm/controls/mccurdy-panel-parts';
 import './sa141.css';
 
-/** The tape channels of the input selector. */
-const CHANNELS = 12;
-/** The selector's positions. */
-const SELECTOR = ['INPUT SEL', 'CART', 'TAPE'] as const;
+/** The positions of the input selector. */
+const CHANNELS = 20;
+/** The source selector's positions. */
+const SELECTOR = ['INPUT SEL.', 'CART.', 'TAPE'] as const;
 /** The selector's sweep, in degrees (−45°, 0°, +45°). */
 const SELECTOR_SWEEP = 90;
 /** The programme gain's range, decibels. */
 const PROGRAMME_LOWEST = -20, PROGRAMME_HIGHEST = 10;
-/** The router outputs programme can go out on. */
+/** The router outputs a line can be. */
 const ROUTER_OUTPUTS = 12;
 /** The localStorage key of the panel. */
 const KEY = 'xtm.mccurdy.m488';
@@ -62,9 +57,9 @@ const reelTapes = tapeStore('xtm.mccurdy.m488');
 
 /** The panel as it is set. */
 interface Panel {
-  /** The flows of TELCO, CART, TAPE and the twelve tape channels ('' = none picked). */
+  /** The flows of TELCO, CART, TAPE and the twenty input positions ('' = none picked). */
   telcoFlow: string; cartFlow: string; tapeFlow: string; channelFlows: string[];
-  /** The input selector's channel, 0 … 11. */
+  /** The input selector's position, 0 … 19. */
   inputSelect: number;
   /** The selector, 0 … 2 (the input selector, CART, TAPE). */
   selector: number;
@@ -73,16 +68,22 @@ interface Panel {
   monitorGain: number;
   headphones: boolean;
   power: boolean;
-  /** The router output programme goes out on, 1 … 12, or 0 for none. */
-  output: number;
+  /** The OUTPUT SEL. key: line 1, line 2, or 0 for OFF. */
+  line: number;
+  /** The router output of line 1 and of line 2, 1 … 12, or 0 for none. */
+  lineOutputs: [number, number];
 }
 
-/** Reads the panel, or the defaults: nothing picked, the selector on the input selector, channel 1, power on, no output. */
+/** Reads the panel, or the defaults: nothing picked, the selector on the input selector, position 1, power on, both lines unpicked, OFF. */
 const loadPanel = (): Panel => {
   const defaults: Panel = { telcoFlow: '', cartFlow: '', tapeFlow: '', channelFlows: Array(CHANNELS).fill(''), inputSelect: 0, selector: 0, telco: false,
-    programmeGain: 0, monitorGain: -12, headphones: false, power: true, output: 0 };
+    programmeGain: 0, monitorGain: -12, headphones: false, power: true, line: 0, lineOutputs: [0, 0] };
   try {
-    const kept = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Panel;
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Panel> & { output?: number };
+    // a panel kept before the two lines had one output: it becomes line 1, selected, so the route the user picked stays
+    if (stored.output && !stored.lineOutputs) { stored.line = 1; stored.lineOutputs = [stored.output, 0]; }
+    delete stored.output;
+    const kept = { ...defaults, ...stored } as Panel;
     kept.channelFlows = Array.from({ length: CHANNELS }, (_, channelIndex) => String(kept.channelFlows?.[channelIndex] ?? ''));
     return kept;
   } catch { return defaults; }
@@ -118,11 +119,15 @@ const WIDTH = 330, HEIGHT = 520;
 /** The window: the large white card. */
 const CARD = { left: 22, top: 232, width: 286, height: 76 };
 
+/** A legend that sets the OUTPUT SEL. key (data-mc-line: 1, 0 for OFF, or 2). */
+const lineLegend = (line: number, left: number, top: number, words: string) =>
+  `<g data-mc-line="${line}" role="button" tabindex="0" aria-label="OUTPUT SEL. ${words}" style="cursor:pointer" class="mc-sa-pick"><rect x="${left - 9}" y="${top - 10}" width="18" height="13" fill="transparent"/>${silk(left, top, words, 9)}</g>`;
+
 /** Gives the SVG (Scalable Vector Graphics) of the SA141's face. */
 function faceSvg(): string {
   const channelNumbers = Array.from({ length: CHANNELS }, (_, channelIndex) => {
-    const [left, top] = pointAround(245, 88, 34, knobAngle(channelIndex / (CHANNELS - 1)));
-    return silk(left, top + 3, String(channelIndex + 1), 7.5);
+    const [left, top] = pointAround(245, 88, 40, knobAngle(channelIndex / (CHANNELS - 1)));
+    return silk(left, top + 2.5, String(channelIndex + 1), 6.5);
   }).join('');
   const slots = Array.from({ length: 16 }, (_, slotIndex) => `<rect x="${24 + slotIndex * 11}" y="440" width="5" height="62" rx="2.5" fill="#111111"/>`).join('');
   const selectorTicks = SELECTOR.map((_, position) => {
@@ -135,30 +140,35 @@ function faceSvg(): string {
     <defs><linearGradient id="mc488-card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#e9e8e2"/></linearGradient></defs>
     ${squareKey('telco', 'TELCO', 36, 34, 34)}
     ${pickLegend('telco', 80, 56, 'TELCO', 9.5, 'start')}
-    ${silk(60, 92, 'TAPE-CHANNEL', 8.5)}
-    ${pickLegend('channel', 245, 30, 'INPUT \u2013 SEL.', 9.5)}
+    ${silk(60, 92, 'TAPE OUT SEL.', 8.5)}
+    ${pickLegend('channel', 245, 24, 'INPUT SEL.', 9.5)}
     ${channelNumbers}
-    ${pointerKnob('mc488', 'input', 'INPUT \u2013 SEL.', 245, 88, 22)}
+    ${pointerKnob('mc488', 'input', 'INPUT SEL.', 245, 88, 22)}
     ${pickLegend('channel', 118, 168, 'INPUT', 8, 'end')}
     ${pickLegend('channel', 118, 177, 'SEL.', 8, 'end')}
-    ${pickLegend('cart', 165, 148, 'CART', 8.5)}
+    ${pickLegend('cart', 165, 148, 'CART.', 8.5)}
     ${pickLegend('tape', 212, 172, 'TAPE', 8.5, 'start')}
     ${selectorTicks}
-    ${pointerKnob('mc488', 'selector', 'INPUT SEL / CART / TAPE', 165, 182, 17)}
+    ${pointerKnob('mc488', 'selector', 'SOURCE SEL.', 165, 182, 17)}
+    ${silk(165, 215, 'SOURCE SEL.', 8.5)}
     <rect x="${CARD.left - 5}" y="${CARD.top - 5}" width="${CARD.width + 10}" height="${CARD.height + 10}" rx="2" fill="#1a1a1a"/>
     <rect x="${CARD.left}" y="${CARD.top}" width="${CARD.width}" height="${CARD.height}" fill="url(#mc488-card)"/>
     <path d="M${CARD.left + CARD.width / 2} ${CARD.top + 2}V${CARD.top + CARD.height - 2}" stroke="#c9c8c2" stroke-width="1"/>
-    ${squareKey('cue', 'CUE: listen on this computer', 36, 330, 30)}
-    ${silk(74, 350, 'ON', 9, 'start')}
-    ${silk(51, 378, 'CUE', 9)}
-    ${silk(165, 336, 'PGM. GAIN', 9)}
-    ${tickRing(165, 378, 24, 30, 9)}
-    ${pointerKnob('mc488', 'programme', 'PGM. GAIN', 165, 378, 18)}
-    ${silk(268, 336, 'MON. GAIN', 9)}
-    ${tickRing(268, 378, 24, 30, 9)}
-    ${pointerKnob('mc488', 'monitor', 'MON. GAIN', 268, 378, 18)}
-    ${silk(51, 402, 'HDST.', 8.5)}
-    ${quarterInchJack('mc488', 'headphones', 'HDST.: plug the headphones in or out', 51, 420, 11)}
+    ${silk(90, 323, 'OUTPUT SEL.', 9)}
+    ${squareKey('line', 'OUTPUT SEL.', 77, 330, 26)}
+    ${lineLegend(1, 63, 347, '1')}
+    ${lineLegend(2, 117, 347, '2')}
+    ${lineLegend(0, 90, 369, 'OFF')}
+    <path d="M90 372V377" stroke="#f1f1ec" stroke-width="1.2"/>
+    ${silk(90, 387, 'PGM GAIN', 9)}
+    ${tickRing(90, 415, 18, 23, 9, undefined, '#f1f1ec')}
+    ${pointerKnob('mc488', 'programme', 'PGM GAIN', 90, 415, 14)}
+    ${tickRing(240, 350, 20, 27, 9, undefined, '#f1f1ec')}
+    ${pointerKnob('mc488', 'monitor', 'MON. GAIN', 240, 350, 16)}
+    ${silk(240, 390, 'MON. GAIN', 9)}
+    <path d="M240 394V402" stroke="#f1f1ec" stroke-width="1.2"/>
+    ${silk(240, 412, 'HDST', 8.5)}
+    ${quarterInchJack('mc488', 'headphones', 'HDST: plug the headphones in or out', 240, 427, 10)}
     ${slots}
     ${letterBadge(262, 446, 40)}
     ${silk(262, 468, 'SA 141', 9)}
@@ -169,9 +179,10 @@ function faceSvg(): string {
       <path class="mc-sa-bat" d="M236 496L236 484" stroke="#e8e9ec" stroke-width="3.4" stroke-linecap="round"/>
       ${silk(258, 499, 'ON', 7.5, 'start')}
     </g>
-    <circle cx="284" cy="496" r="7" fill="#0c0c0d" stroke="#3d3d40" stroke-width="2"/>
+    <circle class="mc-sa-lamp" cx="284" cy="496" r="7" stroke="#3d3d40" stroke-width="2"/>
     <circle cx="308" cy="496" r="8" fill="#151517" stroke="#4a4a4d"/><path d="M302 496H314M308 490V502" stroke="#3a3a3d" stroke-width="2"/>
-    ${silk(308, 514, '1A', 7)}
+    ${silk(308, 514, '0.25 S.B.', 7)}
+    ${silk(308, 484, 'FUSE', 5.5)}
   </svg>`;
 }
 
@@ -198,28 +209,32 @@ export function placeReelTapeSwitcher(container: HTMLElement, daemonUrl: string)
 function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
   const panel = loadPanel();
   const monitor = new FlowPlayer(`${KEY}.monitor`, { flow: '', level: LEVEL_MINIMUM });
-  let cue = false;
+  /** The user has turned MON. GAIN or plugged the headphones in since the page loaded (sound starts only then). */
+  let monitorAsked = false;
   slot.innerHTML = `<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span data-homage="SA141">M488</span></div>
     <div class="mc-sa-well"><div class="mc-sa-box">${faceSvg()}<div class="mc-sa-card" data-mc-card></div></div></div>
-    <button type="button" class="wbs-mod-does mc-sa-output" data-mc-output title="Where programme goes out: an output of the Tap's router (RTR 1 … 12), or none"></button>`;
+    <button type="button" class="wbs-mod-does mc-sa-output" data-mc-output title="The router output of the line OUTPUT SEL. stands on: an output of the Tap's router (RTR 1 … 12), or none"></button>`;
   racks.watch(slot); // the flows for the pickers, only while the rack shows
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(panel)); } catch { /* a private window */ } };
+  /** Gives the router output the OUTPUT SEL. key stands on (0 = none: OFF, or a line with no output picked). */
+  const selectedOutput = () => (panel.line ? panel.lineOutputs[panel.line - 1] ?? 0 : 0);
   /** The output programme went to last (so that a change clears it). */
   let sentTo = 0;
   /** Sends programme to the router output (or clears it). Only on a change by the user. */
   const route = () => {
     const flow = panel.power ? programmeFlow(panel) : '';
     const post = (out: number, inputs: string[]) => fetch(`${daemonUrl}/api/router`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ out, inputs }) }).catch(() => {});
-    if (sentTo && sentTo !== panel.output) void post(sentTo, []);
-    if (panel.output) void post(panel.output, flow ? [flow] : []);
-    sentTo = panel.output;
+    const output = selectedOutput();
+    if (sentTo && sentTo !== output) void post(sentTo, []);
+    if (output) void post(output, flow ? [flow] : []);
+    sentTo = output;
   };
-  /** Sets the monitor from the panel: programme's flow, the programme gain plus the monitor gain, CUE and power, the jack. */
+  /** Sets the monitor from the panel: programme's flow, the programme gain plus the monitor gain, power, the jack. */
   const listen = () => {
     const flow = programmeFlow(panel);
     if (flow && flow !== monitor.saved.flow) monitor.setFlow(flow);
     monitor.setLevel(panel.monitorGain <= LEVEL_MINIMUM ? LEVEL_MINIMUM : Math.min(LEVEL_MAXIMUM, panel.monitorGain + panel.programmeGain));
-    const playing = cue && panel.power && !!flow && panel.monitorGain > LEVEL_MINIMUM;
+    const playing = monitorAsked && panel.power && !!flow && panel.monitorGain > LEVEL_MINIMUM;
     if (playing && !monitor.on) monitor.setSink(panel.headphones ? headphoneOutput() : '');
     monitor.set(playing);
   };
@@ -229,12 +244,16 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     setKnob(slot, 'programme', (panel.programmeGain - PROGRAMME_LOWEST) / (PROGRAMME_HIGHEST - PROGRAMME_LOWEST), `${panel.programmeGain > 0 ? '+' : ''}${panel.programmeGain} dB`);
     setKnob(slot, 'monitor', (panel.monitorGain - LEVEL_MINIMUM) / (LEVEL_MAXIMUM - LEVEL_MINIMUM), panel.monitorGain <= LEVEL_MINIMUM ? 'OFF' : `${panel.monitorGain > 0 ? '+' : ''}${panel.monitorGain} dB`);
     setJack(slot, 'headphones', panel.headphones);
-    for (const [key, lit, words] of [['telco', panel.telco, `TELCO: ${flowName(panel.telcoFlow)}`], ['cue', cue, 'CUE']] as [string, boolean, string][]) {
-      const keyElement = slot.querySelector(`[data-mc-key="${key}"]`);
-      keyElement?.setAttribute('aria-checked', String(lit));
-      keyElement?.classList.toggle('mc-lit', lit);
-      keyElement?.setAttribute('aria-label', words);
-    }
+    const telcoKey = slot.querySelector('[data-mc-key="telco"]');
+    telcoKey?.setAttribute('aria-checked', String(panel.telco));
+    telcoKey?.classList.toggle('mc-lit', panel.telco);
+    telcoKey?.setAttribute('aria-label', `TELCO: ${flowName(panel.telcoFlow)}`);
+    // the lever leans toward the line it stands on: 1 to the left, OFF in the middle, 2 to the right
+    const lineKey = slot.querySelector('[data-mc-key="line"]');
+    lineKey?.setAttribute('aria-checked', String(panel.line !== 0));
+    lineKey?.setAttribute('aria-label', `OUTPUT SEL.: ${panel.line || 'OFF'}`);
+    lineKey?.querySelector('.mc-sa-cap')?.setAttribute('transform', `translate(${panel.line === 1 ? -4 : panel.line === 2 ? 4 : 0} 0)`);
+    slot.querySelector('.mc-sa-lamp')?.classList.toggle('mc-lit', panel.power);
     const power = slot.querySelector('[data-mc-power]');
     power?.setAttribute('aria-checked', String(panel.power));
     power?.querySelector('.mc-sa-bat')?.setAttribute('d', panel.power ? 'M236 496L236 484' : 'M236 496L236 508');
@@ -244,10 +263,12 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
       card.dataset.reel = `${reel}|${reelTapes.text[reel] ?? ''}|${reelTapes.col[reel] ?? ''}`;
       card.innerHTML = maskingTape(reelTapes, reel, `TAPE ${panel.inputSelect + 1}`, { cls: 'mc-sa-tape' });
     }
-    const output = slot.querySelector<HTMLElement>('[data-mc-output]');
-    const outputText = `PGM \u2192 ${panel.output ? `RTR ${panel.output}` : 'NONE'}`;
-    if (output && output.textContent !== outputText) output.textContent = outputText;
-    slot.title = `M488 McCURDY SA141: programme = ${panel.telco ? 'TELCO' : SELECTOR[panel.selector]} (${flowName(programmeFlow(panel))})${panel.power ? '' : ', OFF'}; out on ${panel.output ? `RTR ${panel.output}` : 'no router output'}`;
+    // the foot shows the line the lever stands on (line 1 while it is OFF) and picks that line's router output
+    const button = slot.querySelector<HTMLElement>('[data-mc-output]');
+    const line = panel.line || 1, lineOutput = panel.lineOutputs[line - 1];
+    const words = `${line} \u2192 ${lineOutput ? `RTR ${lineOutput}` : 'NONE'}`;
+    if (button && button.textContent !== words) button.textContent = words;
+    slot.title = `M488 McCURDY SA141: programme = ${panel.telco ? 'TELCO' : SELECTOR[panel.selector]} (${flowName(programmeFlow(panel))})${panel.power ? '' : ', OFF'}; out on ${selectedOutput() ? `line ${panel.line}, RTR ${selectedOutput()}` : 'no router output'}`;
   };
   /** A change of what feeds programme: kept, routed, heard, drawn. */
   const changed = (routeIt = true) => { save(); if (routeIt) route(); listen(); paint(); };
@@ -255,7 +276,7 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     if (key === 'input') return { steps: CHANNELS, now: () => panel.inputSelect, turn: (position) => { panel.inputSelect = Math.round(position); changed(); } };
     if (key === 'selector') return { steps: SELECTOR.length, now: () => panel.selector, turn: (position) => { panel.selector = Math.round(position); changed(); } };
     if (key === 'programme') return { now: () => (panel.programmeGain - PROGRAMME_LOWEST) / (PROGRAMME_HIGHEST - PROGRAMME_LOWEST), turn: (travel) => { panel.programmeGain = Math.round(PROGRAMME_LOWEST + travel * (PROGRAMME_HIGHEST - PROGRAMME_LOWEST)); changed(false); } };
-    if (key === 'monitor') return { now: () => (panel.monitorGain - LEVEL_MINIMUM) / (LEVEL_MAXIMUM - LEVEL_MINIMUM), turn: (travel) => { panel.monitorGain = Math.round(LEVEL_MINIMUM + travel * (LEVEL_MAXIMUM - LEVEL_MINIMUM)); changed(false); } };
+    if (key === 'monitor') return { now: () => (panel.monitorGain - LEVEL_MINIMUM) / (LEVEL_MAXIMUM - LEVEL_MINIMUM), turn: (travel) => { panel.monitorGain = Math.round(LEVEL_MINIMUM + travel * (LEVEL_MAXIMUM - LEVEL_MINIMUM)); monitorAsked = true; changed(false); } };
     return undefined;
   });
   /** Opens the list of flows for a source; a pick sets it. */
@@ -264,17 +285,17 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     const current = which === 'telco' ? panel.telcoFlow : which === 'cart' ? panel.cartFlow : which === 'tape' ? panel.tapeFlow : panel.channelFlows[panel.inputSelect] ?? '';
     const choices: DotChoice[] = [{ value: '', label: 'NONE', title: 'no flow' }, ...racks.flows.map((flow) => ({ value: flow.id, label: `${(flow.label || flow.id).toUpperCase()}${flow.channels ? ` (${flow.channels})` : ''}`, title: `${flow.id} · ${flow.rate / 1000} kHz` }))];
     if (current && !choices.some((choice) => choice.value === current)) choices.push({ value: current, label: `${current.toUpperCase()} (NOT HEARD)` });
-    const label = which === 'channel' ? `SA141 TAPE CHANNEL ${panel.inputSelect + 1}` : `SA141 ${which.toUpperCase()}`;
+    const label = which === 'channel' ? `SA141 INPUT ${panel.inputSelect + 1}` : `SA141 ${which.toUpperCase()}`;
     openDotMenu(anchor, choices, current, (flowId) => {
       if (which === 'telco') panel.telcoFlow = flowId; else if (which === 'cart') panel.cartFlow = flowId; else if (which === 'tape') panel.tapeFlow = flowId; else panel.channelFlows[panel.inputSelect] = flowId;
       changed();
     }, undefined, label);
   };
-  const pickOutput = (anchor: HTMLElement) => {
+  const pickOutput = (anchor: HTMLElement, line: number) => {
     if (dotMenuOpenFrom(anchor)) { closeDotMenu(); return; }
-    const choices: DotChoice[] = [{ value: '0', label: 'NONE', title: 'programme goes out nowhere' },
+    const choices: DotChoice[] = [{ value: '0', label: 'NONE', title: 'this line goes out nowhere' },
       ...Array.from({ length: ROUTER_OUTPUTS }, (_, outputIndex) => ({ value: String(outputIndex + 1), label: `RTR ${outputIndex + 1}`, title: `the Tap's router output ${outputIndex + 1} (wbs-router-out-${outputIndex + 1})` }))];
-    openDotMenu(anchor, choices, String(panel.output), (value) => { panel.output = +value; changed(); }, undefined, 'SA141 PGM OUT');
+    openDotMenu(anchor, choices, String(panel.lineOutputs[line - 1]), (value) => { panel.lineOutputs[line - 1] = +value; changed(); }, undefined, `SA141 LINE ${line}`);
   };
   slot.addEventListener('click', (clickEvent) => {
     const target = clickEvent.target as Element;
@@ -282,21 +303,24 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     if (tape) { clickEvent.stopPropagation(); editTape(tape, reelTapes, () => { const card = slot.querySelector<HTMLElement>('[data-mc-card]'); if (card) card.dataset.reel = ''; paint(); }, 16); return; }
     const key = target.closest<SVGGElement>('[data-mc-key]')?.dataset.mcKey;
     if (key === 'telco') { panel.telco = !panel.telco; changed(); return; }
-    if (key === 'cue') { cue = !cue; changed(false); return; }
-    if (target.closest('[data-mc-jack]')) { panel.headphones = !panel.headphones; monitor.setSink(panel.headphones ? headphoneOutput() : ''); changed(false); return; }
+    // the lever steps OFF, 1, 2; a legend beside it sets it at once
+    if (key === 'line') { panel.line = (panel.line + 1) % 3; changed(); return; }
+    const lineChoice = target.closest<SVGGElement>('[data-mc-line]')?.dataset.mcLine;
+    if (lineChoice !== undefined) { panel.line = Number(lineChoice); changed(); return; }
+    if (target.closest('[data-mc-jack]')) { panel.headphones = !panel.headphones; monitorAsked = true; monitor.setSink(panel.headphones ? headphoneOutput() : ''); changed(false); return; }
     if (target.closest('[data-mc-power]')) { panel.power = !panel.power; changed(); return; }
     const pick = target.closest<SVGGElement>('[data-mc-pick]');
     if (pick) { pickFor(pick as unknown as HTMLElement, pick.dataset.mcPick!); return; }
     const output = target.closest<HTMLElement>('[data-mc-output]');
-    if (output) pickOutput(output);
+    if (output) pickOutput(output, panel.line || 1);
   });
   slot.addEventListener('keydown', (keyEvent) => {
     if (keyEvent.key !== 'Enter' && keyEvent.key !== ' ') return;
     const target = keyEvent.target as Element;
-    if (target.closest('[data-mc-key], [data-mc-jack], [data-mc-power], [data-mc-pick]')) { keyEvent.preventDefault(); target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+    if (target.closest('[data-mc-key], [data-mc-jack], [data-mc-power], [data-mc-pick], [data-mc-line]')) { keyEvent.preventDefault(); target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });
   monitor.onChange(paint);
   racks.onChange?.(paint);
-  sentTo = panel.output;
+  sentTo = selectedOutput();
   paint();
 }

@@ -167,7 +167,7 @@
       "model": "M488",
       "name": "McCurdy SA141 Reel Tape Switcher",
       "foot": "PGM OUT",
-      "does": "TELCO, CART OR A TAPE CHANNEL TO PROGRAMME",
+      "does": "TELCO, CART OR AN INPUT TO PROGRAMME",
       "view": "routing",
       "archive": null,
       "from": null,
@@ -175,11 +175,11 @@
       "engine": { "plugin": "router", "device": "rtr*" },
       "io": { "in": "audio", "out": "audio" },
       "guide": [
-        "PICK a flow at INPUT - SEL.",
-        "PICK an output at PGM.",
-        "TURN the selector to INPUT SEL.",
-        "PUSH CUE, then turn MON. GAIN up.",
-        "LISTEN to programme on this computer."
+        "PICK a flow at INPUT SEL.",
+        "PICK the line output at the foot.",
+        "TURN SOURCE SEL. to INPUT SEL.",
+        "PUSH 1 at OUTPUT SEL.",
+        "LISTEN: turn MON. GAIN up."
       ]
     }
   ]

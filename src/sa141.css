@@ -13,7 +13,9 @@
 .mc-sa-face .mc-sa-cap { fill: #e9e7df; stroke: #9a988f; stroke-width: 1; }
 .mc-sa-face .mc-lit .mc-sa-cap { fill: #fff6c8; filter: drop-shadow(0 0 4px #ffe27a); }
 /* the card window: the reel's masking tape across it (22 … 308 × 232 … 308 of 330 × 520) */
-.mc-sa-card { position: absolute; left: 12%; top: 52%; width: 76%; display: flex; justify-content: center; }
-.mc-sa-card .mc-sa-tape { font-size: 0.95rem; }
-.mc-sa-output { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: center; }
+.mc-sa-card { position: absolute; left: 12%; top: 52%; transform: translateY(-50%); width: 76%; display: flex; justify-content: center; }
+.mc-sa-card .mc-sa-tape { font-size: 0.62rem; }
+.mc-sa-face .mc-sa-lamp { fill: #4a1d18; }
+.mc-sa-face .mc-sa-lamp.mc-lit { fill: #ff5a3c; filter: drop-shadow(0 0 4px #ff7a5c); }
+.mc-sa-output { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; text-align: center; white-space: nowrap; }
 .mc-sa-output:hover { color: #ffd27a; }
