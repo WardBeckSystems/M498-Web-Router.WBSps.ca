@@ -1,0 +1,90 @@
+{
+  "midi_ci_version": 2,
+  "status": "draft",
+  "profile_messages": {
+    "20": "Profile Inquiry",
+    "21": "Reply to Profile Inquiry",
+    "22": "Set Profile On",
+    "23": "Set Profile Off",
+    "24": "Profile Enabled Report",
+    "25": "Profile Disabled Report"
+  },
+  "models": [
+    "AMS-81",
+    "M488",
+    "M498",
+    "MP8",
+    "POD02",
+    "RX-8",
+    "S482",
+    "TX-8"
+  ],
+  "names": [
+    "Router Inputs",
+    "Router Input Meters",
+    "Router Output",
+    "Router Meter Output",
+    "Audio Monitor",
+    "Stereo Fold-Down",
+    "AES67 Transmitters",
+    "Sound Server",
+    "Install Profile",
+    "McCurdy SA141 Reel Tape Switcher"
+  ],
+  "devices": [
+    {
+      "plugin": "aes67",
+      "bucket": "CONTROL",
+      "bucket_identifier": 19,
+      "profile_identifier": [
+        "7D",
+        "00",
+        "00",
+        "13",
+        "01"
+      ],
+      "resources": [
+        "ResourceList",
+        "DeviceInfo",
+        "State"
+      ],
+      "parameters": []
+    },
+    {
+      "plugin": "receivers",
+      "bucket": "CONTROL",
+      "bucket_identifier": 19,
+      "profile_identifier": [
+        "7D",
+        "00",
+        "00",
+        "13",
+        "01"
+      ],
+      "resources": [
+        "ResourceList",
+        "DeviceInfo",
+        "State"
+      ],
+      "parameters": []
+    },
+    {
+      "plugin": "router",
+      "bucket": "CONTROL",
+      "bucket_identifier": 19,
+      "profile_identifier": [
+        "7D",
+        "00",
+        "00",
+        "13",
+        "01"
+      ],
+      "resources": [
+        "ResourceList",
+        "DeviceInfo",
+        "State"
+      ],
+      "parameters": []
+    }
+  ]
+}
