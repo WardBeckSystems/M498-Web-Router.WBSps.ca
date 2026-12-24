@@ -103,7 +103,7 @@ export const ELMA_GAIN = `<span class="wr-elma ir-knob">${elmaKnobSvg('black', t
  */
 export const PAN_LAW = `<svg class="wr-panlaw" viewBox="10 18 100 100" aria-hidden="true"><path d="M52 29C39 30 29 38 24 48H34C38 40 44 33 52 30.5ZM68 29C81 30 91 38 96 48H86C82 40 76 33 68 30.5Z"/><text x="60" y="34">0</text><text x="19" y="74">L</text><text x="101" y="74">R</text></svg>`;
 export const PUSH_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52C110 39 102 29 92 24V34C100 38 107 44 109.5 52ZM111 68C110 81 102 91 92 96V86C100 82 107 76 109.5 68Z"/><text x="108" y="65.5">0</text><text x="72" y="24">F</text><text x="72" y="106">B</text></svg>`;
-export const PICK_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52 108.5 52 95.5 31 92 34 90 23 101 25 97.5 29ZM111 68 108.5 68 95.5 89 92 86 90 97 101 95 97.5 91ZM60 9.25H124V10.75H60ZM60 109.25H124V110.75H60Z"/><text x="108" y="65.5">0</text><text x="72" y="25">C</text><text x="72" y="105">F</text></svg>`;
+export const PICK_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52 108.5 52 95.5 31 92 34 90 23 101 25 97.5 29ZM111 68 108.5 68 95.5 89 92 86 90 97 101 95 97.5 91Z"/><text x="108" y="65.5">0</text><text x="72" y="25">C</text><text x="72" y="105">F</text></svg>`;
 /** Gives the knob angle of a PUSH (−1 closer … +1 away) or a PICK (−1 up … +1 down): 0 is at 3 o'clock, as on the silk screen. */
 export const pushRot = (value: number) => 90 + value * 135;
 if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
