@@ -794,11 +794,11 @@ export class WebRouter {
     });
     this.daemonTimer = window.setInterval(() => {
       const shown = isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement))
-        || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((element) => isShown(element));
+        || ['visualizerStage', 'btnToggleBitSpitter'].some((identifier) => isShown(document.getElementById(identifier)));
       // shown: every other tick (3 s; user, 2026-12-09: "why so many calls")
       ++this.bbIdle;
       if ((shown && this.bbIdle % 2 === 0) || (!this.daemonOnline && this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
-      if (isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement)) || [...document.querySelectorAll('#mxlStage')].some((element) => isShown(element))) pollReceivers();
+      if (isShown(this.container) || (!!this.receiversElement && isShown(this.receiversElement)) || isShown(document.getElementById('mxlStage'))) pollReceivers();
       this.syncTabUplink(); // the tab shared or unshared, the TAP gone: no network, only a look
     }, 1500);
   }
