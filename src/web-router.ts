@@ -43,10 +43,12 @@ import {
 import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
-import { announce } from '../../src/app/announce';
+import { footLine } from '../../src/app/foot-line';
 import { gridKeys, keepGridFocus } from './grid-keys';
 /** The receivers tab's one AMS-81: channel 8 (Network) */
 const RECEIVER_AMS_ROW = 7;
+/** The most route changes that undo keeps. Why: enough for one patching session, and the list cannot grow without end. */
+const UNDO_STEPS = 20;
 import { type Ams81, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type ReceiverStream, shortAge, receiverPickerHtml, showMoreStreams, mxlListed } from './receiver';
 import { M498_TOP, M498_FOOT, model498Cells, setWhat, fanScreens, meterFace } from './m498';
@@ -1125,11 +1127,13 @@ export class WebRouter {
     });
     // a piece of masking tape on an output meter's black (output-module.ts outTapes)
     root.addEventListener('click', (clickEvent) => { chinClick(clickEvent, outTapes); }, true);
-    // Control+Z (⌘Z): the last route a hand changed, back (not while typing in a field)
+    // Control+Z (⌘Z): the route changes of a hand, back one at a time (not while typing in a field)
     document.addEventListener('keydown', (keyEvent) => {
       if (keyEvent.key.toLowerCase() !== 'z' || !(keyEvent.ctrlKey || keyEvent.metaKey) || keyEvent.shiftKey || keyEvent.altKey) return;
       if ((keyEvent.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
       if (!root.getClientRects().length && !document.querySelector('#monitorStage .wr-hp-mod')?.getClientRects().length) return;
+      // a held key repeats: one press, one step (a held key must not unwind all the routes)
+      if (keyEvent.repeat) { if (this.undoSteps.length) keyEvent.preventDefault(); return; }
       if (this.undoRoute()) keyEvent.preventDefault();
     });
     root.addEventListener('keydown', (keyEvent) => {
@@ -1177,8 +1181,9 @@ export class WebRouter {
       if (data.row !== undefined) {
         const row = +data.row, column = +(data.col ?? 0);
         if (this.matrix[row]?.[column]) return;
-        this.onFallback.delete(column); this.remember(column); this.toggleCrosspoint(row, column);
-        if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed (Ctrl+Z to undo)');
+        this.onFallback.delete(column);
+        this.handRoute(column, () => this.toggleCrosspoint(row, column));
+        if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed', 'Ctrl+Z to undo');
         return;
       }
       if (data.offCol !== undefined) {
@@ -1514,12 +1519,17 @@ export class WebRouter {
     }
   }
 
-  /** One step back (product audit 2026-12-10: a lit crosspoint pressed by mistake emptied a route, no way back): the
-   *  output last changed by a hand and what fed it before. Control+Z (⌘Z) while the router or the monitors show. */
-  private undoStep: { column: number; row: number } | null = null;
-  /** Keeps what fed output `col` before a hand changes it. Why: undoRoute puts it back. */
-  private remember(column: number): void {
-    this.undoStep = { column: column, row: this.fedBy(column) };
+  /** The route changes that a hand made, newest last: the output, what fed it before and after (-1: nothing). Why:
+   *  Control+Z (⌘Z) and the UNDO key take them back one at a time (XTM (Ward-Beck XTM console) issue 321). */
+  private undoSteps: { column: number; before: number; after: number }[] = [];
+  /** Does a change that a hand asked for on output `col`, and keeps it when the source changed. Why: undoRoute puts it back. */
+  private handRoute(column: number, change: () => void): void {
+    const before = this.fedBy(column);
+    change();
+    const after = this.fedBy(column);
+    if (after === before) return;
+    this.undoSteps.push({ column, before, after });
+    if (this.undoSteps.length > UNDO_STEPS) this.undoSteps.shift();
   }
 
   /**
@@ -1531,36 +1541,49 @@ export class WebRouter {
     return this.matrix.findIndex((matrixRow, rowIndex) => matrixRow[column] && this.canRoute(rowIndex, column));
   }
 
-  /** Tells a screen reader what a hand did to output `col` (XTM#176): "Soundcard In to Meter Input 3: routed". */
-  private sayRoute(row: number, column: number, what: string): void {
-    announce(`${this.inputName(row)} to ${OUTPUTS[column]?.name ?? ''}: ${what}`);
+  /** Says on screen and to a screen reader what happened to output `col` (XTM#176): "Soundcard In to Meter Input 3:
+   *  routed", with the UNDO key while there is a change to take back. `spokenHint` is for the screen reader only. */
+  private sayRoute(row: number, column: number, what: string, spokenHint = ''): void {
+    this.sayLine(`${this.inputName(row)} to ${OUTPUTS[column]?.name ?? ''}: ${what}`, spokenHint);
+  }
+
+  /** Shows a line of the router at the foot of the window. Why: one place gives each line its UNDO key. */
+  private sayLine(text: string, spokenHint = ''): void {
+    const next = this.undoSteps.at(-1);
+    let undoKey;
+    if (next) {
+      const output = OUTPUTS[next.column]?.name ?? '';
+      const result = next.before >= 0 ? `${this.inputName(next.before)} back to ${output}` : `${output} off`;
+      undoKey = { lettering: 'UNDO', name: `Undo: ${result}`, press: () => { this.undoRoute(); } };
+    }
+    footLine(text, { key: undoKey, spoken: spokenHint ? `${text} (${spokenHint})` : text });
   }
 
   /**
-   * Undo the last crosspoint or output source a hand changed (one step); false when there is none.
+   * Takes back the newest route change of a hand; false when there is none. A change that something else has changed
+   * since (a preset, another page, a fall-back) is not set back: the line says so, and the step is dropped.
    *
-   * Why: a crosspoint pushed by mistake can empty a route.
+   * Why: a crosspoint pushed by mistake can empty a route, and an old step must not overwrite a newer route.
    */
   undoRoute(): boolean {
-    const undo = this.undoStep;
-    if (!undo) return false;
-    this.undoStep = null;
-    const current = this.fedBy(undo.column);
-    if (current === undo.row) return false;
-    if (undo.row >= 0 && this.canRoute(undo.row, undo.column)) {
-      this.toggleCrosspoint(undo.row, undo.column);
-      this.sayRoute(undo.row, undo.column, 'routed back (undone)');
-    } else if (current >= 0) {
-      // the output was empty before: empty it (the OFF key's path)
-      this.onFallback.delete(undo.column);
-      this.toggleCrosspoint(current, undo.column);
-      this.sayRoute(current, undo.column, 'off (undone)');
-    } else return false;
+    const step = this.undoSteps.pop();
+    if (!step) return false;
+    const { column, before, after } = step;
+    const output = OUTPUTS[column]?.name ?? '';
+    if (this.fedBy(column) !== after) this.sayLine(`NOT UNDONE · ${output}: its source changed since`);
+    else if (before >= 0 && !this.canRoute(before, column)) this.sayLine(`NOT UNDONE · ${this.inputName(before)} can not feed ${output} now`);
+    else {
+      this.onFallback.delete(column);
+      // the source before; when the output was empty, the crosspoint that is lit goes out (the OFF key's path)
+      const row = before >= 0 ? before : after;
+      this.toggleCrosspoint(row, column);
+      this.sayLine(`UNDONE · ${this.inputName(row)} to ${output}: ${before >= 0 ? 'routed back' : 'off'}`);
+    }
     return true;
   }
 
   /**
-   * OFF under an output's crosspoints: the input on it taken off (Control+Z puts it back).
+   * OFF under an output's crosspoints: the input on it taken off (Control+Z or UNDO puts it back).
    *
    * Why: a lit crosspoint pushed again does nothing, so this is the only way to empty an output.
    */
@@ -1568,9 +1591,8 @@ export class WebRouter {
     const current = this.fedBy(column);
     if (current < 0) return;
     this.onFallback.delete(column);
-    this.remember(column);
-    this.toggleCrosspoint(current, column);
-    this.sayRoute(current, column, 'off (Ctrl+Z to undo)');
+    this.handRoute(column, () => this.toggleCrosspoint(current, column));
+    this.sayRoute(current, column, 'off', 'Ctrl+Z to undo');
   }
 
   /**
@@ -1862,9 +1884,8 @@ export class WebRouter {
       selected: currentRow,
       select: (row) => {
         const was = currentRow();
-        if (was !== row) this.remember(column);
-        if (row < 0) { if (was >= 0) { this.toggleCrosspoint(was, column); this.sayRoute(was, column, 'off (Ctrl+Z to undo)'); } return; }
-        if (was !== row) { this.toggleCrosspoint(row, column); if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed (Ctrl+Z to undo)'); }
+        if (row < 0) { if (was >= 0) { this.handRoute(column, () => this.toggleCrosspoint(was, column)); this.sayRoute(was, column, 'off', 'Ctrl+Z to undo'); } return; }
+        if (was !== row) { this.handRoute(column, () => this.toggleCrosspoint(row, column)); if (this.matrix[row]?.[column]) this.sayRoute(row, column, 'routed', 'Ctrl+Z to undo'); }
         if (this.matrix[row][column] && this.outMutes[column]) {
           this.outMutes[column] = false;
           this.syncMonitor();

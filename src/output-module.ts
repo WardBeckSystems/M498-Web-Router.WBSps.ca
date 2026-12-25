@@ -29,7 +29,7 @@ export const outputFoot = (column: number, pod33LowHertz: 400 | 100 = 400): stri
  * never lit (if it glows it goes), and it is disabled while the output is empty.
  */
 export const offKey = (column: number): string =>
-  `<button type="button" class="wr-matrix-btn wr-off-btn" data-off-col="${column}" disabled title="${OUTPUTS[column].name}: OFF (Ctrl+Z: the last route back)" aria-label="${OUTPUTS[column].name} off">OFF</button>`;
+  `<button type="button" class="wr-matrix-btn wr-off-btn" data-off-col="${column}" disabled title="${OUTPUTS[column].name}: OFF (Ctrl+Z: route changes back, one at a time)" aria-label="${OUTPUTS[column].name} off">OFF</button>`;
 
 /**
  * Gives the tag (`MTR` 1 … / RTR (Right Top Rear) 1 …) and the name of an output, at the foot of the module, between the last key and the
@@ -54,7 +54,7 @@ export function outputTagRow(channel: RouterChannel, index: number, pod33LowHert
 export function crosspointCells(channel: RouterChannel, index: number, columns: number[] = GRID_COLUMNS): string {
   return columns.map((column) => [OUTPUTS[column], column] as const).map(([output, column]) => `
       <td class="wr-td-crosspoint wr-p1${column >= OUT_CUE ? ' wr-tap-only' : ''}">
-        <button type="button" class="wr-matrix-btn" data-row="${index}" data-col="${column}" style="--in-c:${IN_COLOURS[index] ?? '#888'}" title="${channel.name} → ${output.name} (Ctrl+Z: the last route back)" aria-label="${channel.name} to ${output.name}" aria-pressed="false">
+        <button type="button" class="wr-matrix-btn" data-row="${index}" data-col="${column}" style="--in-c:${IN_COLOURS[index] ?? '#888'}" title="${channel.name} → ${output.name} (Ctrl+Z: route changes back, one at a time)" aria-label="${channel.name} to ${output.name}" aria-pressed="false">
           <span class="wr-matrix-led"></span>
         </button>
         <!-- FALL BACK WHEN SILENT, light grey to the right of the crosspoint (user, 2026-12-09: "a second row called

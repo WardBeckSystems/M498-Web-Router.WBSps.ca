@@ -31,7 +31,8 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 
 1. Open INPUTS → ROUTING. Make sure that each input has its RX-8 screen (name, then what feeds it) and its MP8 VU.
 2. Click the crosspoint CH 1 × MTR 1. Make sure that it comes on and that INPUT 1 of the meter now reads the sound
-   card. Push OFF below the output: the output is empty. Push Ctrl+Z: the route comes back.
+   card. Push OFF below the output: the output is empty. Push Ctrl+Z: the route comes back. A line at the
+   foot of the window says so, with an UNDO key. Make three changes and push UNDO three times: each comes back in turn.
 3. Click a crosspoint on an output that already has a source. Make sure that the old one goes dark (one input on each
    output).
 4. Make sure that a crosspoint that cannot be made is a ghost and does nothing (for example a row that is not a

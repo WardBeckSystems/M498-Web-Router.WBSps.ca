@@ -23,7 +23,7 @@ Purpose on a job: pick what feeds each output, take streams off the network, and
 |---|---|
 | CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (M452S Bit Spitter) · CH 8 RECEIVERS | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · X67-1 Repeater (5.1) · X67-2 POD-33 1 kHz (5.1) · X67-3 POD-33 400 / 100 Hz (5.1) · X67-4 Bit Spitter (5.1) · X67-5 Network loop out · X67-6 MoIP loop out · RTR 1–12 (the router outputs of the Tap, each an MXL flow and an AES67 transmitter) |
 
-One input per output: a crosspoint replaces the output's source; OFF (under the output's last crosspoint) empties it, Ctrl+Z puts it back. Every crosspoint is a
+One input per output: a crosspoint replaces the output's source; OFF (under the output's last crosspoint) empties it. A line at the foot of the window names each route change and has an UNDO key; the key or Ctrl+Z takes back the last 20 changes, one at a time. Every crosspoint is a
 button; one that cannot be made is a ghost (`canRoute()`). Without the TAP only CH 1 / CH 2 to the meters and
 speakers remain (the other rows and columns are hidden). X67-2 / -3 take only a POD-33 row, X67-4 only the Bit Buddy, each loop out only its own receiver; a
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.
