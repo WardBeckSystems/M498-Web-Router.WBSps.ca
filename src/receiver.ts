@@ -65,7 +65,8 @@ export function receiverPickerHtml(all: ReceiverStream[], streams: ReceiverStrea
   mxl = mxl.filter((stream) => !AROUND_RX.has(stream.id.slice(4)));
   const currentStream = all.find((stream) => stream.id === currentId);
   const known = !!currentStream;
-  const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
+  // a carriage return as a reference: the parser would drop it, and a pasted SDP (Session Description Protocol) pick would not match its option
+  const escapeHtml = (text: string) => text.replace(/[&<>"\r]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\r': '&#13;' }[character]!));
   const optionHtml = (stream: ReceiverStream) => {
     const routeMarks = marks(stream.id);
     const classes = [stream.idle ? 'wr-rx-idle' : '', routeMarks.includes('METER') ? 'wr-rx-meter' : routeMarks ? 'wr-rx-routed' : ''].filter(Boolean).join(' ');

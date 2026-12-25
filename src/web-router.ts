@@ -187,7 +187,7 @@ export class WebRouter {
   /** Own tabs, mounted by the host: the receivers (Network, MoIP) and the hardware grid. */
   private receiversElement: HTMLElement | null = null;
   /** The RX-8 (eight receivers, folded and sent in the background), first in the receivers tab */
-  private eightReceivers: Receive8 | null = null;
+  private readonly eightReceivers: Receive8;
   private hardwareElement: HTMLElement | null = null;
   private tabKey = '';
   private wasExternal = false;
@@ -235,6 +235,16 @@ export class WebRouter {
     try { const savedAliases = JSON.parse(localStorage.getItem(IN_ALIAS_KEY) || '[]'); if (Array.isArray(savedAliases)) this.inAlias = INPUTS.map((_, inputIndex) => String(savedAliases[inputIndex] ?? '')); } catch { /* private window */ }
     this.setMeterInputs(this.meterInputs);
     this.exclusive(PRESETS.broadcast.select); // one input per output from the start
+    this.eightReceivers = new Receive8({
+      daemonUrl: () => this.daemonUrl,
+      all: () => this.allStreams(),
+      streams: () => this.announcedStreams,
+      mxl: () => this.mxlStreams,
+      body: (slot, reference, label) => ({ ...this.receiverBody(7, reference), slot, label }),
+      changed: () => { this.receiverKey = ''; this.renderReceivers(); this.renderWhat(); },
+      channels: (reference) => Object.keys(RECEIVERS).filter((rowKey) => reference && this.receiverChoice[+rowKey] === reference).map((rowKey) => +rowKey),
+      assign: (row, reference) => this.setReceiver(row, reference),
+    });
   }
 
   /**
@@ -351,24 +361,15 @@ export class WebRouter {
     this.receiversElement = element;
     // two racks of receivers, receiver 1-8 and receiver 9-16 (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8")
     element.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the stream each one listens to">${receiveModules()}</div>`;
-    this.eightReceivers = new Receive8(element.querySelector<HTMLElement>('.wr-rx-pair')!, {
-      daemonUrl: () => this.daemonUrl,
-      all: () => this.allStreams(),
-      streams: () => this.announcedStreams,
-      mxl: () => this.mxlStreams,
-      body: (slot, reference, label) => ({ ...this.receiverBody(7, reference), slot, label }),
-      changed: () => { this.receiverKey = ''; this.renderReceivers(); this.renderWhat(); },
-      channels: (reference) => Object.keys(RECEIVERS).filter((rowKey) => reference && this.receiverChoice[+rowKey] === reference).map((rowKey) => +rowKey),
-      assign: (row, reference) => this.setReceiver(row, reference),
-    });
+    this.eightReceivers.attach(element.querySelector<HTMLElement>('.wr-rx-pair')!);
     const lineOf = (slot: string) => +slot.slice(2) - 1; // rx3 → line 2
     wireAms81(element, {
       ams81: () => this.ams81,
       ams81Memory: () => this.amsMemory,
-      choice: (slot) => this.eightReceivers?.lines()[lineOf(slot)]?.reference ?? '',
+      choice: (slot) => this.eightReceivers.lines()[lineOf(slot)]?.reference ?? '',
       postAms: (body) => this.postAms(body),
       renderAms: () => this.renderAms(),
-      receive: (slot, reference) => this.eightReceivers?.assign(lineOf(slot), reference),
+      receive: (slot, reference) => this.eightReceivers.assign(lineOf(slot), reference),
     });
     // The audio flux capacitors: 20 drawings a second, each only while it is on screen.
     if (drawEye) element.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((canvas) => shownEvery(canvas, 50, () => drawEye(canvas, canvas.dataset.rxEye!)));
@@ -529,7 +530,7 @@ export class WebRouter {
    * Why: DISCOVERY sends a found stream to a receiver.
    */
   receiveLineList(): { line: number; name: string; busy: boolean; reference: string }[] {
-    return this.eightReceivers?.lines() ?? [];
+    return this.eightReceivers.lines();
   }
 
   /**
@@ -540,7 +541,7 @@ export class WebRouter {
    */
   receiveFound(lineIndex: number, name: string, sdp: string): string | null {
     const reference = this.announcedStreams.some((stream) => stream.id === name) ? name : sdp.trim().startsWith('v=') ? sdp.trim() : '';
-    if (!this.eightReceivers || !reference) return null;
+    if (!reference) return null;
     this.eightReceivers.assign(lineIndex, reference);
     return reference;
   }
@@ -768,7 +769,7 @@ export class WebRouter {
               this.startReceiver(+row);
             }
           }
-          this.eightReceivers?.status(reply);
+          this.eightReceivers.status(reply);
           this.renderReceivers();
           this.renderAms();
         })
@@ -834,16 +835,12 @@ export class WebRouter {
   }
 
   /**
-   * The RX-8's lines (the RX-8 module's, else as this browser last kept them): [line, stream reference, name].
+   * The receiver lines that receive: [line, stream reference, name].
    *
-   * Why: the input pickers list the RX-8 lines.
+   * Why: the input pickers list them.
    */
   private receiverLines(): [number, string, string][] {
-    if (this.eightReceivers) return this.eightReceivers.picks().map((pick) => [pick.line, pick.reference, pick.name]);
-    try {
-      const choices: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'), aliases: string[] = JSON.parse(localStorage.getItem('wr.rx8Alias') || '[]');
-      return choices.map((reference, lineIndex) => [lineIndex, reference, aliases[lineIndex] || this.streamName(reference) || reference] as [number, string, string]).filter(([, reference]) => reference);
-    } catch { return []; }
+    return this.eightReceivers.picks().map((pick) => [pick.line, pick.reference, pick.name]);
   }
 
   /**
@@ -875,12 +872,7 @@ export class WebRouter {
     if (value.startsWith('rx8:')) lineIndex = +value.slice(4);
     else {
       lineIndex = row;
-      const reference = value.slice(4);
-      if (this.eightReceivers) this.eightReceivers.assign(lineIndex, reference);
-      else {
-        try { const choices: string[] = JSON.parse(localStorage.getItem('wr.rx8Choice') || '[]'); choices[lineIndex] = reference; localStorage.setItem('wr.rx8Choice', JSON.stringify(choices)); } catch { /* ignore */ }
-        this.post('/api/receiver', { ...this.receiverBody(7, reference), slot: `rx${lineIndex + 1}` });
-      }
+      this.eightReceivers.assign(lineIndex, value.slice(4));
     }
     ROW_RECEIVER[row] = lineIndex;
     saveRowReceiver();
@@ -1321,10 +1313,10 @@ export class WebRouter {
    */
   private receiverApiOf(element: HTMLElement): ApiTarget | null {
     const amsSlot = element.closest<HTMLElement>('[data-ams]')?.dataset.ams ?? element.closest<HTMLElement>('[data-ams-grid]')?.dataset.amsGrid;
-    if (amsSlot && !element.matches('select, [data-rx8-alias], [data-rx8-ams]')) return amsApiOf(element, amsSlot, this.eightReceivers?.name(+amsSlot.slice(2) - 1) ?? amsSlot, this.ams81[amsSlot]);
+    if (amsSlot && !element.matches('select, [data-rx8-alias], [data-rx8-ams]')) return amsApiOf(element, amsSlot, this.eightReceivers.name(+amsSlot.slice(2) - 1) ?? amsSlot, this.ams81[amsSlot]);
     if (!element.matches('select[data-rx8-pick]')) return null;
     const lineIndex = +element.dataset.rx8Pick!, value = (element as HTMLSelectElement).value;
-    const line = this.eightReceivers?.lines()[lineIndex];
+    const line = this.eightReceivers.lines()[lineIndex];
     const slot = `rx${lineIndex + 1}`;
     const reference = value.startsWith('__') ? line?.reference ?? '' : value;
     return {
@@ -1809,7 +1801,7 @@ export class WebRouter {
   /** Draws the AMS-81 of each receiver line: the lit selection, pairs past the stream's channels dark, the mix. Why: the controls show the Tap's state. */
   private renderAms(): void {
     if (!this.receiversElement) return;
-    renderAms81(this.receiversElement, this.ams81, (slot) => this.eightReceivers?.lineState(+slot.slice(2) - 1), this.amsMemory);
+    renderAms81(this.receiversElement, this.ams81, (slot) => this.eightReceivers.lineState(+slot.slice(2) - 1), this.amsMemory);
   }
 
   /**
@@ -1824,11 +1816,11 @@ export class WebRouter {
     const live = Object.keys(RECEIVERS).filter((rowKey) => this.receiverStatus[+rowKey]?.active && this.receiverStatus[+rowKey]?.reference).map((rowKey) => [+rowKey, this.receiverStatus[+rowKey].reference!] as const);
     const marks = (rowIndex: number, id: string) => [pointOf(id) === this.meterPoint ? '● METER' : '', live.some(([otherRow, reference]) => otherRow !== rowIndex && reference === id) ? '⇄ ROUTED' : ''].filter(Boolean).join(' ');
     const all = this.allStreams();
-    const picks = this.eightReceivers?.picks() ?? [];
+    const picks = this.eightReceivers.picks();
     const key = JSON.stringify([all, this.receiverChoice, this.meterPoint, live, picks]);
     const fresh = key !== this.receiverKey;
     this.receiverKey = key;
-    this.eightReceivers?.render();
+    this.eightReceivers.render();
     for (const rowKey of Object.keys(RECEIVERS)) {
       const rowIndex = +rowKey;
       const current = this.receiverChoice[rowIndex] ?? '';

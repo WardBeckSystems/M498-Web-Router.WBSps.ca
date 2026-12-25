@@ -140,13 +140,25 @@ export class Receive8 {
   private startedAt: number[] = Array(RECEIVE_LINES).fill(0);
   private key = '';
 
-  /** Reads the saved picks and aliases and connects the pickers, the aliases and the keys of `el`. Why: web-router.ts makes it in mountReceivers. */
-  constructor(private element: HTMLElement, private host: Receive8Host) {
+  /** The module's element, once the RECEIVERS view is built. */
+  private element: HTMLElement | null = null;
+
+  /**
+   * Reads the saved picks and aliases. Why: web-router.ts makes it at the start, so the lines exist before their view
+   * is built: DISCOVERY puts a stream on a line, and a line that the Tap lost starts again (Ward-Beck-Audio-Tap#133).
+   */
+  constructor(private host: Receive8Host) {
     try {
       const choice = JSON.parse(localStorage.getItem(CHOICE_KEY) || '[]');
       const alias = JSON.parse(localStorage.getItem(ALIAS_KEY) || '[]');
       lines.forEach((line) => { if (typeof choice[line] === 'string') this.choice[line] = choice[line]; if (typeof alias[line] === 'string') this.alias[line] = alias[line]; });
     } catch { /* ignore */ }
+  }
+
+  /** Connects the pickers, the aliases and the keys of `element`, and fills them. Why: the RECEIVERS view is built when first shown. */
+  attach(element: HTMLElement): void {
+    this.element = element;
+    this.key = '';
     element.addEventListener('change', (domEvent) => {
       const target = domEvent.target as HTMLSelectElement;
       if (target.dataset?.rx8Pick === undefined) return;
@@ -300,13 +312,15 @@ export class Receive8 {
 
   /** Fills the lists of the pickers (when the streams change) and the aliases (yellow; blank = not named yet). Why: the router calls it after each change. */
   render(): void {
+    const element = this.element;
+    if (!element) return; // no view yet: attach() draws it all
     const all = this.host.all();
     const key = JSON.stringify([all, this.choice]);
     const fresh = key !== this.key;
     this.key = key;
     lines.forEach((line) => {
       const st = this.st[line];
-      this.element.querySelectorAll<HTMLSelectElement>(`[data-rx8-pick="${line}"]`).forEach((selector) => {
+      element.querySelectorAll<HTMLSelectElement>(`[data-rx8-pick="${line}"]`).forEach((selector) => {
         if (fresh && document.activeElement !== selector) {
           selector.innerHTML = receiverPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[line], () => '');
           // an empty receiver shows its own name on its screen, not "Choose a stream" (user, 2026-12-13)
@@ -315,7 +329,7 @@ export class Receive8 {
         }
         selector.title = st.error ? `RX ${line + 1}: ${st.error}` : st.hint ? `RX ${line + 1}: ${st.hint}` : `RX ${line + 1}: the stream it receives`;
       });
-      const ams = this.element.querySelector<HTMLButtonElement>(`[data-rx8-ams="${line}"]`);
+      const ams = element.querySelector<HTMLButtonElement>(`[data-rx8-ams="${line}"]`);
       if (ams) {
         const lit = !!this.choice[line] && this.host.channels(this.choice[line]).includes(7);
         ams.classList.toggle('on', lit);
@@ -324,9 +338,9 @@ export class Receive8 {
         ams.closest('.wr-rxl')?.classList.toggle('wr-rxl-live', !!this.choice[line] && st.active);
       }
       // A fault: the alias screen blinks the yellow alarm, with the message as its tooltip (the dot alarm rule).
-      const al = this.element.querySelector(`[data-rx8-alias="${line}"]`);
+      const al = element.querySelector(`[data-rx8-alias="${line}"]`);
       renderAlias(al, this.alias[line], this.choice[line] ? st.error : null);
-      const channelElement = this.element.querySelector<HTMLButtonElement>(`[data-rx8-ch="${line}"]`);
+      const channelElement = element.querySelector<HTMLButtonElement>(`[data-rx8-ch="${line}"]`);
       if (channelElement) {
         const on = this.choice[line] ? this.host.channels(this.choice[line]) : [];
         channelElement.textContent = on.length ? on.map((index) => String(index + 1)).join(' ') : '–';
