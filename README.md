@@ -12,6 +12,7 @@
 | **TX-8 AES67 Transmitters** | EIGHT NETWORK TRANSMITTERS, ON AND OFF | [#mxl](https://xtm.wbsps.ca/#mxl) | new module | [wbs-aes67](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/aes67/src) |
 | **M498 Sound Server** | THE STATE OF THE COMPUTER'S SOUND SERVER | [#settings](https://xtm.wbsps.ca/#settings) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [wbs-diagnostics](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/diagnostics/src) |
 | **M498 Install Profile** | WHAT THE TAP MAY RECEIVE AND SEND | [#settings](https://xtm.wbsps.ca/#settings) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [wbs-setup](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/setup/src) |
+| **M488 McCurdy SA141 Reel Tape Switcher** | TELCO, CART OR AN INPUT TO PROGRAMME | [#routing](https://xtm.wbsps.ca/#routing) | new module | [src/sa141.ts](https://github.com/WardBeckSystems/M498-Web-Router.WBSps.ca/blob/main/src/sa141.ts) |
 <!-- /made:top -->
 
 The Ward-Beck Systems **Web Router** (M498): the XTM's routing bucket, 8 inputs × 24 outputs, and its receivers.
@@ -127,6 +128,14 @@ Open the XTM at [#routing](https://xtm.wbsps.ca/#routing), [#receivers](https://
 1. WATCH the lit key: the profile now.
 2. PUSH one: LISTEN, LOCAL or FULL.
 3. WATCH TRANSMIT. Green: the Tap may send.
+
+**M488 McCurdy SA141 Reel Tape Switcher**
+
+1. PICK a flow at INPUT SEL.
+2. PICK the line output at the foot.
+3. TURN SOURCE SEL. to INPUT SEL.
+4. PUSH 1 at OUTPUT SEL.
+5. LISTEN: turn MON. GAIN up.
 <!-- /made:use -->
 
 ```ts
@@ -166,6 +175,7 @@ Only modules (3U); each output module's two key columns are staggered 5 px up / 
 | **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in one column from screw to screw, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
 | Output modules | POD02, one output to a module (eight to a bucket): its VU at the top, below it one key for each input (one lit), then OFF. The X67 meters show a bar per channel of the flow they send. X67-3's name switches 400 / 100 Hz; an X67 tag opens its transmitter |
 | **S482** audio monitor (was RX-1 … RX-16), with its AMS-81 | RECEIVERS, sixteen: a red picker of the stream, its yellow name, the eight-channel audio flux capacitor (1/2, 3/4, 5/6, 7/8 a quarter turn apart, 60 s a turn, 1/2 at the top at each minute; the host draws it), four presets A-D (tap to recall, hold to store: the stream of up to eight channels, the faders, CH ONs and pans), Lo/Ro, the pair keys, and CH 8 (the monitor on router CH 8). The AMS-81 beside it folds the eight channels to stereo, the flow `wbs-rx<n>-ams81`. Its lines keep the names RX 1 … RX 16 on the router and in the Tap |
+| **M488** McCurdy SA141 reel tape switcher (`sa141.ts`, after the router modules) | Selects one source for programme: TELCO, INPUT SEL. (20 positions), CART. or TAPE. You pick a flow of the Tap for each. OUTPUT SEL. sends it to line 1 or line 2, which is one of the router outputs 1 … 12 (`POST /api/router {out, inputs}`). PGM GAIN and MON. GAIN change only the monitor level. This browser keeps the settings. |
 | HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the bucket (every output has its M475A) |
 
 Every VU has a green PHASE needle (L/R correlation). Click an input's strip or meter to play it on the meters.
@@ -210,6 +220,8 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 | POD02 | in | the MXL flow that you pick | 1, 6 | – |
 | POD02 | out | `wbs-router-out-<n>` | 1, 6 | – |
 | TX-8 | in | the MXL flow that you pick, `wbs-flow-master-stereo`, `wbs-flow-ref-tone-low`, `wbs-flow-bit-spitter`, `wbs-network-ams81`, `wbs-moip-ams81`, `wbs-flow-bit-spitter-<n>`, `wbs-flow-bit-spitter-<n>-44k1`, `wbs-flow-bit-spitter-<n>-88k2`, … 57 more | 1, 2, 3, 4, 5, 6, 8, 13, 16 | – |
+| M488 | in | the MXL flow that you pick | 1, 6 | – |
+| M488 | out | `wbs-router-out-<n>` | 1, 6 | – |
 <!-- /made:io -->
 
 ## API
@@ -852,141 +864,142 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 ### Face
 
 <details>
-<summary>125 exports</summary>
+<summary>126 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
 | `const amsMix` | [src/ams81.ts](src/ams81.ts) | Gives what the mixer shows for selection `sel`: the live mix of a preset, or the mix of a pair. |
 | `const AMS_PAIRS` | [src/ams81.ts](src/ams81.ts) | The pair keys of the AMS-81. |
 | `const AMS_PRESETS` | [src/ams81.ts](src/ams81.ts) | The preset keys A–D. |
-| `const amsSel` | [src/ams81.ts](src/ams81.ts) | Gives the API name of a selection ('Lo/Ro' → 'LoRo'). |
-| `const AMS_MIN` | [src/ams81.ts](src/ams81.ts) | The gains of each side of an AMS-81: −15 … +15 dB or off (FADER_OFF). |
-| `panToLR(level, pan)` | [src/ams81.ts](src/ams81.ts) | Changes a level (dB, null = off) and a pan (−1 L … +1 R, constant power: the centre is −3 dB each side) into L / R dB. |
-| `lrToPan(l, r)` | [src/ams81.ts](src/ams81.ts) | Changes L / R dB into a level and a pan (the inverse of panToLR). |
+| `const amsSelection` | [src/ams81.ts](src/ams81.ts) | Gives the API name of a selection ('Lo/Ro' → 'LoRo'). |
+| `const AMS_LOWEST` | [src/ams81.ts](src/ams81.ts) | The gains of each side of an AMS-81: −15 … +15 decibels or off (FADER_OFF). |
+| `panToLR(level, pan)` | [src/ams81.ts](src/ams81.ts) | Changes a level (decibels, null = off) and a pan (−1 L … +1 R, constant power: the centre is −3 decibels each side) into L / R decibels. |
+| `lrToPan(left, right)` | [src/ams81.ts](src/ams81.ts) | Changes L / R decibels into a level and a pan (the inverse of panToLR). |
 | `const PG_PLATE` | [src/ams81.ts](src/ams81.ts) | The P&G escutcheon art. |
 | `const ELMA_KNOB` | [src/ams81.ts](src/ams81.ts) | The black ribbed Elma knob of the modules, the knob of the EQs (insert-bucket.ts elmaKnobSvg). |
 | `const ELMA_GAIN` | [src/ams81.ts](src/ams81.ts) | The same knob with its two wings, for a gain. |
-| `const PAN_LAW` | [src/ams81.ts](src/ams81.ts) | The silk screens of PAN (or BAL), PUSH and PICK, for the .wr-pan that holds the knob: 0, and from it an arc to each side that grows to its full width. |
+| `const PAN_LAW` | [src/ams81.ts](src/ams81.ts) | The silk screens of PAN (or `BAL`), PUSH and PICK, for the .wr-pan that holds the knob: 0, and from it an arc to each side that grows to its full width. |
 | `const PUSH_LAW` | [src/ams81.ts](src/ams81.ts) | – |
 | `const PICK_LAW` | [src/ams81.ts](src/ams81.ts) | – |
 | `const pushRot` | [src/ams81.ts](src/ams81.ts) | Gives the knob angle of a PUSH (−1 closer … +1 away) or a PICK (−1 up … +1 down): 0 is at 3 o'clock, as on the silk screen. |
-| `const pgPos` | [src/ams81.ts](src/ams81.ts) | Gives where the cap is (0 bottom … 1 top) for a fader value. |
+| `const programmePosition` | [src/ams81.ts](src/ams81.ts) | Gives where the cap is (0 bottom … 1 top) for a fader value. |
 | `const mixStrip` | [src/ams81.ts](src/ams81.ts) | Gives one AMS-81 channel strip, made one time (renderAms81 sets its values): the fader with the meter of the channel beside it (the micro POD-22 of the host … |
-| `ams81Modules(slot, name, rxFlow, meters)` | [src/ams81.ts](src/ams81.ts) | Gives the four AMS-81 pair modules of the receiver on Tap slot `slot` (rx1 … rx16), named `name`; `rxFlow`: the flow whose channels the meters show (the host … |
-| `wireAms81(el, host)` | [src/ams81.ts](src/ams81.ts) | Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, CH ON. |
-| `renderAms81(rxEl, ams81, status, amsMem)` | [src/ams81.ts](src/ams81.ts) | Draws the AMS-81 rows: the lit selection, the pairs past the channels of the stream dark, the mix of the preset. |
-| `amsApiOf(h, slot, name, a)` | [src/ams81.ts](src/ams81.ts) | Gives the API card for an AMS-81 key, fader, pan or CH ON of the receiver on `slot`, named `name` (`a`: its fold-down). |
+| `ams81Modules(slot, name, receiveFlow, meters)` | [src/ams81.ts](src/ams81.ts) | Gives the four AMS-81 pair modules of the receiver on Tap slot `slot` (rx1 … rx16), named `name`; `receiveFlow`: the flow whose channels the meters show (the … |
+| `wireAms81(element, host)` | [src/ams81.ts](src/ams81.ts) | Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, `CH` ON. |
+| `renderAms81(receiveElement, ams81, status, ams81Memory)` | [src/ams81.ts](src/ams81.ts) | Draws the AMS-81 rows: the lit selection, the pairs past the channels of the stream dark, the mix of the preset. |
+| `amsApiOf(control, slot, name, unit)` | [src/ams81.ts](src/ams81.ts) | Gives the API card for an AMS-81 key, fader, pan or `CH` ON of the receiver on `slot`, named `name` (`a`: its fold-down). |
 | `gridKeys(root)` | [src/grid-keys.ts](src/grid-keys.ts) | Makes each crosspoint grid in `root` one Tab stop with the arrows inside. |
 | `keepGridFocus(gone)` | [src/grid-keys.ts](src/grid-keys.ts) | Gives the focus back to the grid when the key in focus goes away (OFF pressed: it greys out and drops the focus). |
-| `const HW_OUT_MODULE` | [src/hw-outputs.ts](src/hw-outputs.ts) | The HW OUT module at the end of the routing bay (hidden: each output has its M475A in the Monitoring bucket). |
-| `class HwOutputs` | [src/hw-outputs.ts](src/hw-outputs.ts) | The HW OUT grid: its poll, its meters and its crosspoints. |
-| `const INPUTS` | [src/kit.ts](src/kit.ts) | The inputs of the router (the rows), CH 1 … CH 8. |
+| `const HARDWARE_OUTPUT_MODULE` | [src/hw-outputs.ts](src/hw-outputs.ts) | The `HW` OUT module at the end of the routing bay (hidden: each output has its M475A in the Monitoring bucket). |
+| `class HardwareOutputs` | [src/hw-outputs.ts](src/hw-outputs.ts) | The `HW` OUT grid: its poll, its meters and its crosspoints. |
+| `const INPUTS` | [src/kit.ts](src/kit.ts) | The inputs of the router (the rows), channel 1 … channel 8. |
 | `const IN_COLOURS` | [src/kit.ts](src/kit.ts) | The colours of the inputs: the resistor code 1 … 8. |
 | `const RECEIVERS` | [src/kit.ts](src/kit.ts) | The receiver rows: the receiver slot in the Tap, the flow that the router plays and meters (the AMS-81 stereo fold-down) and the full multichannel flow that it … |
-| `const isRxRow` | [src/kit.ts](src/kit.ts) | Tells if row `i` is a receiver row. |
-| `const OUTPUTS` | [src/kit.ts](src/kit.ts) | The outputs of the router (the columns), by what they are: the four INPUT keys of the meter (MTR), the sound card outputs (HW), the MXL flows in /dev/shm (X67) … |
-| `const OUT_ROUTER` | [src/kit.ts](src/kit.ts) | The column of the first output of the router in the Tap (RTR 1 … RTR 12, /api/router; 11 and 12 since 2026-12-08). |
-| `const ROUTER_OUTS` | [src/kit.ts](src/kit.ts) | The number of RTR outputs. |
-| `const isRouterCol` | [src/kit.ts](src/kit.ts) | Tells if column `c` is an RTR output. |
+| `const isReceiverRow` | [src/kit.ts](src/kit.ts) | Tells if `row` is a receiver row. |
+| `const OUTPUTS` | [src/kit.ts](src/kit.ts) | The outputs of the router (the columns), by what they are: the four INPUT keys of the meter (`MTR`), the sound card outputs (hardware), the MXL flows in … |
+| `const OUT_ROUTER` | [src/kit.ts](src/kit.ts) | The column of the first output of the router in the Tap (`RTR` 1 … `RTR` 12, /api/router; 11 and 12 since 2026-12-08). |
+| `const ROUTER_OUTPUTS` | [src/kit.ts](src/kit.ts) | The number of `RTR` outputs. |
+| `const isRouterColumn` | [src/kit.ts](src/kit.ts) | Tells if `column` is an `RTR` output. |
 | `const TAB_FLOW` | [src/kit.ts](src/kit.ts) | The flow of the shared tab in the Tap. |
-| `const ROW_RX` | [src/kit.ts](src/kit.ts) | The RX-8 line that an input row plays, by row: its AMS-81 fold, wbs-rx&lt;n>-ams81, in place of the source of the row. |
-| `const saveRowRx` | [src/kit.ts](src/kit.ts) | Keeps ROW_RX in this browser. |
+| `const ROW_RECEIVER` | [src/kit.ts](src/kit.ts) | The RX-8 line that an input row plays, by row: its AMS-81 fold, `wbs-rx<n>-ams81`, in place of the source of the row. |
+| `const saveRowReceiver` | [src/kit.ts](src/kit.ts) | Keeps ROW_RECEIVER in this browser. |
 | `const ROW_FLOW` | [src/kit.ts](src/kit.ts) | Gives the MXL flow of an input row in the Tap (what a router output takes), or null (the sound card). |
 | `const SHORT_OUT` | [src/kit.ts](src/kit.ts) | The short names of the outputs. |
-| `const MXL_FLOW` | [src/kit.ts](src/kit.ts) | The MXL flow of each transmitter column (X67-3 follows its 400 / 100 Hz switch). |
+| `const MXL_FLOW` | [src/kit.ts](src/kit.ts) | The MXL flow of each transmitter column (X67-3 follows its 400 / 100 hertz switch). |
 | `const METERS` | [src/kit.ts](src/kit.ts) | The number of meter columns (0 … 3: Meter Input 1 … 4). |
-| `const NAME_COLS` | [src/kit.ts](src/kit.ts) | The width of a name screen: 16 characters (a longer name scrolls when its strip is selected). |
-| `const FAN_COLS` | [src/kit.ts](src/kit.ts) | The width of the M498 screens: fewer, larger characters; a longer text scrolls. |
-| `const CH_COLS` | [src/kit.ts](src/kit.ts) | The width of a channel label: 8 characters, yellow. |
-| `const OUT_SPEAKERS` | [src/kit.ts](src/kit.ts) | The column of HW 1 (Speakers). |
-| `const OUT_CUE` | [src/kit.ts](src/kit.ts) | The column of HW 2 (Cue/HP). |
-| `const GRID_COLS` | [src/kit.ts](src/kit.ts) | The columns that the grid shows: sixteen modules, one output each, with its meter on top and one key for each input, one lit. |
+| `const NAME_COLUMNS` | [src/kit.ts](src/kit.ts) | The width of a name screen: 16 characters (a longer name scrolls when its strip is selected). |
+| `const FAN_COLUMNS` | [src/kit.ts](src/kit.ts) | The width of the M498 screens: fewer, larger characters; a longer text scrolls. |
+| `const CHANNEL_COLUMNS` | [src/kit.ts](src/kit.ts) | The width of a channel label: 8 characters, yellow. |
+| `const OUT_SPEAKERS` | [src/kit.ts](src/kit.ts) | The column of hardware output 1 (Speakers). |
+| `const OUT_CUE` | [src/kit.ts](src/kit.ts) | The column of hardware output 2 (Cue/HP). |
+| `const GRID_COLUMNS` | [src/kit.ts](src/kit.ts) | The columns that the grid shows: sixteen modules, one output each, with its meter on top and one key for each input, one lit. |
 | `const RACK_COLS` | [src/kit.ts](src/kit.ts) | The columns of the two buckets, eight each. |
 | `const PAIR_SIDE` | [src/kit.ts](src/kit.ts) | Gives the side of an output in its module: always 'a' (each output has its own module, with the meter on top). |
 | `const OUT_REPEATER` | [src/kit.ts](src/kit.ts) | The column of X67-1 (Repeater). |
-| `const OUT_POD33` | [src/kit.ts](src/kit.ts) | The column of X67-2 (POD-33 1 kHz). |
-| `const OUT_POD33_LOW` | [src/kit.ts](src/kit.ts) | The column of X67-3 (POD-33 400 / 100 Hz, switchable). |
+| `const OUT_POD33` | [src/kit.ts](src/kit.ts) | The column of X67-2 (POD-33 1 kilohertz). |
+| `const OUT_POD33_LOW` | [src/kit.ts](src/kit.ts) | The column of X67-3 (POD-33 400 / 100 hertz, switchable). |
 | `const OUT_BITS` | [src/kit.ts](src/kit.ts) | The column of X67-4 (Bit Spitter). |
 | `const OUT_NET_LOOP` | [src/kit.ts](src/kit.ts) | The column of X67-5 (Network loop out). |
 | `const OUT_MOIP_LOOP` | [src/kit.ts](src/kit.ts) | The column of X67-6 (MoIP loop out). |
-| `const IN_POD33` | [src/kit.ts](src/kit.ts) | The row of POD-33 REF 1; REF 2 … 4 are the next three rows. |
-| `const POD33_OUTS` | [src/kit.ts](src/kit.ts) | The number of POD-33 outputs (REF 1 … 4). |
+| `const IN_POD33` | [src/kit.ts](src/kit.ts) | The row of POD-33 reference 1; reference 2 … 4 are the next three rows. |
+| `const POD33_OUTPUTS` | [src/kit.ts](src/kit.ts) | The number of POD-33 outputs (reference 1 … 4). |
 | `const IN_BITBUDDY` | [src/kit.ts](src/kit.ts) | The row of the Bit Buddy (after the POD-33 rows). |
-| `const IN_TAB` | [src/kit.ts](src/kit.ts) | The row of the browser tab (CH 2). |
-| `const IN_SOUNDCARD` | [src/kit.ts](src/kit.ts) | The row of the sound card input (CH 1). |
+| `const IN_TAB` | [src/kit.ts](src/kit.ts) | The row of the browser tab (channel 2). |
+| `const IN_SOUNDCARD` | [src/kit.ts](src/kit.ts) | The row of the sound card input (channel 1). |
 | `const SPEAKERS` | [src/kit.ts](src/kit.ts) | The channel names of each layout: 5.1, 7.1, 7.1.4 (Atmos bed); other counts by number. |
-| `const isPod33Row` | [src/kit.ts](src/kit.ts) | Tells if row `i` is a POD-33 row. |
+| `const isPod33Row` | [src/kit.ts](src/kit.ts) | Tells if `row` is a POD-33 row. |
 | `const M498_TOP` | [src/m498.ts](src/m498.ts) | The heads of the two modules: the screens module is an RX-8 (eight inputs, picked and named as the RX-8 of the receivers), the meters module is the MP8. |
 | `const M498_FOOT` | [src/m498.ts](src/m498.ts) | The foot of the MP8: INPUTS and the screws. |
-| `m498Cells(c, idx, _art, meter)` | [src/m498.ts](src/m498.ts) | Gives the two cells of input `idx`: its screen and its meter (`meter`: the markup of the VU, given what goes on its bezel: the yellow alias, user 2026-12-08 … |
+| `model498Cells(channel, index, _art, meter)` | [src/m498.ts](src/m498.ts) | Gives the two cells of input `idx`: its screen and its meter (`meter`: the markup of the VU, given what goes on its bezel: the yellow alias, user 2026-12-08 … |
 | `setWhat(container, row, text)` | [src/m498.ts](src/m498.ts) | Puts `text` on the second line of input `row` (the picker of a sound card stays above it, invisible, to choose the device). |
-| `fanScreens(container, rel, isLive)` | [src/m498.ts](src/m498.ts) | Spreads the screens and the meters of the MP8: the screen and the VU of each input side by side, evenly down the whole module, from below its head to above its foot. |
-| `meterFace(container, r, rel)` | [src/m498.ts](src/m498.ts) | Gives the VU face of input `r` (the drawn meter, not the box around it: its SVG fills the box at the shape of its viewBox). |
+| `fanScreens(container, relative, isLive)` | [src/m498.ts](src/m498.ts) | Spreads the screens and the meters of the MP8: the screen and the VU of each input side by side, evenly down the whole module, from below its head to above its foot. |
+| `meterFace(container, row, relative)` | [src/m498.ts](src/m498.ts) | Gives the VU face of input `r` (the drawn meter, not the box around it: its SVG (Scalable Vector Graphics) fills the box at the shape of its viewBox). |
 | `const outputTop` | [src/output-module.ts](src/output-module.ts) | Gives the head of the module of output `a`: a screw and the model POD02. |
 | `const outputFoot` | [src/output-module.ts](src/output-module.ts) | Gives the foot of the module of output `a`: its OFF key, its tag and name, then a screw. |
-| `const offKey` | [src/output-module.ts](src/output-module.ts) | Gives the OFF key of an output (product review S10, XTM#51). |
-| `outputTagRow(c, idx, pod33LowHz)` | [src/output-module.ts](src/output-module.ts) | Gives the tag (MTR 1 … / RTR 1 …) and the name of an output, at the foot of the module, between the last key and the screw. |
-| `crosspointCells(c, idx, cols)` | [src/output-module.ts](src/output-module.ts) | Gives the crosspoints of input `idx`, one for each column of `cols` (the eight of a bucket), lit in the colour of the input. |
-| `outName(idx, pod33LowHz)` | [src/output-module.ts](src/output-module.ts) | Gives the name of an output beside the tag of its meter (the 400 Hz name switches 400 / 100 Hz; an MXL name opens its flow). |
+| `const offKey` | [src/output-module.ts](src/output-module.ts) | Gives the OFF key of an output (product review S10, XTM (Ward-Beck XTM console)#51). |
+| `outputTagRow(channel, index, pod33LowHertz)` | [src/output-module.ts](src/output-module.ts) | Gives the tag (`MTR` 1 … / RTR (Right Top Rear) 1 …) and the name of an output, at the foot of the module, between the last key and the screw. |
+| `crosspointCells(channel, index, columns)` | [src/output-module.ts](src/output-module.ts) | Gives the crosspoints of input `idx`, one for each column of `cols` (the eight of a bucket), lit in the colour of the input. |
+| `outName(index, pod33LowHertz)` | [src/output-module.ts](src/output-module.ts) | Gives the name of an output beside the tag of its meter (the 400 hertz name switches 400 / 100 hertz; an MXL (Media eXchange Layer) name opens its flow). |
 | `const outTapes` | [src/output-module.ts](src/output-module.ts) | The tapes on the black of the output meters: a click on the black puts one on. |
-| `outputCell(c, idx, cell, _pod33LowHz, meter)` | [src/output-module.ts](src/output-module.ts) | Gives the meter of a module: the square VU of the output with its tag and name on the black of the case. |
+| `outputCell(channel, index, cell, _pod33LowHertz, meter)` | [src/output-module.ts](src/output-module.ts) | Gives the meter of a module: the square VU of the output with its tag and name on the black of the case. |
 | `const PRESETS` | [src/presets.ts](src/presets.ts) | The presets of the router, expanded to all its rows. |
 | `const cloneMatrix` | [src/presets.ts](src/presets.ts) | Gives a copy of a matrix, each row filled out to the number of outputs. |
 | `const PROFILES` | [src/profile-face.ts](src/profile-face.ts) | The profiles of the Tap, in the order of their keys (wbs_common::profile). |
 | `const PROFILE_LAMPS` | [src/profile-face.ts](src/profile-face.ts) | The lamps of the face, in their order on the panel. |
-| `profileView(p, version)` | [src/profile-face.ts](src/profile-face.ts) | Gives what the face shows for an answer of GET /api/profile and the Tap's version (null: no Tap). |
-| `profileFace()` | [src/profile-face.ts](src/profile-face.ts) | Gives the HTML of the Profile face. |
+| `profileView(status, version)` | [src/profile-face.ts](src/profile-face.ts) | Gives what the face shows for an answer of GET /api/profile and the Tap's version (null: no Tap). |
+| `profileFace()` | [src/profile-face.ts](src/profile-face.ts) | Gives the HTML (HyperText Markup Language) of the Profile face. |
 | `class ProfileFace` | [src/profile-face.ts](src/profile-face.ts) | The Profile face in one element. |
-| `const AROUND_RX` | [src/receiver.ts](src/receiver.ts) | The MXL flows that go around the receivers: no RX line (nor the router's CH 8 / MoIP receiver) lists them. |
+| `const AROUND_RX` | [src/receiver.ts](src/receiver.ts) | The MXL flows that go around the receivers: no receiver line (nor the router's channel 8 / MoIP receiver) lists them. |
 | `const shortAge` | [src/receiver.ts](src/receiver.ts) | Gives the age of a writer in short form: 45s · 29m · 12h · 3d. |
 | `const mxlListed` | [src/receiver.ts](src/receiver.ts) | Tells if the pickers list the MXL flows. |
-| `showMoreStreams(sel, back, redraw)` | [src/receiver.ts](src/receiver.ts) | "More…" picked on `sel`: from now on, each picker lists the MXL flows (`redraw` fills them). |
-| `rxPickerHtml(all, streams, mxl, cur, marks)` | [src/receiver.ts](src/receiver.ts) | Gives the picker of a receiver: the announced AES67 / SAP streams first, below their heading; the MXL flows by domain behind "More…" (not the flows that go … |
+| `showMoreStreams(picker, back, redraw)` | [src/receiver.ts](src/receiver.ts) | "More…" picked on `sel`: from now on, each picker lists the MXL flows (`redraw` fills them). |
+| `receiverPickerHtml(all, streams, mxl, currentId, marks)` | [src/receiver.ts](src/receiver.ts) | Gives the picker of a receiver: the announced AES67 / SAP streams first, below their heading; the MXL flows by domain behind "More…" (not the flows that go … |
 | `const RX8` | [src/rx8.ts](src/rx8.ts) | The lines of the RX-8 module. |
-| `const RX_LINES` | [src/rx8.ts](src/rx8.ts) | The lines of the two receiver buckets. |
-| `const rx8Slot` | [src/rx8.ts](src/rx8.ts) | Gives the slot of line `n` (0 …) in the Tap: rx&lt;n+1>. |
-| `const rx8Fold` | [src/rx8.ts](src/rx8.ts) | Gives the AMS-81 fold-down flow of line `n`: wbs-rx&lt;n+1>-ams81. |
-| `const ALIAS_COLS` | [src/rx8.ts](src/rx8.ts) | The width of an alias: 8 characters of yellow dot matrix (the same as the inputs of the M498). |
-| `aliasHtml(attr, n, who)` | [src/rx8.ts](src/rx8.ts) | Gives a yellow alias screen (`attr`: its data attribute, line `n`, `who`: for its labels). |
-| `renderAlias(el, alias, error?)` | [src/rx8.ts](src/rx8.ts) | Draws an alias screen: the name in yellow, or a fault as the yellow dot alarm (its message is the tooltip). |
+| `const RECEIVE_LINES` | [src/rx8.ts](src/rx8.ts) | The lines of the two receiver buckets. |
+| `const receive8Slot` | [src/rx8.ts](src/rx8.ts) | Gives the slot of line `n` (0 …) in the Tap: receive&lt;n+1>. |
+| `const receive8Fold` | [src/rx8.ts](src/rx8.ts) | Gives the AMS-81 fold-down flow of line `n`: wbs-rx&lt;n+1>-ams81. |
+| `const ALIAS_COLUMNS` | [src/rx8.ts](src/rx8.ts) | The width of an alias: 8 characters of yellow dot matrix (the same as the inputs of the M498). |
+| `aliasHtml(attribute, line, who)` | [src/rx8.ts](src/rx8.ts) | Gives a yellow alias screen (`attr`: its data attribute, line `n`, `who`: for its labels). |
+| `renderAlias(element, alias, error?)` | [src/rx8.ts](src/rx8.ts) | Draws an alias screen: the name in yellow, or a fault as the yellow dot alarm (its message is the tooltip). |
 | `askAlias(title, value, others, done)` | [src/rx8.ts](src/rx8.ts) | Opens the dot keyboard for a new alias (`others`: the names already given, offered as words). |
-| `rx8Module()` | [src/rx8.ts](src/rx8.ts) | Gives the RX-8 module: a red picker and a yellow alias on each line. |
-| `rxModules()` | [src/rx8.ts](src/rx8.ts) | Gives the receivers RX 1 … RX 16, each one 5-wide unit (`data-rack-units` 5: two to a bucket of ten, kept together): the RX module (the red picker, its yellow … |
-| `class Rx8` | [src/rx8.ts](src/rx8.ts) | The state of the RX-8: the stream and the alias of each line, and what the Tap tells. |
+| `receive8Module()` | [src/rx8.ts](src/rx8.ts) | Gives the RX-8 module: a red picker and a yellow alias on each line. |
+| `receiveModules()` | [src/rx8.ts](src/rx8.ts) | Gives the receivers `RX` 1 … `RX` 16, each one 5-wide unit (`data-rack-units` 5: two to a bucket of ten, kept together): the `RX` module (the red picker, its … |
+| `class Receive8` | [src/rx8.ts](src/rx8.ts) | The state of the RX-8: the stream and the alias of each line, and what the Tap tells. |
+| `placeReelTapeSwitcher(container, daemonUrl)` | [src/sa141.ts](src/sa141.ts) | Puts the M488 in a new module after the router's hardware outputs (once) and starts it. |
 | `const SOUND_LAMPS` | [src/sound-face.ts](src/sound-face.ts) | The lamps of the face, in their order on the panel. |
-| `soundView(s)` | [src/sound-face.ts](src/sound-face.ts) | Gives what the face shows for a state of GET /api/sound (null: no Tap, or a Tap without /api/sound). |
-| `soundFace()` | [src/sound-face.ts](src/sound-face.ts) | Gives the HTML of the sound-server face. |
+| `soundView(status)` | [src/sound-face.ts](src/sound-face.ts) | Gives what the face shows for a state of GET /api/sound (null: no Tap, or a Tap without /api/sound). |
+| `soundFace()` | [src/sound-face.ts](src/sound-face.ts) | Gives the HTML (HyperText Markup Language) of the sound-server face. |
 | `class SoundFace` | [src/sound-face.ts](src/sound-face.ts) | The sound-server face in one element. |
 | `const TAB_PATH` | [src/tab-uplink.ts](src/tab-uplink.ts) | The ingest path of the shared tab. |
 | `class TabUplink` | [src/tab-uplink.ts](src/tab-uplink.ts) | Sends the audio of one stream to a named ingest of the Tap. |
 | `sharedTabUplink(daemonUrl)` | [src/tab-uplink.ts](src/tab-uplink.ts) | Gives the one tab uplink of the page. |
 | `const TX8` | [src/tx8.ts](src/tx8.ts) | The lines of one TX-8 module. |
-| `const tx8Name` | [src/tx8.ts](src/tx8.ts) | Gives the name of a transmitter: its name, else its label, else its flow id. |
-| `tx8Screen(name)` | [src/tx8.ts](src/tx8.ts) | Gives a name as the 16 characters of a two-row screen: whole words on each row where they fit, each row shortened (fitDots) and not scrolled. |
-| `tx8ErrorAlarm(f)` | [src/tx8.ts](src/tx8.ts) | Gives the alarm of a transmitter from its error in the status, or null. |
-| `tx8Order(d)` | [src/tx8.ts](src/tx8.ts) | Gives the transmitters of a GET /api/aes67 answer in their Tap order (by_id). |
-| `tx8Module(bank)` | [src/tx8.ts](src/tx8.ts) | Gives the HTML of TX-8 module `bank` (0 = transmitters 1 … 8). |
-| `class Tx8` | [src/tx8.ts](src/tx8.ts) | The TX-8 modules of one element: the transmitters of the Tap, their lamps and keys. |
-| `const DEFAULT_POD33_CONFIG` | [src/types.ts](src/types.ts) | The POD-33 defaults: 1 kHz at −18 dBFS (Ward-Beck EBU 0 VU calibration), internal 48 kHz, stereo. |
-| `const DEFAULT_BITBUDDY_CONFIG` | [src/types.ts](src/types.ts) | The Bit Buddy defaults: a sweep at 48 kHz, professional, −20 dBFS, clean. |
-| `const PIVOT_L` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot x of the L and R needles (they share one face). |
-| `const PIVOT_R` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot x of the R needle (the same face as L). |
-| `const PIVOT_Y` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot y of the needles. |
-| `vuDbToAngle(db)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the needle angle for `db` (−42° at rest … +42° full scale), with the VU law referenced to +3. |
-| `const clampDb` | [src/vu-meter.ts](src/vu-meter.ts) | Clamps `db` to −60 … +3 (a value that is not finite gives −60). |
-| `renderMeterPair(prefix, idx)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the strip VU (SVG) of input or output `idx`. |
-| `renderArtMeterPair(prefix, idx, art, overlay)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the meter of the host, small, with the two needles of this strip (L black, R red). |
+| `const transmit8Name` | [src/tx8.ts](src/tx8.ts) | Gives the name of a transmitter: its name, else its label, else its flow id. |
+| `transmit8Screen(name)` | [src/tx8.ts](src/tx8.ts) | Gives a name as the 16 characters of a two-row screen: whole words on each row where they fit, each row shortened (fitDots) and not scrolled. |
+| `transmit8ErrorAlarm(flow)` | [src/tx8.ts](src/tx8.ts) | Gives the alarm of a transmitter from its error in the status, or null. |
+| `transmit8Order(reply)` | [src/tx8.ts](src/tx8.ts) | Gives the transmitters of a GET /api/aes67 answer in their Tap order (by_id). |
+| `transmit8Module(bank)` | [src/tx8.ts](src/tx8.ts) | Gives the HTML (HyperText Markup Language) of TX-8 module `bank` (0 = transmitters 1 … 8). |
+| `class Transmit8` | [src/tx8.ts](src/tx8.ts) | The TX-8 modules of one element: the transmitters of the Tap, their lamps and keys. |
+| `const DEFAULT_POD33_CONFIG` | [src/types.ts](src/types.ts) | The POD-33 defaults: 1 kilohertz at −18 decibels full scale (Ward-Beck EBU (European Broadcasting Union) 0 VU (Volume Unit) calibration), internal 48 kilohertz, stereo. |
+| `const DEFAULT_BITBUDDY_CONFIG` | [src/types.ts](src/types.ts) | The Bit Buddy defaults: a sweep at 48 kilohertz, professional, −20 decibels full scale, clean. |
+| `const PIVOT_LEFT` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot x of the L and R needles (they share one face). |
+| `const PIVOT_RIGHT` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot x of the R needle (the same face as L). |
+| `const PIVOT_VERTICAL` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot y of the needles. |
+| `vuDecibelsToAngle(decibels)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the needle angle for `db` (−42° at rest … +42° full scale), with the VU law referenced to +3. |
+| `const clampDecibels` | [src/vu-meter.ts](src/vu-meter.ts) | Clamps `db` to −60 … +3 (a value that is not finite gives −60). |
+| `renderMeterPair(prefix, index)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the strip VU (SVG) of input or output `idx`. |
+| `renderArtMeterPair(prefix, index, art, overlay)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the meter of the host, small, with the two needles of this strip (L black, R red). |
 | `artTemplate(art)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the meter of the host as a template for the strips: a deep copy without its needle and without ids (clip paths and gradients then use the host's own … |
-| `renderSquareMeterPair(prefix, idx, overlay, short)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the meter of the router strips: the small square VU (square-vu.ts) with three needles on its pivot: L black, R red, PHASE green and shorter. |
-| `const SQ_PIVOT` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot of the needles of the square VU (200, 252). |
-| `const sqAngle` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the needle angle of the square VU for `db` (VU, 0 = 0 VU). |
+| `renderSquareMeterPair(prefix, index, overlay, short)` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the meter of the router strips: the small square VU (square-vu.ts) with three needles on its pivot: L black, R red, PHASE green and shorter. |
+| `const SQUARE_PIVOT` | [src/vu-meter.ts](src/vu-meter.ts) | The pivot of the needles of the square VU (200, 252). |
+| `const squareAngle` | [src/vu-meter.ts](src/vu-meter.ts) | Gives the needle angle of the square VU for `db` (VU, 0 = 0 VU). |
 | `class WebRouter` | [src/web-router.ts](src/web-router.ts) | The router: 8 inputs × 16 outputs, its generators (POD-33, Bit Spitter), its receivers, its meters and its wires. |
 
 </details>
 
-`data-*` handles (the code looks for them): `data-ams`, `data-ams-grid`, `data-ams-sel`, `data-chbars`, `data-col`, `data-fb-col`, `data-fb-row`, `data-filled`, `data-h`, `data-hw-bar`, `data-hw-sink`, `data-hw-src`, `data-in-alias`, `data-in-idx`, `data-in-pick`, `data-key`, `data-low-hz`, `data-mix`, `data-mix-ch`, `data-mix-on`, `data-off-col`, `data-on`, `data-open-flow`, `data-out-col`, `data-out-dim`, `data-outch`, `data-profile-key`, `data-profile-lamp`, `data-profile-screen`, `data-row`, `data-rx-addr`, `data-rx-eye`, `data-rx-info`, `data-rx-meters`, `data-rx-open`, `data-rx-pick`, `data-rx8-alias`, `data-rx8-ams`, `data-rx8-ch`, `data-rx8-pick`, `data-sc-pick`, `data-sound-lamp`, `data-sound-screen`, `data-tx8-bank`, `data-tx8-line`, `data-tx8-name`.
+`data-*` handles (the code looks for them): `data-ams`, `data-ams-grid`, `data-ams-sel`, `data-card`, `data-chbars`, `data-col`, `data-fb-col`, `data-fb-row`, `data-filled`, `data-h`, `data-hw-bar`, `data-hw-sink`, `data-hw-src`, `data-in-alias`, `data-in-idx`, `data-in-pick`, `data-key`, `data-low-hz`, `data-mc-card`, `data-mc-jack`, `data-mc-key`, `data-mc-line`, `data-mc-output`, `data-mc-pick`, `data-mc-power`, `data-mix`, `data-mix-ch`, `data-mix-on`, `data-mtape`, `data-off-col`, `data-on`, `data-open-flow`, `data-out-col`, `data-out-dim`, `data-outch`, `data-profile-key`, `data-profile-lamp`, `data-profile-screen`, `data-rack-units`, `data-reel`, `data-row`, `data-rx-addr`, `data-rx-eye`, `data-rx-info`, `data-rx-meters`, `data-rx-open`, `data-rx-pick`, `data-rx8-alias`, `data-rx8-ams`, `data-rx8-ch`, `data-rx8-pick`, `data-sc-pick`, `data-sound-lamp`, `data-sound-screen`, `data-tx8-bank`, `data-tx8-line`, `data-tx8-name`.
 
-`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-btn`, `data-card`, `data-dark`, `data-dm-cols`, `data-dm-rows`, `data-ink`, `data-meter-ch`, `data-rack-break`, `data-rack-group`, `data-rack-group-name`, `data-rack-units`.
+`data-*` marks (the face writes them; the XTM's shell or CSS reads them): `data-btn`, `data-dark`, `data-dm-cols`, `data-dm-rows`, `data-homage`, `data-ink`, `data-meter-ch`, `data-rack-break`, `data-rack-group`, `data-rack-group-name`.
 <!-- /made:hooks -->
 
 ## Build with it
@@ -997,14 +1010,14 @@ The example [docs/example.ts](docs/example.ts):
 ```ts
 /**
  * Puts the first eight AES67 transmitters of the Audio Tap (a TX-8) on a page. Its keys switch them on and off.
- * Why: the shortest use of a face of this repo outside the XTM's views.
+ * Why: the shortest use of a face of this repository outside the XTM (Ward-Beck XTM console)'s views.
  */
 import { Tx8 } from '../src';
 
 /** Shows one TX-8 in `el`. It reads the Tap only while `el` shows. Gives the function that removes it. */
-export function showTransmitters(el: HTMLElement): () => void {
-  const tx8 = new Tx8(el, { banks: 1 });
-  return () => { tx8.dispose(); el.replaceChildren(); };
+export function showTransmitters(element: HTMLElement): () => void {
+  const transmit8 = new Tx8(element, { banks: 1 });
+  return () => { transmit8.dispose(); element.replaceChildren(); };
 }
 ```
 
@@ -1027,7 +1040,7 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `WebRouter/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  import { WebRouter, type MeterArt } from '../WebRouter/src';
+  mountLazy(document.getElementById('snapshotsStage'), () => Promise.all([import('./views/snapshots-view'), import('../WebRouter/src/kit')]), ([snapshotModule, kit], stage) => new snapshotModule.SnapshotsView(stage, {
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
@@ -1056,6 +1069,8 @@ node tools/module-test.mjs WebRouter
 | `src/sound-face.ts` | The **sound-server face**: the clients of the sound server, its lamps and the NO SOUND alarm (`/api/sound`) |
 | `src/profile-face.ts` | The **Profile face**: the install profile, its gate lamps, the version and the profile keys (`/api/profile`) |
 | `src/ams81.ts` | The **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix, their API card |
+| `src/sa141.ts`, `src/sa141.css` | **M488**: the SA141 reel tape switcher |
+| `src/grid-keys.ts` | The keyboard of the crosspoint grid: one Tab stop, the arrow keys move inside it |
 | `src/hw-outputs.ts` | **HW OUT**: the module and its grid (`/api/hw`) |
 | `src/tab-uplink.ts` | Sends the shared browser tab to the Tap as the flow `wbs-flow-browser-tab` |
 | `src/kit.ts` | Shared data: `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW`, the row and column numbers that the modules agree on |
@@ -1082,7 +1097,11 @@ the router is the tab and the sound card only.
 | `POST /api/mxl/low_tone` | X67-3 at 400 or 100 Hz |
 | `GET` / `POST /api/aes67` | the transmitters; their names and `routed_from` (SDP `i=`) follow what is routed into them |
 | `GET /api/aoip/multicast`, `GET /api/status` | the streams a receiver can pick: SAP sessions, every MXL audio flow |
-| `GET` / `POST /api/receiver`, `GET` / `POST /api/ams81` | the two receivers and their AMS-81s |
+| `GET` / `POST /api/receiver`, `GET` / `POST /api/ams81` | the receivers (`network`, `moip`, `rx1` …) and their AMS-81s |
+| `GET` / `POST /api/router` | the router outputs: `{"out": 1, "inputs": ["<flow id>"]}` |
+| `GET /api/sound` | the sound server (Sound server face) |
+| `GET` / `POST /api/profile`, `GET /api/version` | the install profile: `{"profile": "listen"}`; the Tap version |
+| `/api/ingest/browser` | the audio of the shared browser tab (`tab-uplink.ts`) |
 | `GET /api/testpoint` | what is on the meters |
 | `GET /api/mxl/rings?bins=60` | each input's and output's own level, every channel |
 | `POST /api/force_speakers` | `routeToSpeakers()` |
@@ -1090,8 +1109,36 @@ the router is the tab and the sound card only.
 
 ## Used by
 
-- [XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca): the `WebRouter/` submodule, the **routing** view
-  in the footer's OUTPUTS drop-up and the **receivers** view in INPUTS.
+- [XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca): the `WebRouter/` submodule, the **routing** and
+  **receivers** views in the footer's INPUTS drop-up, and the TX-8 in OUTPUTS ▸ TRANSMITTERS.
+
+## MIDI 2.0
+
+The files [midi/README.md](midi/README.md) and [midi/profile.json](midi/profile.json) give the MIDI (Musical Instrument Digital Interface) 2.0 profile. The status is draft. The manufacturer identifier 7D is for development only. A tool writes these files. Do not edit them.
+
+The Tap plugins `router`, `receivers` and `aes67` publish no parameters. Thus this module has no MIDI 2.0 device. To
+control it, use the API.
+
+## Install and deploy
+
+The module is part of the XTM. The audio work is done by the Audio Tap.
+
+1. [Install the Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap#-quick-start).
+2. Open the XTM on INPUTS ▸ ROUTING.
+
+To build the XTM with a change of this repository, put the commit in the `WebRouter` submodule. Then:
+
+```sh
+git clone --recurse-submodules https://github.com/WardBeckSystems/XTM.WBSps.ca && cd XTM.WBSps.ca
+npm ci
+npm run dev      # a development page on this computer
+npm run build    # the site, in dist/
+```
+
+To publish the site, the maintainer runs `./deploy.sh` in the XTM. It needs the server credentials.
+
+`npm run dev` in this repository starts the demo page (`demo/main.ts`). The demo imports files of the XTM, so it
+operates only when this repository is in the XTM folder. This is not tested.
 
 ## Licence
 

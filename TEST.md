@@ -16,6 +16,7 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 |---|---|
 | Links | Each link in the Markdown and HTML of this repository resolves to a file that git tracks; each `#anchor` is a heading |
 | The XTM, headless, on INPUTS → ROUTING | `.wr-td-crosspoint` and `.wr-matrix-btn` show. No part out of a module, no script error |
+| The XTM, headless, on the second bucket of INPUTS → ROUTING | M488 shows, with four knobs and its tape |
 | The XTM, headless, on INPUTS → RECEIVERS | Min. 4 modules; S482 and AMS-81 show. No part out of a module, no script error |
 | The XTM, headless, on OUTPUTS → TRANSMITTERS | TX-8 shows, with its 8 keys. With the Tap shut out in the page, a push on a TX-8 key leaves it unlit and shows the yellow alarm NOT SENT (not with `--golden`: no Tap, so no key is enabled) |
 | `node WebRouter/test/check-tap-faces.mjs` (jsdom, a stub Tap in the page) | Sound server: `ok:false` shows the yellow alarm NO SOUND; `ok:true` clears it within 5 s and shows CLIENTS 23/64 with CONNECTED lit. Profile: `listen` lights RECEIVE only and the LISTEN key; `full` (a restart) changes the lamps within 5 s; a push refused (403) shows REFUSED, no answer NOT SENT, `restart_needed` RESTART TAP. No Tap: NO TAP on both |
@@ -52,6 +53,9 @@ Start the Audio Tap (`http://localhost:8467`) and open the XTM.
 11. On a test Tap (never the live one), set `"profile": "listen"` in `tap.json` and restart the Tap. The Profile face
     shows LISTEN, RECEIVE lit, TRANSMIT and ANNOUNCE out, the LISTEN key lit. Set `"full"`, restart: the lamps change.
     Restore the profile after.
+
+12. On the M488, pick a flow at INPUT SEL. and a router output at the foot. Set SOURCE SEL. to INPUT SEL. and
+    OUTPUT SEL. to 1. Make sure that the router output gets the flow. Turn MON. GAIN up and make sure that you hear it.
 
 Last test by hand: none recorded in the git log.
 
