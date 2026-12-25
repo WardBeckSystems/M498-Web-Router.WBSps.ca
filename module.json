@@ -165,6 +165,7 @@
     },
     {
       "model": "M488",
+      "homage": "SA141",
       "name": "McCurdy SA141 Reel Tape Switcher",
       "foot": "PGM OUT",
       "does": "TELCO, CART OR AN INPUT TO PROGRAMME",
