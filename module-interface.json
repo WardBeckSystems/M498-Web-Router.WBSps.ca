@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "interfaceVersion": 1,
+  "path": "WebRouter",
+  "shell": {
+    "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
+    "commit": "a9f051b65b3c317d087279e534c4ec13c90a34f0"
+  },
+  "takes": {
+    "shell": [
+      "src/app/api-hover",
+      "src/app/foot-line",
+      "src/app/recent-changes",
+      "src/audio/engine/racks",
+      "src/audio/flow-player",
+      "src/core/local-network",
+      "src/core/sound-status",
+      "src/core/tap-base",
+      "src/core/tap-version",
+      "src/modules/board-parts",
+      "src/modules/insert-rack",
+      "src/modules/masking-tape",
+      "src/modules/pg-fader",
+      "src/modules/square-vu",
+      "src/modules/visible-loop",
+      "src/state/statebase",
+      "src/views/xtm/controls/mccurdy-panel-parts",
+      "src/views/xtm/lib/dot-keyboard",
+      "src/views/xtm/lib/dot-name",
+      "src/views/xtm/lib/dot-select"
+    ],
+    "otherModules": [],
+    "packages": [
+      "jsdom",
+      "rolldown"
+    ],
+    "audioTapWorkspace": [],
+    "gitCrates": [],
+    "outside": []
+  },
+  "selfContained": true,
+  "notYet": []
+}
