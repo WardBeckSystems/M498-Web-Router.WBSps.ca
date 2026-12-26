@@ -44,6 +44,7 @@ import { sharedTabUplink } from './tab-uplink';
 import { PRESETS, cloneMatrix } from './presets';
 import { tapBase } from '../../src/core/tap-base';
 import { footLine } from '../../src/app/foot-line';
+import { noteChange } from '../../src/app/recent-changes';
 import { gridKeys, keepGridFocus } from './grid-keys';
 /** The receivers tab's one AMS-81: channel 8 (Network) */
 const RECEIVER_AMS_ROW = 7;
@@ -1522,6 +1523,13 @@ export class WebRouter {
     if (after === before) return;
     this.undoSteps.push({ column, before, after });
     if (this.undoSteps.length > UNDO_STEPS) this.undoSteps.shift();
+    this.noteRoute(column, before, after);
+  }
+
+  /** Puts a route change of output `column` in the list of recent changes (XTM (Ward-Beck XTM console) issue 328). */
+  private noteRoute(column: number, before: number, after: number): void {
+    const source = (row: number) => (row >= 0 ? this.inputName(row) : 'OFF');
+    noteChange(`ROUTE · ${OUTPUTS[column]?.name ?? ''}`, source(before), source(after));
   }
 
   /**
@@ -1569,6 +1577,7 @@ export class WebRouter {
       // the source before; when the output was empty, the crosspoint that is lit goes out (the OFF key's path)
       const row = before >= 0 ? before : after;
       this.toggleCrosspoint(row, column);
+      this.noteRoute(column, after, before);
       this.sayLine(`UNDONE · ${this.inputName(row)} to ${output}: ${before >= 0 ? 'routed back' : 'off'}`);
     }
     return true;
