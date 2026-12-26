@@ -159,8 +159,8 @@ router.render({ vuDb: [left, right], phaseCorrelation });
 Public: `mount()`, `mountReceivers()`, `mountHardware()`, `monitorLinks()`, `render()`, `refresh()`,
 `toggleCrosspoint(row, col)`, `canRoute()`, `selectInput(i)`, `markInput(i)`, `routeToSpeakers(i)`,
 `setMeterInputs()`, `applyPreset(name)` (`broadcast`, `pod33`, `bitbuddy`, `all`), `setSpeakerLevel(v)`,
-`setSoundCard(id)`, `setReceiver(row, stream)`, `setPod33(on)`, `setPod33Config()`, `setPod33Output(n, patch)`,
-`playPod33Output(n)`, `refToneMeter(host, n)`, `setBitBuddy(on)`, `setBitBuddyConfig()`, `setBitBuddyFile()`,
+`setSoundCard(id)`, `setReceiver(row, stream)`, `setPod33(on)`, `setPod33Configuration()`, `setPod33Output(n, patch)`,
+`playPod33Output(n)`, `refToneMeter(host, n)`, `setBitBuddy(on)`, `setBitBuddyConfiguration()`, `setBitBuddyFile()`,
 `transmitterNames()`, `routedFrom()`, `onChange(cb)`, `setAudio()`, `destroy()`.
 
 The router imports three helpers from the XTM (`src/views/xtm/lib/dot-name.ts`, `src/app/api-hover.ts`,
@@ -864,7 +864,7 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 ### Face
 
 <details>
-<summary>126 exports</summary>
+<summary>145 exports</summary>
 
 | Export | File | What it is |
 |---|---|---|
@@ -954,6 +954,25 @@ Crate [`wbs-setup`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 | `const mxlListed` | [src/receiver.ts](src/receiver.ts) | Tells if the pickers list the MXL flows. |
 | `showMoreStreams(picker, back, redraw)` | [src/receiver.ts](src/receiver.ts) | "More…" picked on `sel`: from now on, each picker lists the MXL flows (`redraw` fills them). |
 | `receiverPickerHtml(all, streams, mxl, currentId, marks)` | [src/receiver.ts](src/receiver.ts) | Gives the picker of a receiver: the announced AES67 / SAP streams first, below their heading; the MXL flows by domain behind "More…" (not the flows that go … |
+| `class RouterApiCard` | [src/router/api-card.ts](src/router/api-card.ts) | The router up to here: the API (Application Programming Interface) card: the request behind each control of the router. |
+| `const RECEIVER_AMS_ROW` | [src/router/constants.ts](src/router/constants.ts) | The receivers tab's one AMS-81: channel 8 (Network) |
+| `const UNDO_STEPS` | [src/router/constants.ts](src/router/constants.ts) | The most route changes that undo keeps. |
+| `const IN_ALIAS_KEY` | [src/router/constants.ts](src/router/constants.ts) | The localStorage key of the aliases of the M498 inputs (src/app/input-assign.ts reads the same key). |
+| `const POD_FREQUENCIES` | [src/router/constants.ts](src/router/constants.ts) | The frequencies that a POD-33 reference can play from its selector, hertz (0 = silence). |
+| `const BIT_PATTERNS` | [src/router/constants.ts](src/router/constants.ts) | The patterns of the Bit Spitter on its selector. |
+| `const FLOW_MASTER` | [src/router/constants.ts](src/router/constants.ts) | The MXL flow of the master bus of the Tap. |
+| `const FLOW_TONE` | [src/router/constants.ts](src/router/constants.ts) | The MXL flow of reference 1 of the POD-33. |
+| `const referenceFlow` | [src/router/constants.ts](src/router/constants.ts) | Gives the flow of reference n in the Tap (reference 1 wbs-flow-ref-tone, reference 2 … 4 wbs-flow-ref-tone-2 … -4). |
+| `const POD_ON_KEY` | [src/router/constants.ts](src/router/constants.ts) | The localStorage key of the on / off state of the references. |
+| `const FLOW_BITS` | [src/router/constants.ts](src/router/constants.ts) | The MXL flow of the Bit Spitter. |
+| `class RouterGenerators` | [src/router/generators.ts](src/router/generators.ts) | The router up to here: the generators: the POD-33 references and the Bit Spitter. |
+| `class RouterMeters` | [src/router/meters.ts](src/router/meters.ts) | The router up to here: the meters: the level of each source, the sound card and tab probes, and the needles. |
+| `class RouterReceivers` | [src/router/receivers.ts](src/router/receivers.ts) | The router up to here: the receivers and the input pickers: received streams, sound cards, input names and the AMS-81 fold-downs. |
+| `class RouterRendering` | [src/router/rendering.ts](src/router/rendering.ts) | The router up to here: the rendering: the markup of the grid and the display of each change of state. |
+| `class RouterRouting` | [src/router/routing.ts](src/router/routing.ts) | The router up to here: the routing: crosspoints, input selection, back-up sources, undo and presets. |
+| `class RouterState` | [src/router/state.ts](src/router/state.ts) | The router up to here: what the router knows: its state, which routes are possible and what each input and output is called. |
+| `class RouterTapClient` | [src/router/tap-client.ts](src/router/tap-client.ts) | The router up to here: the Audio Tap client: the watch on the Tap, what the router sends it and what it reads back. |
+| `class RouterWires` | [src/router/wires.ts](src/router/wires.ts) | The router up to here: the wires drawn from each input to the outputs that it feeds. |
 | `const RX8` | [src/rx8.ts](src/rx8.ts) | The lines of the RX-8 module. |
 | `const RECEIVE_LINES` | [src/rx8.ts](src/rx8.ts) | The lines of the two receiver buckets. |
 | `const receive8Slot` | [src/rx8.ts](src/rx8.ts) | Gives the slot of line `n` (0 …) in the Tap: receive&lt;n+1>. |
@@ -1059,7 +1078,17 @@ node tools/module-test.mjs WebRouter
 
 | File | Job |
 |---|---|
-| `src/web-router.ts` | The `WebRouter` class: the grid and its wires, the routing, the state of the receivers and the AMS-81s, the POD-33 / Bit Buddy state, the metering, the poll of the Tap. It calls the module files |
+| `src/web-router.ts` | The `WebRouter` class: it makes the router, mounts it and wires its events. The class is made of the parts in `src/router/`, each extending the one before |
+| `src/router/state.ts` | The state, the possible routes and the names of the inputs and outputs |
+| `src/router/generators.ts` | The POD-33 references and the Bit Spitter |
+| `src/router/tap-client.ts` | The Audio Tap client: the poll of the Tap, what the router sends and reads |
+| `src/router/routing.ts` | The crosspoints, the input selection, back-up sources, undo and presets |
+| `src/router/receivers.ts` | The receivers, the input pickers, the sound cards and the AMS-81 fold-downs |
+| `src/router/api-card.ts` | The API (Application Programming Interface) card of each control |
+| `src/router/wires.ts` | The wires from the inputs to the outputs |
+| `src/router/rendering.ts` | The markup of the grid and the display of each change |
+| `src/router/meters.ts` | The levels, the probes and the needles |
+| `src/router/constants.ts` | Storage keys, flow names and limits |
 | `src/presets.ts` | The routing presets (`broadcast`, `pod33`, `bitbuddy`, `all`) and `cloneMatrix` |
 | `src/m498.ts` | **RX-8 + MP8** INPUTS (two modules): the screen and meter of each input, line 2 of its screen, the screens spread to their VUs |
 | `src/output-module.ts` | An **output module**: its meter, tag and name, head and foot, OFF, the crosspoints |
