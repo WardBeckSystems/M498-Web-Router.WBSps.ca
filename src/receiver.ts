@@ -13,6 +13,7 @@
  *
  * Why: the pickers, the RX-8 and the router list the same streams.
  */
+import { escapeMarkup } from '../../src/core/escape-markup';
 export interface ReceiverStream { id: string; name: string; address: string; mxl?: boolean; age?: string; idle?: boolean }
 
 /**
@@ -66,7 +67,7 @@ export function receiverPickerHtml(all: ReceiverStream[], streams: ReceiverStrea
   const currentStream = all.find((stream) => stream.id === currentId);
   const known = !!currentStream;
   // a carriage return as a reference: the parser would drop it, and a pasted SDP (Session Description Protocol) pick would not match its option
-  const escapeHtml = (text: string) => text.replace(/[&<>"\r]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\r': '&#13;' }[character]!));
+  const escapeHtml = (text: string) => escapeMarkup(text).replace(/\r/g, '&#13;');
   const optionHtml = (stream: ReceiverStream) => {
     const routeMarks = marks(stream.id);
     const classes = [stream.idle ? 'wr-rx-idle' : '', routeMarks.includes('METER') ? 'wr-rx-meter' : routeMarks ? 'wr-rx-routed' : ''].filter(Boolean).join(' ');

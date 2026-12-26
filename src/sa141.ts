@@ -35,10 +35,9 @@ import { FlowPlayer, headphoneOutput, LEVEL_MINIMUM, LEVEL_MAXIMUM } from '../..
 import { racks } from '../../src/audio/engine/racks';
 import { openDotMenu, dotMenuOpenFrom, closeDotMenu, type DotChoice } from '../../src/views/xtm/lib/dot-select';
 import { maskingTape, editTape, tapeStore } from '../../src/modules/masking-tape';
-import {
-  escapeMarkup, knobDefinitions, pointerKnob, setKnob, bindKnobs, tickRing, quarterInchJack, setJack, letterBadge, pointAround, knobAngle,
-} from '../../src/views/xtm/controls/mccurdy-panel-parts';
+import { knobDefinitions, pointerKnob, setKnob, bindKnobs, tickRing, quarterInchJack, setJack, letterBadge, pointAround, knobAngle } from '../../src/views/xtm/controls/mccurdy-panel-parts';
 import './sa141.css';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** The positions of the input selector. */
 const CHANNELS = 20;

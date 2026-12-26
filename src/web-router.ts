@@ -58,6 +58,7 @@ import { chinClick } from '../../src/modules/masking-tape';
 import { boardSource, type Extra, type Held } from '../../src/modules/board-parts';
 import { HardwareOutputs, HARDWARE_OUTPUT_MODULE } from './hw-outputs';
 import { Receive8, receiveModules, renderAlias, askAlias } from './rx8';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /**
  * The localStorage key of the aliases of the M498 inputs (src/app/input-assign.ts reads the same key).
@@ -850,15 +851,14 @@ export class WebRouter {
    * Why: each input can receive a stream.
    */
   private receiverOptions(row: number): string {
-    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
     const lines = this.receiverLines();
     // the row's own line kept listed while it receives, even before the TAP names it
     const own = ROW_RECEIVER[row];
     const shownLines = own !== undefined && !lines.some(([lineIndex]) => lineIndex === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
-    return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${lineIndex}">RX ${lineIndex + 1} ${escapeHtml(name)}</option>`).join('')}</optgroup>` : '')
+    return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${lineIndex}">RX ${lineIndex + 1} ${escapeMarkup(name)}</option>`).join('')}</optgroup>` : '')
       // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
-      + (this.announcedStreams.length ? `<optgroup label="AES67 / SAP">${this.announcedStreams.map((stream) => `<option value="rxs:${escapeHtml(stream.id)}">${escapeHtml(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
-      + (mxlListed() ? (this.mxlStreams.length ? `<optgroup label="MXL">${this.mxlStreams.map((stream) => `<option value="rxs:${escapeHtml(stream.id)}">${escapeHtml(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
+      + (this.announcedStreams.length ? `<optgroup label="AES67 / SAP">${this.announcedStreams.map((stream) => `<option value="rxs:${escapeMarkup(stream.id)}">${escapeMarkup(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
+      + (mxlListed() ? (this.mxlStreams.length ? `<optgroup label="MXL">${this.mxlStreams.map((stream) => `<option value="rxs:${escapeMarkup(stream.id)}">${escapeMarkup(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
         : this.mxlStreams.length ? `<option value="__more">More: ${this.mxlStreams.length} MXL flows…</option>` : '');
   }
 
@@ -927,7 +927,6 @@ export class WebRouter {
    * changed.
    */
   private fillInPick(picker: HTMLSelectElement, rowIndex: number, fresh: boolean): void {
-    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
     const hertzText = (frequency: number) => (!frequency ? 'Silence' : frequency >= 1000 ? `${frequency / 1000} kHz` : `${frequency} Hz`);
     const bitBuddy = this.bitBuddyConfig;
     {
@@ -949,7 +948,7 @@ export class WebRouter {
         current = bitBuddy.pattern;
       }
       if (ROW_RECEIVER[rowIndex] !== undefined) current = `rx8:${ROW_RECEIVER[rowIndex]}`;
-      picker.innerHTML = options.map(([value, label]) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`).join('') + this.receiverOptions(rowIndex);
+      picker.innerHTML = options.map(([value, label]) => `<option value="${escapeMarkup(value)}">${escapeMarkup(label)}</option>`).join('') + this.receiverOptions(rowIndex);
       picker.value = current;
     }
   }
@@ -1713,15 +1712,14 @@ export class WebRouter {
   /** One channel 1 selector (both racks' M498s): the sound cards. Why: each M498 has the same sound card picker. */
   private fillScPick(picker: HTMLSelectElement): void {
     if (document.activeElement === picker) return;
-    const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
     const known = this.scInputs.some((device) => device.id === this.scDevice);
     // A sound card's outputs show up as "Monitor of …" inputs: listed as outputs to tap
     const isOut = (label: string) => /^monitor of /i.test(label);
     const inputs = this.scInputs.filter((device) => !isOut(device.label));
     const outputs = this.scInputs.filter((device) => isOut(device.label) && !/internal/i.test(device.label)); // not the TAP's internal buses
-    const option = (device: { id: string; label: string }, label = device.label) => `<option value="${escapeHtml(device.id)}">${escapeHtml(label)}</option>`;
+    const option = (device: { id: string; label: string }, label = device.label) => `<option value="${escapeMarkup(device.id)}">${escapeMarkup(label)}</option>`;
     picker.innerHTML = '<option value="">Default input</option>'
-      + (this.scDevice && !known ? `<option value="${escapeHtml(this.scDevice)}">(not connected)</option>` : '')
+      + (this.scDevice && !known ? `<option value="${escapeMarkup(this.scDevice)}">(not connected)</option>` : '')
       + (inputs.length ? `<optgroup label="Inputs">${inputs.map((device) => option(device)).join('')}</optgroup>` : '')
       + (outputs.length ? `<optgroup label="Outputs (tap what a card plays)">${outputs.map((device) => option(device, '▶ ' + device.label.replace(/^monitor of /i, ''))).join('')}</optgroup>` : '')
       + this.receiverOptions(IN_SOUNDCARD);
@@ -1836,8 +1834,7 @@ export class WebRouter {
       // the router row's picker (the M498's input selector): the receivers' lines by alias first, then every stream
       for (const picker of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${rowIndex}"]`)) {
         if (!fresh || document.activeElement === picker) continue;
-        const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
-        const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeHtml(pick.reference)}">RX ${pick.line + 1} ${escapeHtml(pick.name)}</option>`).join('')}</optgroup>` : '';
+        const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeMarkup(pick.reference)}">RX ${pick.line + 1} ${escapeMarkup(pick.name)}</option>`).join('')}</optgroup>` : '';
         picker.innerHTML = receiverPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
         picker.value = current;
       }

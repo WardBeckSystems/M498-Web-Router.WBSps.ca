@@ -10,6 +10,7 @@
 
 import type { ApiTarget } from '../../src/app/api-hover';
 import { shownEvery, putVar } from '../../src/modules/visible-loop';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** One hardware output in GET /api/hw. Why: the columns of the grid. */
 interface HardwareOutput { name: string; label: string; card?: string; card_name?: string; state: string; virtual: boolean; default: boolean }
@@ -26,8 +27,6 @@ export const HARDWARE_OUTPUT_MODULE = `<section class="wbs-mod wr-hw-mod" aria-l
             <div class="wr-hw-card"></div>
           </section>`;
 
-/** Escapes text for HTML (HyperText Markup Language). Why: device names go into innerHTML. */
-const escapeText = (text: string) => text.replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 
 /** Gives a short name of an output: "GP104 High Definition Audio Controller Digital Stereo (HDMI 2)" → "HDMI 2". Why: the column heads are narrow. */
 function shortOut(output: HardwareOutput): string {
@@ -134,30 +133,30 @@ export class HardwareOutputs {
     }
     const linked = (source: string, sink: string) => st.links.find((link) => link.source === source && link.sink === sink);
     const head = st.outputs.map((output, index) => `
-      <th class="wr-grid-out-head wr-hw-out" scope="col" title="${escapeText(output.label)}\n${escapeText(output.name)}${output.default ? '\nDefault output' : ''}">
+      <th class="wr-grid-out-head wr-hw-out" scope="col" title="${escapeMarkup(output.label)}\n${escapeMarkup(output.name)}${output.default ? '\nDefault output' : ''}">
         <div class="wr-strip wr-out-strip${output.state === 'RUNNING' ? ' selected' : ''}">
           <div class="wr-strip-top">
-            <span class="wr-strip-tag wr-pill-out">${output.card ? `card ${escapeText(output.card)}` : `HW ${index + 1}`}</span>
-            <span class="wr-strip-name">${escapeText(output.card_name ? cardName(output, st.outputs) : shortOut(output))}</span>
+            <span class="wr-strip-tag wr-pill-out">${output.card ? `card ${escapeMarkup(output.card)}` : `HW ${index + 1}`}</span>
+            <span class="wr-strip-name">${escapeMarkup(output.card_name ? cardName(output, st.outputs) : shortOut(output))}</span>
             <span class="wr-hw-led${output.state === 'RUNNING' ? ' on' : ''}" aria-label="${output.state}"></span>
           </div>
         </div>
       </th>`).join('');
     const rows = st.sources.map((source) => `
       <tr class="wr-grid-row">
-        <th class="wr-grid-in wr-hw-src" scope="row" title="${escapeText(source.label)}${source.detail ? '\n' + escapeText(source.detail) : ''}\n${escapeText(source.name)}">
-          <span class="wr-strip-tag wr-pill-${source.kind === 'out' ? 'hw' : source.kind === 'bus' ? 'sys' : 'mic'}">${source.kind === 'out' ? escapeText(source.tag || 'HW') : source.kind === 'bus' ? 'BUS' : source.card ? `card ${escapeText(source.card)}` : 'IN'}</span>
-          <span class="wr-strip-name">${escapeText(source.kind === 'input' ? cardName(source, st.sources) : source.label)}</span>
-          ${source.kind === 'out' && this.levelOf ? `<span class="wr-hw-bar" data-hw-bar="${escapeText(source.tag || '')}" aria-hidden="true"><i></i><i></i></span>` : ''}
+        <th class="wr-grid-in wr-hw-src" scope="row" title="${escapeMarkup(source.label)}${source.detail ? '\n' + escapeMarkup(source.detail) : ''}\n${escapeMarkup(source.name)}">
+          <span class="wr-strip-tag wr-pill-${source.kind === 'out' ? 'hw' : source.kind === 'bus' ? 'sys' : 'mic'}">${source.kind === 'out' ? escapeMarkup(source.tag || 'HW') : source.kind === 'bus' ? 'BUS' : source.card ? `card ${escapeMarkup(source.card)}` : 'IN'}</span>
+          <span class="wr-strip-name">${escapeMarkup(source.kind === 'input' ? cardName(source, st.sources) : source.label)}</span>
+          ${source.kind === 'out' && this.levelOf ? `<span class="wr-hw-bar" data-hw-bar="${escapeMarkup(source.tag || '')}" aria-hidden="true"><i></i><i></i></span>` : ''}
         </th>
         ${st.outputs.map((output) => {
           const link = linked(source.name, output.name);
           // A sound card never receives itself (that is a feedback loop): no crosspoint.
           if (source.kind === 'input' && source.card && source.card === output.card) return '<td class="wr-td-crosspoint"></td>';
           return `<td class="wr-td-crosspoint"><button type="button" class="wr-matrix-btn${link ? ' connected' : ''}"
-            data-hw-src="${escapeText(source.name)}" data-hw-sink="${escapeText(output.name)}"
-            title="${escapeText(source.label)} → ${escapeText((output.card_name ? cardName(output, st.outputs) : shortOut(output)))}${link?.tap ? ' (TAP speaker leg)' : ''}"
-            aria-label="${escapeText(source.label)} to ${escapeText((output.card_name ? cardName(output, st.outputs) : shortOut(output)))}" aria-pressed="${link ? 'true' : 'false'}"><span class="wr-matrix-led"></span></button></td>`;
+            data-hw-src="${escapeMarkup(source.name)}" data-hw-sink="${escapeMarkup(output.name)}"
+            title="${escapeMarkup(source.label)} → ${escapeMarkup((output.card_name ? cardName(output, st.outputs) : shortOut(output)))}${link?.tap ? ' (TAP speaker leg)' : ''}"
+            aria-label="${escapeMarkup(source.label)} to ${escapeMarkup((output.card_name ? cardName(output, st.outputs) : shortOut(output)))}" aria-pressed="${link ? 'true' : 'false'}"><span class="wr-matrix-led"></span></button></td>`;
         }).join('')}
       </tr>`).join('');
     this.element.innerHTML = `
