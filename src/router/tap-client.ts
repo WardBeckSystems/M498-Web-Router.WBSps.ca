@@ -7,7 +7,7 @@
  * Acronyms: SDP (Session Description Protocol), SAP (Session Announcement Protocol), MXL (Media eXchange Layer), XTM (Ward-Beck XTM console).
  */
 
-import type { BitBuddyConfig } from '../types';
+import type { BitBuddySettings } from '../types';
 import { isShown } from '../../../src/modules/visible-loop';
 import { onTapLink } from '../../../src/core/local-network';
 import { INPUTS, RECEIVERS, OUT_SPEAKERS, OUT_CUE, IN_POD33, IN_BITBUDDY, IN_SOUNDCARD, isPod33Row, OUT_ROUTER, ROUTER_OUTPUTS, ROW_FLOW, TAB_FLOW } from '../kit';
@@ -121,7 +121,7 @@ export abstract class RouterTapClient extends RouterGenerators {
           if (!wasOnline) { this.syncMonitor(); this.refresh(); this.pushReferences(); } // the full router (and the speakers through hardware output 1) come back; the references as this page has them
           // The daemon took over: silence the browser copy so it is only heard once.
           if (!wasOnline) this.audio?.stopBitBuddyGenerator();
-          const pat = st['config']?.pattern as BitBuddyConfig['pattern'] | undefined;
+          const pat = st['config']?.pattern as BitBuddySettings['pattern'] | undefined;
           const patChanged = !!pat && pat !== this.bitBuddyConfiguration.pattern;
           if (patChanged) this.bitBuddyConfiguration.pattern = pat!;
           if (Date.now() - this.bbLocalAt < 2000) return;

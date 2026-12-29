@@ -10,7 +10,7 @@
 import type { RouterChannel } from '../types';
 import { clampDecibels, renderSquareMeterPair } from '../vu-meter';
 import { installKnobDefs } from '../../../src/modules/insert-rack';
-import { INPUTS, OUTPUTS, OUT_SPEAKERS, OUT_CUE, RACK_COLS, IN_POD33, SPEAKERS, OUT_ROUTER, isRouterColumn } from '../kit';
+import { INPUTS, OUTPUTS, OUT_SPEAKERS, OUT_CUE, RACK_COLUMNS, IN_POD33, SPEAKERS, OUT_ROUTER, isRouterColumn } from '../kit';
 import { M498_TOP, M498_FOOT, model498Cells } from '../m498';
 import { outputTop, outputFoot, crosspointCells, outputCell } from '../output-module';
 import type { Extra, Held } from '../../../src/modules/board-parts';
@@ -64,8 +64,8 @@ export abstract class RouterRendering extends RouterWires {
     return `
       <div class="wr-rack">
         <div class="wr-grid-card">
-          ${part(1, RACK_COLS[0])}
-          ${part(2, RACK_COLS[1])}
+          ${part(1, RACK_COLUMNS[0])}
+          ${part(2, RACK_COLUMNS[1])}
           <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
           ${HARDWARE_OUTPUT_MODULE}
         </div>

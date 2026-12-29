@@ -7,7 +7,7 @@
  * Acronyms: SAP (Session Announcement Protocol), RAVENNA (RAVENNA audio-over-IP technology), MXL (Media eXchange Layer), API (Application Programming Interface).
  */
 
-import type { BitBuddyConfig } from '../types';
+import type { BitBuddySettings } from '../types';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../../src/views/xtm/lib/dot-name';
 import { shownEvery, shownFrames } from '../../../src/modules/visible-loop';
 import { INPUTS, RECEIVERS, FAN_COLUMNS, OUT_REPEATER, IN_POD33, IN_BITBUDDY, IN_TAB, IN_SOUNDCARD, isPod33Row, isReceiverRow, OUT_ROUTER, ROUTER_OUTPUTS, ROW_RECEIVER, saveRowReceiver } from '../kit';
@@ -169,7 +169,7 @@ export abstract class RouterReceivers extends RouterRouting {
     } else if (isPod33Row(row)) {
       if (value !== '') this.setPod33Output(row - IN_POD33, { freq: +value, freqR: undefined });
     } else if (row === IN_BITBUDDY) {
-      if (value) this.setBitBuddyConfiguration({ pattern: value as BitBuddyConfig['pattern'] });
+      if (value) this.setBitBuddyConfiguration({ pattern: value as BitBuddySettings['pattern'] });
     }
     this.inPickKey = '';
     this.renderWhat();

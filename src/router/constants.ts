@@ -6,7 +6,7 @@
  * Acronyms: XTM (Ward-Beck XTM console), MXL (Media eXchange Layer).
  */
 
-import type { BitBuddyConfig } from '../types';
+import type { BitBuddySettings } from '../types';
 
 /** The receivers tab's one AMS-81: channel 8 (Network) */
 export const RECEIVER_AMS_ROW = 7;
@@ -25,7 +25,7 @@ export const IN_ALIAS_KEY = 'wr.inAlias';
  */
 export const POD_FREQUENCIES = [1000, 400, 100, 10000, 0];
 /** The patterns of the Bit Spitter on its selector. Why: the Bit Spitter selector offers these. */
-export const BIT_PATTERNS: [BitBuddyConfig['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
+export const BIT_PATTERNS: [BitBuddySettings['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
 /** The MXL flow of the master bus of the Tap. Why: the meters read this flow when no generator plays. */
 export const FLOW_MASTER = 'wbs-flow-master-stereo';
 /** The MXL flow of reference 1 of the POD-33. Why: reference 1 sends on this flow. */
