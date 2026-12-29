@@ -15,7 +15,7 @@
  *
  * Why: the issue's test ("killing pipewire-pulse shows the fault", "switching profile ... changes the lamps") must run
  * with no live Tap: killing the sound server drops every audio program on the machine. Nothing here goes to :8467.
- * Run: node WebRouter/test/check-tap-faces.mjs (from the XTM; module-test.mjs runs it). Exit 1 on any fault.
+ * Run: node SUB MODULE - WebRouter/test/check-tap-faces.mjs (from the XTM; module-test.mjs runs it). Exit 1 on any fault.
  */
 import { build } from 'rolldown';
 import { JSDOM } from 'jsdom';
