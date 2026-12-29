@@ -9,7 +9,9 @@
  * - Lamps from the profile's gates: RECEIVE, TRANSMIT, ANNOUNCE (green: allowed), LOOPBACK (yellow: the Tap answers
  *   only this machine), and TEST MODE (green: the test transmitters can go on the wire).
  * - A latching key for each profile; the key of the profile in use is lit. A push sends POST /api/profile {profile}.
- *   The Tap takes it only from this machine (loopback). A refusal or no answer shows the yellow dot alarm. An answer
+ *   The Tap takes it only from this machine (loopback). The push of a hosted page waits until a person confirms it on
+ *   the Tap's own page: a notice gives the link (src/core/tap-confirm.ts). A refusal or no answer shows the yellow dot
+ *   alarm. An answer
  *   with restart_needed shows RESTART TAP until the Tap restarts or the next push.
  * - The face reads the Tap each 5 s, only while it shows (lazy off screen).
  * - The Tap's version and the VERSION alarm come from src/core/tap-version.ts (one read of GET /api/version for the
@@ -24,6 +26,7 @@ import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/
 import { shownEvery } from '../../src/modules/visible-loop';
 import { tapBase } from '../../src/core/tap-base';
 import { onTapVersion } from '../../src/core/tap-version';
+import { fetchConfirmed } from '../../src/core/tap-confirm';
 
 /** The width of the screen, in characters. Why: LISTEN and 26.12.12 fit in 8. */
 const COLUMNS = 8;
@@ -155,7 +158,7 @@ export class ProfileFace {
     this.busy = profile;
     this.render();
     try {
-      const response = await fetch(`${tapBase()}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: profile }) });
+      const response = await fetchConfirmed(`${tapBase()}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile: profile }) });
       const reply = await response.json().catch(() => null);
       if (!response.ok) this.alarm = `REFUSED: ${reply?.error || reply?.refused || `the Tap answered ${response.status}`}`;
       else {
