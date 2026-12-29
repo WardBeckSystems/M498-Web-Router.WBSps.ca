@@ -9,7 +9,7 @@
 
 import { onState } from '../../../src/state/statebase';
 import { refill } from '../../../src/modules/masking-tape';
-import { type BrowserTabInfo, DEFAULT_BITBUDDY_CONFIG, DEFAULT_POD33_CONFIG, type BitBuddyConfig, type Pod33Config, type WebRouterAudio } from '../types';
+import { type BrowserTabInformation, DEFAULT_BITBUDDY_SETTINGS, DEFAULT_POD33_SETTINGS, type BitBuddySettings, type Pod33Settings, type WebRouterAudio } from '../types';
 import { INPUTS, OUTPUTS, MXL_FLOW, OUT_SPEAKERS, OUT_CUE, OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTPUTS, IN_BITBUDDY, IN_TAB, IN_SOUNDCARD, isPod33Row, isReceiverRow, OUT_ROUTER, ROUTER_OUTPUTS, isRouterColumn, ROW_FLOW } from '../kit';
 import { sharedTabUplink } from '../tab-uplink';
 import { PRESETS, cloneMatrix } from '../presets';
@@ -88,20 +88,20 @@ export abstract class RouterState {
   /** Router input on each meter INPUT button (1-4), or null when it plays something else. */
   meterInputs: (number | null)[] = [0, 1, 2, 3];
 
-  pod33Configuration: Pod33Config = { ...DEFAULT_POD33_CONFIG };
+  pod33Configuration: Pod33Settings = { ...DEFAULT_POD33_SETTINGS };
 
   /**
    * The POD-33's four rear AES (Audio Engineering Society) outputs (channel 3-6), each with its own frequency, level and
    * channel / phase; the reference lock is the unit's, shared. pod33Configuration is the output
    * being played (pod33Out).
    */
-  pod33Outputs: Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTPUTS }, () => ({
-    freq: DEFAULT_POD33_CONFIG.freq, levelDb: DEFAULT_POD33_CONFIG.levelDb, channelMode: DEFAULT_POD33_CONFIG.channelMode,
+  pod33Outputs: Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTPUTS }, () => ({
+    freq: DEFAULT_POD33_SETTINGS.freq, levelDb: DEFAULT_POD33_SETTINGS.levelDb, channelMode: DEFAULT_POD33_SETTINGS.channelMode,
   }));
 
   pod33Out = 0;
 
-  bitBuddyConfiguration: BitBuddyConfig = { ...DEFAULT_BITBUDDY_CONFIG };
+  bitBuddyConfiguration: BitBuddySettings = { ...DEFAULT_BITBUDDY_SETTINGS };
 
   /**
    * Each reference its own generator, on or off by itself (user, 2026-12-09: "none of these should work in partnership with
@@ -478,8 +478,8 @@ export abstract class RouterState {
    *
    * Why: the strip of channel 2 names the tab.
    */
-  get tabInformation(): BrowserTabInfo | null {
-    const information = this.audio?.tabInfo;
+  get tabInformation(): BrowserTabInformation | null {
+    const information = this.audio?.tabInformation;
     return information && information.live ? information : null;
   }
 

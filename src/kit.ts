@@ -156,7 +156,7 @@ export const OUT_CUE = 5;
  */
 export const GRID_COLUMNS = [0, 1, 2, 3, ...Array.from({ length: 12 }, (_, outputIndex) => OUT_ROUTER_0 + outputIndex)];
 /** The columns of the two racks, eight each. Why: each rack draws its own eight output modules. */
-export const RACK_COLS: number[][] = [GRID_COLUMNS.slice(0, 8), GRID_COLUMNS.slice(8)];
+export const RACK_COLUMNS: number[][] = [GRID_COLUMNS.slice(0, 8), GRID_COLUMNS.slice(8)];
 /** Gives the side of an output in its module: always 'a' (each output has its own module, with the meter on top). Why: the output modules still ask it. */
 export const PAIR_SIDE = (_column: number): 'a' | 'b' => 'a';
 /** The column of X67-1 (Repeater). Why: a receiver of the Tap's own stream must not go out on it. */

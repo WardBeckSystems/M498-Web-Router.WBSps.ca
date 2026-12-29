@@ -7,7 +7,7 @@
  * Acronyms: VU (Volume Unit).
  */
 
-import type { BitBuddyConfig, Pod33Config } from '../types';
+import type { BitBuddySettings, Pod33Settings } from '../types';
 import { OUT_SPEAKERS, IN_POD33, POD33_OUTPUTS, IN_BITBUDDY, isPod33Row } from '../kit';
 import { RouterState } from './state';
 import { POD_ON_KEY, FLOW_BITS } from './constants';
@@ -146,7 +146,7 @@ export abstract class RouterGenerators extends RouterState {
    *
    * Why: the engine mutes the generator when `EXT` has no lock.
    */
-  private spitterAudioSettings(): BitBuddyConfig {
+  private spitterAudioSettings(): BitBuddySettings {
     const bitBuddy = this.bitBuddyConfiguration;
     return { ...bitBuddy, ext: bitBuddy.ext && !this.externalReferenceLocked };
   }
@@ -179,12 +179,12 @@ export abstract class RouterGenerators extends RouterState {
   }
 
   /** The output being played, as the TAP's /api/test_tone takes it. Why: each reference control sends it. */
-  protected toneBody(settings: Pod33Config = this.pod33Configuration) {
+  protected toneBody(settings: Pod33Settings = this.pod33Configuration) {
     return { freq: settings.freq, freq_r: settings.freqR ?? null, level_db: settings.levelDb, channel: settings.channelMode, beep_hz: settings.beep ?? 0, beep_left: !!settings.beepLeft, pps: settings.pps ?? 0 };
   }
 
   /** Update one POD-33 output (0-3); the one playing restarts with it. Why: the POD-33 control changes one output. */
-  setPod33Output(outputIndex: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
+  setPod33Output(outputIndex: number, patch: Partial<Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
     const out = this.pod33Outputs[outputIndex];
     if (!out) return;
     Object.assign(out, patch);
@@ -200,7 +200,7 @@ export abstract class RouterGenerators extends RouterState {
    *
    * Why: the POD-33 control changes the unit.
    */
-  setPod33Configuration(patch: Partial<Pod33Config>): void {
+  setPod33Configuration(patch: Partial<Pod33Settings>): void {
     const { refClock: _referenceClock, ...perOut } = patch;
     Object.assign(this.pod33Outputs[this.pod33Out], perOut);
     Object.assign(this.pod33Configuration, patch);
@@ -213,7 +213,7 @@ export abstract class RouterGenerators extends RouterState {
   /**
    * Update the M452S settings (restarts the generator if it is running). Why: the Bit Spitter control changes its settings.
    */
-  setBitBuddyConfiguration(patch: Partial<BitBuddyConfig>): void {
+  setBitBuddyConfiguration(patch: Partial<BitBuddySettings>): void {
     Object.assign(this.bitBuddyConfiguration, patch);
     if (!this.bitBuddyEngaged) { /* off: just remember the settings */ }
     else if (this.daemonOnline) this.post('/api/bitbuddy', { ...this.bitBuddyPayload(), restart: true });

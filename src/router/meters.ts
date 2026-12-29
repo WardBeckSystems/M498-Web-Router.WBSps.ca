@@ -7,7 +7,7 @@
  * Acronyms: VU (Volume Unit), XTM (Ward-Beck XTM console), MXL (Media eXchange Layer), RMS (Root Mean Square).
  */
 
-import type { BrowserTabInfo, WebRouterLevels } from '../types';
+import type { BrowserTabInformation, WebRouterLevels } from '../types';
 import { clampDecibels, squareAngle, SQUARE_PIVOT } from '../vu-meter';
 import { isShown } from '../../../src/modules/visible-loop';
 import { INPUTS, OUTPUTS, METERS, OUT_SPEAKERS, OUT_POD33, OUT_POD33_LOW, OUT_BITS, IN_POD33, IN_BITBUDDY, IN_TAB, IN_SOUNDCARD, isPod33Row, ROW_FLOW, ROW_RECEIVER } from '../kit';
@@ -127,7 +127,7 @@ export abstract class RouterMeters extends RouterRendering {
    *
    * Why: the details of the tab are on hover, not on the screen.
    */
-  private tabTooltip(information: BrowserTabInfo): string {
+  private tabTooltip(information: BrowserTabInformation): string {
     const lines = [
       `Shared ${information.surface === 'browser' ? 'tab' : information.surface}: ${information.title}`,
       information.origin ? `Origin: ${information.origin}` : '',

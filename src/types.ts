@@ -7,7 +7,7 @@
  */
 
 /** The settings of one POD-33 output. Why: the router, the POD-33 panel and the audio engine share them. */
-export interface Pod33Config {
+export interface Pod33Settings {
   /** 100, 400, 1000, 0 (silence), in hertz. */
   freq: number;
   /** Split tone: the frequency of the right channel (for example 1 kilohertz left / 4 kilohertz right); null = the same as left. */
@@ -25,7 +25,7 @@ export interface Pod33Config {
 }
 
 /** The settings of the Bit Buddy (M452S Bit Spitter). Why: the router, its panel, the engine and the Tap share them. */
-export interface BitBuddyConfig {
+export interface BitBuddySettings {
   /** The source: a tone, noise, test patterns or a looped WAV (Waveform Audio File Format) / MP3 file. */
   pattern: 'sweep' | 'tone' | 'pink' | 'white' | 'brown' | 'walk1s' | 'prbs' | 'minmax' | 'file';
   sampleRate: 48000 | 44100 | 32000 | 96000;
@@ -55,7 +55,7 @@ export interface BitBuddyConfig {
 }
 
 /** The POD-33 defaults: 1 kilohertz at −18 decibels full scale (Ward-Beck EBU (European Broadcasting Union) 0 VU (Volume Unit) calibration), internal 48 kilohertz, stereo. Why: a new output starts here. */
-export const DEFAULT_POD33_CONFIG: Pod33Config = {
+export const DEFAULT_POD33_SETTINGS: Pod33Settings = {
   freq: 1000,
   levelDb: -18, // Ward-Beck EBU 0 VU calibration.
   refClock: 'int48',
@@ -63,7 +63,7 @@ export const DEFAULT_POD33_CONFIG: Pod33Config = {
 };
 
 /** The Bit Buddy defaults: a sweep at 48 kilohertz, professional, −20 decibels full scale, clean. Why: a new page starts here. */
-export const DEFAULT_BITBUDDY_CONFIG: BitBuddyConfig = {
+export const DEFAULT_BITBUDDY_SETTINGS: BitBuddySettings = {
   pattern: 'sweep',
   sampleRate: 48000,
   proMode: true,
@@ -79,7 +79,7 @@ export const DEFAULT_BITBUDDY_CONFIG: BitBuddyConfig = {
 };
 
 /** What the user shared through getDisplayMedia (channel 2). Why: the strip, the `WBR` module and the tooltip show it. */
-export interface BrowserTabInfo {
+export interface BrowserTabInformation {
   /** The title of the tab or window, or a default when the browser hides it. */
   title: string;
   /** 'browser' (tab) | 'window' | 'monitor'. */
@@ -113,15 +113,15 @@ export interface WebRouterAudio {
   /** Opens the sound card input; deviceId from enumerateDevices (null = the default input). */
   connectSoundCard(deviceId?: string | null): unknown;
   connectSystemAudio(surface: 'browser', forcePrompt?: boolean): unknown;
-  startPod33Generator(settings: Pod33Config): void;
+  startPod33Generator(settings: Pod33Settings): void;
   stopPod33Generator(): void;
-  startBitBuddyGenerator(settings: BitBuddyConfig): void;
+  startBitBuddyGenerator(settings: BitBuddySettings): void;
   stopBitBuddyGenerator(): void;
   startTestGenerator(type: string): void;
   /** The kind of the current meter source; 'mxl' = an MXL (Media eXchange Layer) flow (picked outside the router) has the meters. */
   sourceType?: string;
   /** The shared tab / window behind channel 2, if any. */
-  tabInfo?: BrowserTabInfo | null;
+  tabInformation?: BrowserTabInformation | null;
 }
 
 /** The meter levels of one frame (decibels for each channel, L then R). Why: `render` takes them. */

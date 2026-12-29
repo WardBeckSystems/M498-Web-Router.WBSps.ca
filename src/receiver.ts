@@ -22,9 +22,9 @@ export interface ReceiverStream { id: string; name: string; address: string; mxl
  * Why: the owner's decision on XTM.WBSps.ca#148 (2026-12-14): the M419 Cinema Processor's 7.2.4 (wbs-cinema-out, 13
  * channels) goes around the receiver lines, not through a 13-channel AMS-81 (an AMS-81 has 8 strips: the heights and LFE2
  * would drop). It leaves whole on its own AES67 transmitter, a DA or the MXL flow. The Tap refuses it too
- * (wbs-receivers AROUND_RX).
+ * (wbs-receivers AROUND_RECEIVERS).
  */
-export const AROUND_RX: ReadonlySet<string> = new Set(['wbs-cinema-out']);
+export const AROUND_RECEIVERS: ReadonlySet<string> = new Set(['wbs-cinema-out']);
 
 /** Gives the age of a writer in short form: 45s · 29m · 12h · 3d. Why: the picker shows the age of each MXL flow. */
 export const shortAge = (seconds: number): string =>
@@ -57,13 +57,13 @@ export function showMoreStreams(picker: HTMLSelectElement, back: string, redraw:
 
 /**
  * Gives the picker of a receiver: the announced AES67 / SAP streams first, below their heading; the MXL flows by domain
- * behind "More…" (not the flows that go around the receivers, AROUND_RX); the current stream when it is not heard; by
+ * behind "More…" (not the flows that go around the receivers, AROUND_RECEIVERS); the current stream when it is not heard; by
  * hand.
  *
  * Why: the receivers and the RX-8 lines use the same picker.
  */
 export function receiverPickerHtml(all: ReceiverStream[], streams: ReceiverStream[], mxl: ReceiverStream[], currentId: string, marks: (id: string) => string): string {
-  mxl = mxl.filter((stream) => !AROUND_RX.has(stream.id.slice(4)));
+  mxl = mxl.filter((stream) => !AROUND_RECEIVERS.has(stream.id.slice(4)));
   const currentStream = all.find((stream) => stream.id === currentId);
   const known = !!currentStream;
   // a carriage return as a reference: the parser would drop it, and a pasted SDP (Session Description Protocol) pick would not match its option
