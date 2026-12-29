@@ -8,6 +8,8 @@
  *            profile full (a restart of the Tap): the lamps change within 5 s
  *   keys     a push that the Tap refuses (403) shows REFUSED; a push with no answer shows NOT SENT; neither moves the
  *            lit key; an accepted push with restart_needed shows RESTART TAP
+ *   confirm  a push that the Tap holds (428) shows a notice with the link to the Tap's confirm page; after the
+ *            confirmation the route's answer lights the key
  *   version  a Tap whose site is a different XTM (Ward-Beck XTM console) build shows the yellow alarm VERSION on the Profile screen, both
  *            versions in its tooltip (Ward-Beck-Audio-Tap#4); the same build shows no alarm
  *
@@ -51,6 +53,7 @@ globalThis.fetch = dom.window.fetch = (url, options = {}) => {
   if (path === '/api/sound') return reply(200, tap.sound);
   if (path === '/api/profile') return reply(200, tap.profile);
   if (path === '/api/version') return reply(200, tap.version);
+  if (path.startsWith('/api/confirm/')) return reply(200, tap.outcome);
   return reply(404, {});
 };
 
@@ -115,6 +118,18 @@ tap.post = () => reply(200, { ...tap.profile, profile: 'local', restart_needed: 
 await push('local');
 check(ps.title.startsWith('RESTART TAP'), `keys: restart_needed shows RESTART TAP (title "${ps.title}")`);
 check(query('[data-profile-key="local"]').getAttribute('aria-pressed') === 'true', 'keys: an accepted push lights LOCAL');
+
+// confirm: a held push gives the link, and the confirmed answer lights the key
+const confirmPage = 'http://127.0.0.1:8467/tap/confirm';
+tap.outcome = { state: 'waiting' };
+tap.post = () => reply(428, { error: 'confirm on the Audio Tap', confirm: { identifier: '0123456789abcdef0123456789abcdef', page: confirmPage, expires_seconds: 30 } });
+await push('lab');
+check(query('.pg-fix a')?.href === confirmPage, 'confirm: a held push shows the link to the confirm page of the Tap');
+check(query('[data-profile-key="lab"]').getAttribute('aria-busy') === 'true', 'confirm: LAB waits');
+tap.outcome = { state: 'done', status: 200, body: { ...tap.profile, profile: 'lab' } };
+await sleep(1500);
+check(!query('.pg-fix'), 'confirm: the notice goes away after the confirmation');
+check(query('[data-profile-key="lab"]').getAttribute('aria-pressed') === 'true', 'confirm: the confirmed push lights LAB');
 
 // no Tap: NO TAP on both
 tap.down = true;
