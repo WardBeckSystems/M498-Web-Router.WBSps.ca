@@ -129,7 +129,7 @@ export abstract class RouterReceivers extends RouterRouting {
     // the row's own line kept listed while it receives, even before the TAP names it
     const own = ROW_RECEIVER[row];
     const shownLines = own !== undefined && !lines.some(([lineIndex]) => lineIndex === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
-    return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${lineIndex}">RX ${lineIndex + 1} ${escapeMarkup(name)}</option>`).join('')}</optgroup>` : '')
+    return (shownLines.length ? `<optgroup label="RECEIVERS">${shownLines.map(([lineIndex, , name]) => `<option value="rx8:${escapeMarkup(lineIndex)}">RX ${escapeMarkup(lineIndex + 1)} ${escapeMarkup(name)}</option>`).join('')}</optgroup>` : '')
       // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
       + (this.announcedStreams.length ? `<optgroup label="AES67 / SAP">${this.announcedStreams.map((stream) => `<option value="rxs:${escapeMarkup(stream.id)}">${escapeMarkup(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
       + (mxlListed() ? (this.mxlStreams.length ? `<optgroup label="MXL">${this.mxlStreams.map((stream) => `<option value="rxs:${escapeMarkup(stream.id)}">${escapeMarkup(this.streamName(stream.id) ?? stream.name ?? stream.id)}</option>`).join('')}</optgroup>` : '')
@@ -379,7 +379,7 @@ export abstract class RouterReceivers extends RouterRouting {
       for (const picker of this.container.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${rowIndex}"]`)) {
         if (!fresh || document.activeElement === picker) continue;
         const receiverGroup = picks.length ? `<optgroup label="RECEIVERS">${picks.map((pick) => `<option value="${escapeMarkup(pick.reference)}">RX ${pick.line + 1} ${escapeMarkup(pick.name)}</option>`).join('')}</optgroup>` : '';
-        picker.innerHTML = receiverPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${receiverGroup}`);
+        picker.innerHTML = receiverPickerHtml(all, this.announcedStreams, this.mxlStreams, current, (id) => marks(rowIndex, id)).replace(/<option value="">[^<]*<\/option>/, (firstOption) => firstOption + receiverGroup);
         picker.value = current;
       }
       const st = this.receiverStatus[rowIndex];

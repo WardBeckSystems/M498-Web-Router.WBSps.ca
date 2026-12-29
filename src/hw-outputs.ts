@@ -138,7 +138,7 @@ export class HardwareOutputs {
           <div class="wr-strip-top">
             <span class="wr-strip-tag wr-pill-out">${output.card ? `card ${escapeMarkup(output.card)}` : `HW ${index + 1}`}</span>
             <span class="wr-strip-name">${escapeMarkup(output.card_name ? cardName(output, st.outputs) : shortOut(output))}</span>
-            <span class="wr-hw-led${output.state === 'RUNNING' ? ' on' : ''}" aria-label="${output.state}"></span>
+            <span class="wr-hw-led${output.state === 'RUNNING' ? ' on' : ''}" aria-label="${escapeMarkup(output.state)}"></span>
           </div>
         </div>
       </th>`).join('');
