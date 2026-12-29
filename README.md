@@ -5,8 +5,8 @@
 |---|---|---|---|---|
 | **RX-8 Router Inputs** | THE EIGHT INPUTS OF THE ROUTER | [#routing](https://xtm.wbsps.ca/#routing) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [src](https://github.com/WardBeckSystems/M498-Web-Router.WBSps.ca/tree/main/src) |
 | **MP8 Router Input Meters** | THE LEVELS OF THE EIGHT INPUTS | [#routing](https://xtm.wbsps.ca/#routing) | new; from [M498](https://github.com/WardBeckSystems/MODULES.ROUTING.M498-Stereo-Selector) | [src](https://github.com/WardBeckSystems/M498-Web-Router.WBSps.ca/tree/main/src) |
-| **POD02 Router Output** | ONE OUTPUT: PICK ONE OF EIGHT INPUTS | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/PRODUCTS.PODS/tree/main/POD2) | [wbs-router](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/router/src) |
-| **POD02 Router Meter Output** | ONE INPUT KEY OF THE METER | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/PRODUCTS.PODS/tree/main/POD2) | [src](https://github.com/WardBeckSystems/M498-Web-Router.WBSps.ca/tree/main/src) |
+| **POD02 Router Output** | ONE OUTPUT: PICK ONE OF EIGHT INPUTS | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/POD2.Stereo-Audio-Switcher) | [wbs-router](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/router/src) |
+| **POD02 Router Meter Output** | ONE INPUT KEY OF THE METER | [#routing](https://xtm.wbsps.ca/#routing) | new; from [POD2](https://github.com/WardBeckSystems/POD2.Stereo-Audio-Switcher) | [src](https://github.com/WardBeckSystems/M498-Web-Router.WBSps.ca/tree/main/src) |
 | **S482 Audio Monitor** | ONE STREAM, FOUR PRESETS, A STEREO MIX | [#receivers](https://xtm.wbsps.ca/#receivers) | new module | [wbs-receivers](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/receivers/src) |
 | **AMS-81 Stereo Fold-Down** | TWO CHANNELS OF THE STEREO MIX | [#receivers](https://xtm.wbsps.ca/#receivers) | [AMS8-1](https://github.com/WardBeckSystems/PRODUCTS.AMS/tree/main/AMS8-1) | [wbs-receivers](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/receivers/src) |
 | **TX-8 AES67 Transmitters** | EIGHT NETWORK TRANSMITTERS, ON AND OFF | [#mxl](https://xtm.wbsps.ca/#mxl) | new module | [wbs-aes67](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/main/apps/aes67/src) |
@@ -787,7 +787,7 @@ Crate [`wbs-aes67`](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap/tree/
 | `enum RtspTarget` | What an RTSP URL asks for. |
 | `struct RtspRequest` | One RTSP request: its method, URL and CSeq. |
 | `fn parse_rtsp_request(text: &str) -> Option<RtspRequest>` | Reads the request line and the CSeq of one RTSP request (the headers up to the blank line). |
-| `fn rtsp_target(url: &str) -> Option<RtspTarget>` | Reads the target of rtsp://host:port/by-name/&lt;url-encoded name> or /by-id/&lt;n> (a path alone works too). |
+| `fn rtsp_target(url: &str) -> Option<RtspTarget>` | Reads the target of `rtsp://host:port/by-name/<url-encoded name>` or `/by-id/<n>` (a path alone works too). |
 | `fn rtsp_response(code: u16, reason: &str, cseq: Option<&str>, extra: &str, sdp: Option<&str>) -> String` | Makes an RTSP/1.0 response. |
 | `fn rtsp_reply(text: &str, lookup: impl Fn(&RtspTarget) -> Option<String>) -> String` | Answers one request: OPTIONS, or DESCRIBE of a transmitter. |
 | `fn sdp(tx_id: &str, flow: &str, engine: Engine, name: &str, version: u32, group: Ipv4Addr, channels: usize, sample_rate: u32, frames: usize, refclk: &str, info: &SdpInfo,` | Gives the SDP (RFC 4566 with the AES67 / RFC 7273 clock attributes) of one transmitter. |
