@@ -37,6 +37,7 @@ import { receiverPickerHtml, showMoreStreams, type ReceiverStream } from './rece
 import { ams81Modules, AMS_PAIRS, AMS_PRESETS } from './ams81';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
+import { askText } from '../../src/modules/ask-text';
 
 /** The lines of the RX-8 module. Why: the module shows eight lines. */
 export const RX8 = 8;
@@ -159,14 +160,14 @@ export class Receive8 {
   attach(element: HTMLElement): void {
     this.element = element;
     this.key = '';
-    element.addEventListener('change', (domEvent) => {
+    element.addEventListener('change', async (domEvent) => {
       const target = domEvent.target as HTMLSelectElement;
       if (target.dataset?.rx8Pick === undefined) return;
       const line = +target.dataset.rx8Pick;
       if (target.value === '__more') { showMoreStreams(target, this.choice[line], () => { this.key = ''; this.render(); }); return; }
       if (target.value === '__ip' || target.value === '__sdp') {
         // By hand: one line of text (address : port, or an SDP (Session Description Protocol)), as the large receivers took it.
-        const value = prompt(target.value === '__ip' ? 'Address : port (e.g. 239.1.2.3:5004/8ch/L24)' : 'Paste the SDP', '')?.trim();
+        const value = (await askText(target.value === '__ip' ? 'Address : port (e.g. 239.1.2.3:5004/8ch/L24)' : 'Paste the SDP'))?.trim();
         if (!value) { target.value = this.choice[line]; return; }
         this.choice[line] = value;
       } else this.choice[line] = target.value;

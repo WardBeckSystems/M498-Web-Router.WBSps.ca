@@ -728,7 +728,7 @@ html .wr-rack button.wr-strip-name.wr-btn-open-flow { background: none; padding:
 .wr-hw-src .wr-strip-tag { margin-right: 6px; }
 .wr-hw-out .wr-strip-top { align-items: center; }
 .wr-hw-led { width: 7px; height: 7px; border-radius: 50%; flex: none; background: currentColor; opacity: 0.25; margin-left: auto; }
-.wr-hw-led.on { background: #22c55e; opacity: 1; box-shadow: 0 0 6px #22c55e; }
+.wr-hw-led.on { background: var(--health-nominal, #22c55e); opacity: 1; box-shadow: 0 0 6px #22c55e; }
 .wr-hw-off { padding: 10px 12px; font: 600 0.72rem ui-monospace, monospace; opacity: 0.7; }
 
 /* the receivers' pills: CH 8 Network (the RX lines) and MoIP (the TAP joins the stream into an MXL ring) */
@@ -1551,8 +1551,8 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 .wr-tapface-lamp { display: flex; align-items: center; gap: 6px; cursor: default; }
 .wr-tapface-lamp > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #2a2d31; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7); }
 .wr-tapface-lamp > b { font: 700 0.5rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.04em; color: var(--wbs-ink, #e6eaee); white-space: nowrap; }
-.wr-tapface-lamp.on[data-ink="green"] > i { background: #39ff6e; box-shadow: 0 0 4px 1px rgba(57, 255, 110, 0.7); }
-.wr-tapface-lamp.on[data-ink="yellow"] > i { background: #ffd21f; box-shadow: 0 0 4px 1px rgba(255, 210, 31, 0.7); }
+.wr-tapface-lamp.on[data-ink="green"] > i { background: var(--health-nominal, #39ff6e); box-shadow: 0 0 4px 1px rgba(57, 255, 110, 0.7); }
+.wr-tapface-lamp.on[data-ink="yellow"] > i { background: var(--health-caution, #ffd21f); box-shadow: 0 0 4px 1px rgba(255, 210, 31, 0.7); }
 .wr-tapface .wr-tapface-keys .wbs-key { font-size: 0.5rem; }
 .wr-tapface .wr-tapface-keys .wbs-key[aria-busy="true"] { cursor: progress; opacity: 0.7; }
 .wbs-mod.wr-tapface > .wbs-mod-does { margin-top: auto; }
