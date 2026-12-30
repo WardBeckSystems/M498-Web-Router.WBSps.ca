@@ -183,8 +183,9 @@ export function placeReelTapeSwitcher(container: HTMLElement, daemonUrl: string)
   if (!hardwareOutputs || container.querySelector('section.mc-sa141')) return;
   const slot = document.createElement('section');
   slot.className = 'wbs-mod mc-sa141';
-  slot.dataset.rackUnits = '2';
-  slot.style.setProperty('--rack-units', '2');
+  // Three modules wide (user, 2026-12-30: "it should be 3 MU wide").
+  slot.dataset.rackUnits = '3';
+  slot.style.setProperty('--rack-units', '3');
   slot.setAttribute('aria-label', 'M488 McCURDY SA141 reel tape switcher');
   // the foot is the user's pick (the programme output), so the face names its card itself (tools/build-module-cards.mjs)
   slot.dataset.card = 'McCurdy SA141 Reel Tape Switcher';
