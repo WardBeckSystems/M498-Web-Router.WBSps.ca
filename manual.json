@@ -1,0 +1,888 @@
+{
+  "modules": [
+    {
+      "model": "RX-8",
+      "name": "Router Inputs",
+      "purpose": "The RX-8 holds the eight inputs of the router. Use it to say what feeds each row: a sound card, a browser tab, a test tone or a stream of the network.",
+      "works": "Each row has a red screen with its source, then its meter on the MP8, then one key for each output. CH 1 is the sound card and CH 2 is a browser tab. CH 3 to CH 6 are the four reference tones. CH 7 is the test signal of the Bit Buddy, and CH 8 is a received stream. Each input can also take a stream. A coloured wire runs from a source to the outputs that it feeds.",
+      "controls": [
+        {
+          "name": "Source screens",
+          "where": "In the grid below the head of the module",
+          "does": "Show what feeds each input. Click a screen to pick another source. The list has the sources of that row, the receivers, the AES67 streams and the MXL flows.",
+          "match": [
+            ".wr-in-sel"
+          ]
+        },
+        {
+          "name": "Channel bars",
+          "where": "In the grid below the head of the module",
+          "does": "Show each channel of a stream that has more than two.",
+          "match": [
+            "[data-chbars]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "put a microphone of the sound card into the router",
+          "steps": [
+            "Click the screen of CH 1.",
+            "Pick the sound card input.",
+            "Allow the microphone when the browser asks.",
+            "Speak and look at the first meter.",
+            "Push a key in the first row."
+          ],
+          "result": "The meter moves and the output of that key has your voice."
+        },
+        {
+          "title": "put a network stream on an input",
+          "steps": [
+            "Click the screen of CH 8.",
+            "Pick the stream under AES67 / SAP.",
+            "Look at the meter of the row.",
+            "Push the key of the output that you want."
+          ],
+          "result": "The router sends the stream to that output."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "Only CH 1 and CH 2 are there.",
+          "cause": "The other inputs need the Audio Tap.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        },
+        {
+          "sign": "A row is red.",
+          "cause": "The Tap cannot receive the stream.",
+          "remedy": "Hold the pointer on the row for the reason. Then pick the stream again."
+        },
+        {
+          "sign": "The screen of CH 2 shows Nothing shared.",
+          "cause": "No browser tab is shared.",
+          "remedy": "Click the screen and pick Share a tab…"
+        },
+        {
+          "sign": "The flow that you want is not in the list.",
+          "cause": "The MXL flows are behind one more step.",
+          "remedy": "Pick More at the end of the list, then open the list again."
+        }
+      ],
+      "notes": [
+        "The arrow keys move in the grid, and Enter or the space bar pushes a key."
+      ]
+    },
+    {
+      "model": "MP8",
+      "name": "Router Input Meters",
+      "purpose": "The MP8 has one meter for each input of the router. It shows at a glance which sources have sound, before you put them on an output.",
+      "works": "Each meter always shows its input, also when no output uses it. The black needle is left, the red needle is right and the green needle is the phase between the two. A click on a meter plays that input.",
+      "controls": [
+        {
+          "name": "Input meters",
+          "where": "In the grid below the head of the module",
+          "does": "Show the level of the eight inputs. 0 VU is −18 dBFS. Click a meter to play its input.",
+          "match": [
+            ".wr-in-meter"
+          ]
+        },
+        {
+          "name": "Phase needle",
+          "where": "In the grid below the head of the module",
+          "does": "Is the green needle in each meter. It shows how well left and right agree.",
+          "match": [
+            ".wr-in-meter"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "check a source before you use it",
+          "steps": [
+            "Find the meter in the row of the source.",
+            "Look at the black and the red needle.",
+            "Look at the green needle and compare it with a source that is good.",
+            "Click the meter and listen."
+          ],
+          "result": "You know that the source has sound on the two sides."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "Only one of the two needles moves.",
+          "cause": "The source has sound on one side only.",
+          "remedy": "Look at the cable or the settings of the source."
+        },
+        {
+          "sign": "A meter does not move, but the source plays.",
+          "cause": "The screen beside it shows another source.",
+          "remedy": "Click the source screen on the RX-8 and pick the correct one."
+        },
+        {
+          "sign": "You click a meter and hear nothing.",
+          "cause": "The monitor is muted or its level is down.",
+          "remedy": "Look at the monitor output in MONITORING."
+        }
+      ]
+    },
+    {
+      "model": "POD02",
+      "name": "Router Output",
+      "purpose": "The POD02 is one output of the router. It sends one of the eight inputs to a flow that the Audio Tap makes, for example RTR 1.",
+      "works": "An output takes one input at a time. A key that you push replaces the input that was on. RTR 1 to RTR 12 are free outputs, and each is an MXL flow with its own network transmitter. The X67 outputs have fixed jobs and take only the inputs that fit. A second input can be the backup: it takes over after 3 s of silence, and the first input comes back after 1 s of sound.",
+      "controls": [
+        {
+          "name": "Output meter",
+          "where": "In the grid below the head of the module",
+          "does": "Shows the level that goes out. 0 VU is −18 dBFS.",
+          "match": [
+            ".wr-out-strip"
+          ]
+        },
+        {
+          "name": "OFF",
+          "where": "In the grid below the head of the module",
+          "does": "Takes the input off this output. You can push it only while an input is on.",
+          "match": [
+            ".wr-off-btn"
+          ]
+        },
+        {
+          "name": "Masking tape",
+          "where": "In the grid below the head of the module",
+          "does": "Holds your own words over the meter. Click it to write.",
+          "match": [
+            "[data-mtape]"
+          ]
+        },
+        {
+          "name": "Crosspoint keys",
+          "where": "In the grid below the head of the module",
+          "does": "Put an input on this output. There is one key for each input row, and one key at most is lit.",
+          "match": [
+            ".wr-matrix-btn[data-row]"
+          ]
+        },
+        {
+          "name": "FALL BACK WHEN SILENT",
+          "where": "In the grid below the head of the module",
+          "does": "Is the grey key to the right of each crosspoint. It makes that input the backup of this output.",
+          "match": [
+            ".wr-fb-btn"
+          ]
+        },
+        {
+          "name": "Output name",
+          "where": "At the foot of the module",
+          "does": "Shows the output at the foot, for example RTR 1. Click it to open its transmitter.",
+          "match": [
+            ".wr-out-tagrow"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "send an input to an output",
+          "steps": [
+            "Find the column of the output by its name at the foot.",
+            "Go down to the row of the input.",
+            "Push the key.",
+            "Look at the meter at the top."
+          ],
+          "result": "The key is lit, a wire joins the two and the meter moves."
+        },
+        {
+          "title": "give an important output a backup",
+          "steps": [
+            "Push the key of the main input.",
+            "Push the grey key in the row of the backup input.",
+            "Keep the router on the screen.",
+            "Stop the main input as a test.",
+            "Wait 3 s."
+          ],
+          "result": "The backup goes out. The main input comes back when it has sound for 1 s."
+        },
+        {
+          "title": "take back a wrong push",
+          "steps": [
+            "Look at the line at the foot of the window.",
+            "Push UNDO there, or push Ctrl+Z."
+          ],
+          "result": "The output has the input from before. You can go back 20 changes."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "You push a lit key, and nothing happens.",
+          "cause": "A lit key does not take its input off.",
+          "remedy": "Push OFF to empty the output."
+        },
+        {
+          "sign": "A key is dim and does nothing.",
+          "cause": "This output does not take that input, or it would feed back.",
+          "remedy": "Use one of RTR 1 to RTR 12."
+        },
+        {
+          "sign": "The backup does not come on.",
+          "cause": "The router is not on the screen, or the backup is silent too.",
+          "remedy": "Keep the router on the screen, because the page itself watches the levels. Look at the meter of the backup."
+        },
+        {
+          "sign": "The router outputs are not there.",
+          "cause": "They need the Audio Tap.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    },
+    {
+      "model": "POD02",
+      "name": "Router Meter Output",
+      "purpose": "This POD02 feeds one INPUT key of the main meter. Use it to choose what you see when you push INPUT 1, 2, 3 or 4 on the meter.",
+      "works": "MTR 1 to MTR 4 belong to the four INPUT keys. You put one router input on each of them. The change also works in the other direction: an input that you give to a key of the meter lights here. No sound goes to air from these outputs.",
+      "controls": [
+        {
+          "name": "Output meter",
+          "where": "In the grid below the head of the module",
+          "does": "Shows the level of the input that this key gets. 0 VU is −18 dBFS.",
+          "match": [
+            ".wr-out-strip"
+          ]
+        },
+        {
+          "name": "OFF",
+          "where": "In the grid below the head of the module",
+          "does": "Takes the input off this output. You can push it only while an input is on.",
+          "match": [
+            ".wr-off-btn"
+          ]
+        },
+        {
+          "name": "Masking tape",
+          "where": "In the grid below the head of the module",
+          "does": "Holds your own words over the meter. Click it to write.",
+          "match": [
+            "[data-mtape]"
+          ]
+        },
+        {
+          "name": "Crosspoint keys",
+          "where": "In the grid below the head of the module",
+          "does": "Put an input on this output. There is one key for each input row, and one key at most is lit.",
+          "match": [
+            ".wr-matrix-btn[data-row]"
+          ]
+        },
+        {
+          "name": "FALL BACK WHEN SILENT",
+          "where": "In the grid below the head of the module",
+          "does": "Is the grey key to the right of each crosspoint. It makes that input the backup of this output.",
+          "match": [
+            ".wr-fb-btn"
+          ]
+        },
+        {
+          "name": "Output name",
+          "where": "At the foot of the module",
+          "does": "Shows MTR and the number of the INPUT key.",
+          "match": [
+            ".wr-out-tagrow"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "put a stream on INPUT 3 of the meter",
+          "steps": [
+            "Pick the stream at CH 8 of the RX-8.",
+            "Find the column MTR 3.",
+            "Push the key in the row CH 8.",
+            "Go to the main meter and push INPUT 3."
+          ],
+          "result": "The main meter shows the stream."
+        },
+        {
+          "title": "make an INPUT key empty",
+          "steps": [
+            "Find the column of the key.",
+            "Push OFF above its crosspoints."
+          ],
+          "result": "No key in the column is lit and the INPUT key has no source."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The main meter shows another source.",
+          "cause": "Another INPUT key is on.",
+          "remedy": "Push the INPUT key with the number of this output."
+        },
+        {
+          "sign": "OFF does nothing.",
+          "cause": "The output is already empty.",
+          "remedy": "Push a crosspoint key to give it an input."
+        },
+        {
+          "sign": "The backup does not come on.",
+          "cause": "The router is not on the screen, or the backup is silent too.",
+          "remedy": "Keep the router on the screen, because the page itself watches the levels. Look at the meter of the backup."
+        }
+      ]
+    },
+    {
+      "model": "M488",
+      "name": "McCurdy SA141 Reel Tape Switcher",
+      "purpose": "The M488 picks one source for programme, as the McCurdy SA141 switcher of a radio studio did. The source can be a cartridge machine, a tape, or one of twenty inputs.",
+      "works": "You give a flow to CART., to TAPE and to each position of INPUT SEL. SOURCE SEL. then picks which of the three feeds programme. OUTPUT SEL. sends programme to line 1 or to line 2, and each line is a router output that you pick. TELCO sends the tape to a telephone line in place of programme. A monitor lets you hear programme.",
+      "controls": [
+        {
+          "name": "TELCO",
+          "does": "Sends the TAPE input to the telephone line while it is lit. The TAPE position of SOURCE SEL. is then silent. Click the word TELCO to pick the router output.",
+          "match": [
+            "[data-mc-key=\"telco\"], [data-mc-pick=\"telco\"]"
+          ]
+        },
+        {
+          "name": "INPUT SEL.",
+          "does": "Selects one of 20 inputs. Click the words INPUT SEL. to pick the flow of the position where the knob is.",
+          "match": [
+            "[data-mc-knob=\"input\"], [data-mc-pick=\"channel\"]"
+          ]
+        },
+        {
+          "name": "CART. and TAPE",
+          "does": "Pick the flow of the cartridge machine and of the tape. Click the word.",
+          "match": [
+            "[data-mc-pick=\"cart\"], [data-mc-pick=\"tape\"]"
+          ]
+        },
+        {
+          "name": "SOURCE SEL.",
+          "does": "Selects what feeds programme: INPUT SEL., CART. or TAPE.",
+          "match": [
+            "[data-mc-knob=\"selector\"]"
+          ]
+        },
+        {
+          "name": "Card",
+          "does": "Holds a masking tape for each input position. Click it to write what the source is.",
+          "match": [
+            "[data-mc-card]"
+          ]
+        },
+        {
+          "name": "OUTPUT SEL.",
+          "does": "Selects the line: 1, OFF or 2. The key steps through them, and a click on a number goes there at once. It starts at OFF.",
+          "match": [
+            "[data-mc-key=\"line\"], [data-mc-line]"
+          ]
+        },
+        {
+          "name": "PGM GAIN",
+          "does": "Sets the gain of programme from −20 to +10 dB. It starts at 0 dB.",
+          "match": [
+            "[data-mc-knob=\"programme\"]"
+          ]
+        },
+        {
+          "name": "MON. GAIN",
+          "does": "Sets the level of the monitor, up to +6 dB. Fully to the left it is off.",
+          "match": [
+            "[data-mc-knob=\"monitor\"]"
+          ]
+        },
+        {
+          "name": "HDST",
+          "does": "Is the headphone jack. Click it to plug the headphones in or out.",
+          "match": [
+            "[data-mc-jack]"
+          ]
+        },
+        {
+          "name": "OFF / ON",
+          "does": "Is the power switch. At OFF the switcher sends nothing and the monitor is silent.",
+          "match": [
+            "[data-mc-power]"
+          ]
+        },
+        {
+          "name": "Pilot lamp",
+          "does": "Lights while the power is on.",
+          "match": [
+            ".mc-sa-lamp"
+          ]
+        },
+        {
+          "name": "Line output",
+          "does": "Shows the line and its router output at the foot, for example 1 → RTR 5. Click it to pick the output. It starts at NONE.",
+          "match": [
+            "[data-mc-output]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "play a source to programme",
+          "steps": [
+            "Turn INPUT SEL. to a free position.",
+            "Click the words INPUT SEL. and pick the flow.",
+            "Click the card and write the name of the source.",
+            "Click the foot and pick a router output that nobody uses.",
+            "Turn SOURCE SEL. to INPUT SEL.",
+            "Click 1 at OUTPUT SEL."
+          ],
+          "result": "The router output has the source. PGM GAIN changes its level."
+        },
+        {
+          "title": "hear programme before it goes out",
+          "steps": [
+            "Click OFF at OUTPUT SEL.",
+            "Turn SOURCE SEL. to the source.",
+            "Turn MON. GAIN up slowly.",
+            "Click HDST if you want to use headphones."
+          ],
+          "result": "You hear the source and the line stays silent."
+        },
+        {
+          "title": "send a tape down the telephone line",
+          "steps": [
+            "Click TAPE and pick the flow of the tape.",
+            "Click the word TELCO and pick a router output.",
+            "Push the TELCO key until it is lit.",
+            "Push the key again at the end."
+          ],
+          "result": "The telephone line has the tape and programme does not."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "Programme is silent with SOURCE SEL. at TAPE.",
+          "cause": "TELCO is lit, so the tape goes to the telephone line.",
+          "remedy": "Push TELCO again."
+        },
+        {
+          "sign": "The monitor plays, but the line is silent.",
+          "cause": "OUTPUT SEL. is at OFF, or the line has no router output.",
+          "remedy": "Click 1 or 2, then pick an output at the foot."
+        },
+        {
+          "sign": "The monitor is silent after you load the page.",
+          "cause": "The browser gives no sound before you touch a control.",
+          "remedy": "Turn MON. GAIN or click HDST."
+        },
+        {
+          "sign": "PGM GAIN changes the monitor but not the line.",
+          "cause": "The router of an old Audio Tap has no gain.",
+          "remedy": "Install the newest Audio Tap."
+        }
+      ],
+      "notes": [
+        "This browser keeps the settings of the panel."
+      ]
+    },
+    {
+      "model": "S482",
+      "name": "Audio Monitor",
+      "purpose": "The S482 receives one stream of up to eight channels and makes a stereo mix of it. Use it to listen to a surround programme, or to bring a network stream into the console.",
+      "works": "The Audio Tap receives the stream and folds it to left and right with the AMS-81 beside this module. The stereo mix is a flow and also goes out on the network. Four presets keep the stream with all its faders, pans and CH ON keys. There are sixteen monitors, RX 1 to RX 16. When you pick a stream, the monitor starts at once.",
+      "controls": [
+        {
+          "name": "Stream screen",
+          "does": "Shows the stream in red. Click it to pick one. You can also type an address and a port, or paste an SDP (Session Description Protocol, a text that describes a stream).",
+          "match": [
+            "RX 1 stream",
+            "[data-rx8-pick]"
+          ]
+        },
+        {
+          "name": "Name screen",
+          "does": "Shows your name for the stream in yellow, 8 characters at most. The router and the lists use this name. Click it to write.",
+          "match": [
+            "[data-rx8-alias]"
+          ]
+        },
+        {
+          "name": "Audio flux capacitor",
+          "does": "Draws the sound of the eight channels in a circle. The pairs 1/2, 3/4, 5/6 and 7/8 are a quarter turn apart.",
+          "match": [
+            "[data-rx-eye]"
+          ]
+        },
+        {
+          "name": "A, B, C and D",
+          "does": "Are the presets. A tap brings a preset back. A hold of 0.7 s stores the stream, the faders, the pans and the CH ON keys.",
+          "match": [
+            ".wr-ams-preset"
+          ]
+        },
+        {
+          "name": "Lo/Ro",
+          "does": "Selects a fixed stereo fold-down. The faders are then dark.",
+          "match": [
+            "[data-ams-sel=\"LoRo\"]"
+          ]
+        },
+        {
+          "name": "1/2, 3/4, 5/6 and 7/8",
+          "does": "Select one pair of channels to hear alone.",
+          "match": [
+            ".wr-ams-pairkeys .wr-ams-btn"
+          ]
+        },
+        {
+          "name": "CH 8",
+          "does": "Puts this monitor on input CH 8 of the router. Push it again to take it off. One monitor at a time can be there.",
+          "match": [
+            "[data-rx8-ams]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "listen to a stream and store the mix",
+          "steps": [
+            "Click the stream screen and pick the stream.",
+            "Click the yellow screen and write a short name.",
+            "Push A.",
+            "Push CH ON on the AMS-81 for the channels that you want.",
+            "Set the faders and the pans.",
+            "Hold A until it flashes."
+          ],
+          "result": "Preset A brings back the stream and the whole mix at any time."
+        },
+        {
+          "title": "send the stream to an output of the router",
+          "steps": [
+            "Pick the stream.",
+            "Push CH 8.",
+            "Go to the router.",
+            "Push a key in the row CH 8."
+          ],
+          "result": "The output has the stereo mix of this monitor."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The stream screen has no streams.",
+          "cause": "The Audio Tap does not run, or no sender announces a stream.",
+          "remedy": "Start the Audio Tap. Then use Address : port… or Paste an SDP… in the list."
+        },
+        {
+          "sign": "The yellow screen blinks with an alarm.",
+          "cause": "The Tap cannot receive the stream.",
+          "remedy": "Hold the pointer on the screen for the reason. Then pick the stream again."
+        },
+        {
+          "sign": "A preset brings back another stream.",
+          "cause": "A preset also stores the stream.",
+          "remedy": "Pick the correct stream and hold the preset key to store it again."
+        },
+        {
+          "sign": "CH 8 does nothing.",
+          "cause": "No stream is picked.",
+          "remedy": "Pick a stream first."
+        }
+      ]
+    },
+    {
+      "model": "AMS-81",
+      "name": "Stereo Fold-Down",
+      "purpose": "The AMS-81 mixes the channels of the S482 beside it to stereo. Each module has two channels, and four modules make the eight channels of one stream.",
+      "works": "Each channel has a knob for its place between left and right, a fader for its level and a CH ON key. The faders change the preset that plays, and nothing is stored until you hold the preset key on the S482. When a pair key is on, only the two faders of that pair work. At Lo/Ro all faders are dark, because the mix is fixed.",
+      "controls": [
+        {
+          "name": "Pan",
+          "does": "Sets the place of the channel, from L to R. A double-click sets the centre.",
+          "match": [
+            "[data-mix=\"pan\"]"
+          ]
+        },
+        {
+          "name": "Fader",
+          "does": "Sets the level. The scale starts at 0 at the top, 15 is unity gain, and ∞ at the bottom is off. A double-click sets 15. The number above it shows the value.",
+          "match": [
+            "[data-mix=\"lvl\"]"
+          ]
+        },
+        {
+          "name": "Channel meter",
+          "does": "Shows the level of the channel before the fader.",
+          "match": [
+            ".wr-mix-meter"
+          ]
+        },
+        {
+          "name": "CH ON",
+          "does": "Lets the channel into the mix while it is lit. The fader and the pan keep their place when you turn it off.",
+          "match": [
+            "[data-mix-on]"
+          ]
+        },
+        {
+          "name": "Channel name",
+          "does": "Shows the name from the stream, or the loudspeaker of a surround stream, or CH and the number.",
+          "match": [
+            ".wr-mix-n"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "fold a surround programme to stereo",
+          "steps": [
+            "Pick the stream on the S482 and push A.",
+            "Push CH ON for left, right, centre and the two surround channels.",
+            "Double-click each fader to set 15.",
+            "Turn the pan of left to L and of right to R.",
+            "Leave the centre channel at 0.",
+            "Turn the left surround to L and the right surround to R.",
+            "Hold A on the S482 to store the mix."
+          ],
+          "result": "The stereo mix has all five channels, each on its correct side."
+        },
+        {
+          "title": "find a channel with a fault",
+          "steps": [
+            "Look at the meters of the eight channels.",
+            "Push CH ON off for all channels.",
+            "Push CH ON for one channel at a time and listen."
+          ],
+          "result": "You hear each channel alone and know which one is bad."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The faders are dark and do not move.",
+          "cause": "Lo/Ro is on, or the stream has fewer channels.",
+          "remedy": "Push A on the S482."
+        },
+        {
+          "sign": "Only two faders work.",
+          "cause": "A pair key is on.",
+          "remedy": "Push a preset key, for example A."
+        },
+        {
+          "sign": "The mix is too loud.",
+          "cause": "Many channels add up at unity gain.",
+          "remedy": "Pull the faders down by the same amount."
+        }
+      ]
+    },
+    {
+      "model": "TX-8",
+      "name": "AES67 Transmitters",
+      "purpose": "The TX-8 turns the network transmitters of the Audio Tap on and off. AES67 is a standard for sound over a network. One module has eight transmitters.",
+      "works": "Each line is one transmitter, with its name on a red screen and a key. The line turns green when the transmitter sends. The module asks the Tap once each second, so it also shows what another person switched. When there are more than eight transmitters, more TX-8 modules come.",
+      "controls": [
+        {
+          "name": "Transmitter lines",
+          "does": "Show the name of each transmitter. Push a line to send, and push it again to stop. A green line sends. A yellow alarm is a fault.",
+          "match": [
+            "[data-tx8-line]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "put a flow on the network",
+          "steps": [
+            "Find the line with the name of the flow.",
+            "Push its key.",
+            "Wait until the line is green.",
+            "Pick the stream on the receiver."
+          ],
+          "result": "The receiver has the sound."
+        },
+        {
+          "title": "take everything off the network",
+          "steps": [
+            "Look for green lines on each TX-8.",
+            "Push each green line.",
+            "Wait until it is red again."
+          ],
+          "result": "No line is green and the Tap sends nothing from here."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A line shows REFUSED.",
+          "cause": "The install profile of the Tap does not let it transmit.",
+          "remedy": "Go to PROFILE in SETTINGS. FULL and LAB permit it, but ask your engineer first."
+        },
+        {
+          "sign": "A line is green, but the receiver has no sound.",
+          "cause": "The flow is silent, or the network does not pass multicast.",
+          "remedy": "Look at the meter of the flow. Then ask the network engineer."
+        },
+        {
+          "sign": "All lines are dark and the keys do nothing.",
+          "cause": "The Audio Tap does not answer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    },
+    {
+      "model": "M498",
+      "name": "Sound Server",
+      "purpose": "This module shows if the Audio Tap can use the sound of the computer. The sound server is the program that shares the sound cards between all programs.",
+      "works": "The sound server accepts a limited number of programs, which are called clients. The screen shows how many are in use and how many are possible. When the server is full, a new program gets no sound. The module only shows the state and asks for it every 5 s.",
+      "controls": [
+        {
+          "name": "Screen",
+          "does": "Shows CLIENTS with the number in use and the limit, for example 23/64. NO SOUND in yellow is a fault.",
+          "match": [
+            "[data-sound-screen]"
+          ]
+        },
+        {
+          "name": "CONNECTED",
+          "does": "Lights green while the Tap has a connection to the sound server.",
+          "match": [
+            "[data-sound-lamp=\"connected\"]"
+          ]
+        },
+        {
+          "name": "NEAR LIMIT",
+          "does": "Lights yellow when almost all clients are in use.",
+          "match": [
+            "[data-sound-lamp=\"near\"]"
+          ]
+        },
+        {
+          "name": "OTHER TAPS",
+          "does": "Lights yellow when another Audio Tap also runs.",
+          "match": [
+            "[data-sound-lamp=\"others\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "check the sound before a show",
+          "steps": [
+            "Make sure that CONNECTED is green.",
+            "Read the two numbers on the screen.",
+            "Make sure that NEAR LIMIT and OTHER TAPS are dark."
+          ],
+          "result": "The Tap has sound and there is room for more programs."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The screen shows NO SOUND.",
+          "cause": "The Tap cannot connect to the sound server, or the server is almost full.",
+          "remedy": "Hold the pointer on the screen for the reason. Then do what the NO SOUND message of the console tells you."
+        },
+        {
+          "sign": "OTHER TAPS is lit.",
+          "cause": "An old Audio Tap still runs and uses clients.",
+          "remedy": "Stop the old one. Hold the pointer on the lamp to see how many there are."
+        },
+        {
+          "sign": "A screen shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    },
+    {
+      "model": "M498",
+      "name": "Install Profile",
+      "purpose": "This module sets what the Audio Tap may do on the network. Use it to keep a computer quiet on a network that is not yours, or to let it send.",
+      "works": "LISTEN only takes streams from the network. LOCAL does not use streams of the network at all. FULL takes, sends and announces them, and LAB does the same for a test laboratory. The lamps show what the profile permits now. The Tap accepts a change only from the computer where it runs. A page from the internet asks you to confirm on the own page of the Tap.",
+      "controls": [
+        {
+          "name": "Screen",
+          "does": "Shows the profile and the version of the Tap. A yellow alarm tells you about a fault.",
+          "match": [
+            "[data-profile-screen]"
+          ]
+        },
+        {
+          "name": "RECEIVE",
+          "does": "Lights green when the Tap may take streams from the network.",
+          "match": [
+            "[data-profile-lamp=\"receive\"]"
+          ]
+        },
+        {
+          "name": "TRANSMIT",
+          "does": "Lights green when the Tap may send streams.",
+          "match": [
+            "[data-profile-lamp=\"transmit\"]"
+          ]
+        },
+        {
+          "name": "ANNOUNCE",
+          "does": "Lights green when the Tap may tell the network about its streams.",
+          "match": [
+            "[data-profile-lamp=\"announce\"]"
+          ]
+        },
+        {
+          "name": "LOOPBACK",
+          "does": "Lights yellow when the Tap answers this computer only.",
+          "match": [
+            "[data-profile-lamp=\"loopback\"]"
+          ]
+        },
+        {
+          "name": "TEST MODE",
+          "does": "Lights green when the test transmitters may go on the network.",
+          "match": [
+            "[data-profile-lamp=\"test\"]"
+          ]
+        },
+        {
+          "name": "LISTEN, LOCAL, FULL and LAB",
+          "does": "Select the profile. The key of the profile in use is lit.",
+          "match": [
+            "[data-profile-key]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "let the Tap send to the network",
+          "steps": [
+            "Ask the network engineer if this computer may send.",
+            "Push FULL.",
+            "Read the screen.",
+            "Start the Tap again if the screen shows RESTART TAP.",
+            "Look at TRANSMIT."
+          ],
+          "result": "TRANSMIT is green and the transmitters can work."
+        },
+        {
+          "title": "find out why a transmitter is refused",
+          "steps": [
+            "Read the profile on the screen.",
+            "Look at TRANSMIT.",
+            "Push FULL, if your engineer permits it."
+          ],
+          "result": "TRANSMIT is green, and the transmitter starts when you push it again."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The screen shows REFUSED.",
+          "cause": "You are not at the computer where the Tap runs, or the Tap did not accept the change.",
+          "remedy": "Go to that computer and push the key there."
+        },
+        {
+          "sign": "The screen shows RESTART TAP.",
+          "cause": "A part of the new profile works only after a new start.",
+          "remedy": "Stop the Audio Tap and start it again."
+        },
+        {
+          "sign": "The screen shows VERSION.",
+          "cause": "The console and the Tap are from different versions.",
+          "remedy": "Load the page again, or install the newest Tap."
+        },
+        {
+          "sign": "A screen shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    }
+  ]
+}

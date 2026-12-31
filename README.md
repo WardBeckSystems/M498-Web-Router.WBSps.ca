@@ -29,6 +29,500 @@ speakers remain (the other rows and columns are hidden). X67-2 / -3 take only a 
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.
 HW 1 and HW 2 have no grid column: their M475As (Monitoring bucket, `monitorLinks()`) choose the input.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+- RX-8 Router Inputs
+- MP8 Router Input Meters
+- POD02 Router Output
+- POD02 Router Meter Output
+- M488 McCurdy SA141 Reel Tape Switcher
+- S482 Audio Monitor
+- AMS-81 Stereo Fold-Down
+- TX-8 AES67 Transmitters
+- M498 Sound Server
+- M498 Install Profile
+
+### RX-8 Router Inputs
+
+#### What it is for
+
+The RX-8 holds the eight inputs of the router. Use it to say what feeds each row: a sound card, a browser tab, a test tone or a stream of the network.
+
+#### How it works
+
+Each row has a red screen with its source, then its meter on the MP8, then one key for each output. CH 1 is the sound card and CH 2 is a browser tab. CH 3 to CH 6 are the four reference tones. CH 7 is the test signal of the Bit Buddy, and CH 8 is a received stream. Each input can also take a stream. A coloured wire runs from a source to the outputs that it feeds.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Source screens** | In the grid below the head of the module. Show what feeds each input. Click a screen to pick another source. The list has the sources of that row, the receivers, the AES67 streams and the MXL flows. |
+| 2 | **Channel bars** | In the grid below the head of the module. Show each channel of a stream that has more than two. |
+
+#### How to put a microphone of the sound card into the router
+
+1. Click the screen of CH 1.
+2. Pick the sound card input.
+3. Allow the microphone when the browser asks.
+4. Speak and look at the first meter.
+5. Push a key in the first row.
+
+**Result:** The meter moves and the output of that key has your voice.
+
+#### How to put a network stream on an input
+
+1. Click the screen of CH 8.
+2. Pick the stream under AES67 / SAP.
+3. Look at the meter of the row.
+4. Push the key of the output that you want.
+
+**Result:** The router sends the stream to that output.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| Only CH 1 and CH 2 are there. | The other inputs need the Audio Tap. | Start the Ward-Beck Audio Tap. |
+| A row is red. | The Tap cannot receive the stream. | Hold the pointer on the row for the reason. Then pick the stream again. |
+| The screen of CH 2 shows Nothing shared. | No browser tab is shared. | Click the screen and pick Share a tab… |
+| The flow that you want is not in the list. | The MXL flows are behind one more step. | Pick More at the end of the list, then open the list again. |
+
+#### Good to know
+
+- The arrow keys move in the grid, and Enter or the space bar pushes a key.
+
+### MP8 Router Input Meters
+
+#### What it is for
+
+The MP8 has one meter for each input of the router. It shows at a glance which sources have sound, before you put them on an output.
+
+#### How it works
+
+Each meter always shows its input, also when no output uses it. The black needle is left, the red needle is right and the green needle is the phase between the two. A click on a meter plays that input.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Input meters** | In the grid below the head of the module. Show the level of the eight inputs. 0 VU is −18 dBFS. Click a meter to play its input. |
+| 2 | **Phase needle** | In the grid below the head of the module. Is the green needle in each meter. It shows how well left and right agree. |
+
+#### How to check a source before you use it
+
+1. Find the meter in the row of the source.
+2. Look at the black and the red needle.
+3. Look at the green needle and compare it with a source that is good.
+4. Click the meter and listen.
+
+**Result:** You know that the source has sound on the two sides.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| Only one of the two needles moves. | The source has sound on one side only. | Look at the cable or the settings of the source. |
+| A meter does not move, but the source plays. | The screen beside it shows another source. | Click the source screen on the RX-8 and pick the correct one. |
+| You click a meter and hear nothing. | The monitor is muted or its level is down. | Look at the monitor output in MONITORING. |
+
+### POD02 Router Output
+
+#### What it is for
+
+The POD02 is one output of the router. It sends one of the eight inputs to a flow that the Audio Tap makes, for example RTR 1.
+
+#### How it works
+
+An output takes one input at a time. A key that you push replaces the input that was on. RTR 1 to RTR 12 are free outputs, and each is an MXL flow with its own network transmitter. The X67 outputs have fixed jobs and take only the inputs that fit. A second input can be the backup: it takes over after 3 s of silence, and the first input comes back after 1 s of sound.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Output meter** | In the grid below the head of the module. Shows the level that goes out. 0 VU is −18 dBFS. |
+| 2 | **OFF** | In the grid below the head of the module. Takes the input off this output. You can push it only while an input is on. |
+| 3 | **Masking tape** | In the grid below the head of the module. Holds your own words over the meter. Click it to write. |
+| 4 | **Crosspoint keys** | In the grid below the head of the module. Put an input on this output. There is one key for each input row, and one key at most is lit. |
+| 5 | **FALL BACK WHEN SILENT** | In the grid below the head of the module. Is the grey key to the right of each crosspoint. It makes that input the backup of this output. |
+| 6 | **Output name** | At the foot of the module. Shows the output at the foot, for example RTR 1. Click it to open its transmitter. |
+
+#### How to send an input to an output
+
+1. Find the column of the output by its name at the foot.
+2. Go down to the row of the input.
+3. Push the key.
+4. Look at the meter at the top.
+
+**Result:** The key is lit, a wire joins the two and the meter moves.
+
+#### How to give an important output a backup
+
+1. Push the key of the main input.
+2. Push the grey key in the row of the backup input.
+3. Keep the router on the screen.
+4. Stop the main input as a test.
+5. Wait 3 s.
+
+**Result:** The backup goes out. The main input comes back when it has sound for 1 s.
+
+#### How to take back a wrong push
+
+1. Look at the line at the foot of the window.
+2. Push UNDO there, or push Ctrl+Z.
+
+**Result:** The output has the input from before. You can go back 20 changes.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| You push a lit key, and nothing happens. | A lit key does not take its input off. | Push OFF to empty the output. |
+| A key is dim and does nothing. | This output does not take that input, or it would feed back. | Use one of RTR 1 to RTR 12. |
+| The backup does not come on. | The router is not on the screen, or the backup is silent too. | Keep the router on the screen, because the page itself watches the levels. Look at the meter of the backup. |
+| The router outputs are not there. | They need the Audio Tap. | Start the Ward-Beck Audio Tap. |
+
+### POD02 Router Meter Output
+
+#### What it is for
+
+This POD02 feeds one INPUT key of the main meter. Use it to choose what you see when you push INPUT 1, 2, 3 or 4 on the meter.
+
+#### How it works
+
+MTR 1 to MTR 4 belong to the four INPUT keys. You put one router input on each of them. The change also works in the other direction: an input that you give to a key of the meter lights here. No sound goes to air from these outputs.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Output meter** | In the grid below the head of the module. Shows the level of the input that this key gets. 0 VU is −18 dBFS. |
+| 2 | **OFF** | In the grid below the head of the module. Takes the input off this output. You can push it only while an input is on. |
+| 3 | **Masking tape** | In the grid below the head of the module. Holds your own words over the meter. Click it to write. |
+| 4 | **Crosspoint keys** | In the grid below the head of the module. Put an input on this output. There is one key for each input row, and one key at most is lit. |
+| 5 | **FALL BACK WHEN SILENT** | In the grid below the head of the module. Is the grey key to the right of each crosspoint. It makes that input the backup of this output. |
+| 6 | **Output name** | At the foot of the module. Shows MTR and the number of the INPUT key. |
+
+#### How to put a stream on INPUT 3 of the meter
+
+1. Pick the stream at CH 8 of the RX-8.
+2. Find the column MTR 3.
+3. Push the key in the row CH 8.
+4. Go to the main meter and push INPUT 3.
+
+**Result:** The main meter shows the stream.
+
+#### How to make an INPUT key empty
+
+1. Find the column of the key.
+2. Push OFF above its crosspoints.
+
+**Result:** No key in the column is lit and the INPUT key has no source.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The main meter shows another source. | Another INPUT key is on. | Push the INPUT key with the number of this output. |
+| OFF does nothing. | The output is already empty. | Push a crosspoint key to give it an input. |
+| The backup does not come on. | The router is not on the screen, or the backup is silent too. | Keep the router on the screen, because the page itself watches the levels. Look at the meter of the backup. |
+
+### M488 McCurdy SA141 Reel Tape Switcher
+
+#### What it is for
+
+The M488 picks one source for programme, as the McCurdy SA141 switcher of a radio studio did. The source can be a cartridge machine, a tape, or one of twenty inputs.
+
+#### How it works
+
+You give a flow to CART., to TAPE and to each position of INPUT SEL. SOURCE SEL. then picks which of the three feeds programme. OUTPUT SEL. sends programme to line 1 or to line 2, and each line is a router output that you pick. TELCO sends the tape to a telephone line in place of programme. A monitor lets you hear programme.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **TELCO** | Sends the TAPE input to the telephone line while it is lit. The TAPE position of SOURCE SEL. is then silent. Click the word TELCO to pick the router output. |
+| 2 | **INPUT SEL.** | Selects one of 20 inputs. Click the words INPUT SEL. to pick the flow of the position where the knob is. |
+| 3 | **CART. and TAPE** | Pick the flow of the cartridge machine and of the tape. Click the word. |
+| 4 | **SOURCE SEL.** | Selects what feeds programme: INPUT SEL., CART. or TAPE. |
+| 5 | **Card** | Holds a masking tape for each input position. Click it to write what the source is. |
+| 6 | **OUTPUT SEL.** | Selects the line: 1, OFF or 2. The key steps through them, and a click on a number goes there at once. It starts at OFF. |
+| 7 | **PGM GAIN** | Sets the gain of programme from −20 to +10 dB. It starts at 0 dB. |
+| 8 | **MON. GAIN** | Sets the level of the monitor, up to +6 dB. Fully to the left it is off. |
+| 9 | **HDST** | Is the headphone jack. Click it to plug the headphones in or out. |
+| 10 | **OFF / ON** | Is the power switch. At OFF the switcher sends nothing and the monitor is silent. |
+| 11 | **Pilot lamp** | Lights while the power is on. |
+| 12 | **Line output** | Shows the line and its router output at the foot, for example 1 → RTR 5. Click it to pick the output. It starts at NONE. |
+
+#### How to play a source to programme
+
+1. Turn INPUT SEL. to a free position.
+2. Click the words INPUT SEL. and pick the flow.
+3. Click the card and write the name of the source.
+4. Click the foot and pick a router output that nobody uses.
+5. Turn SOURCE SEL. to INPUT SEL.
+6. Click 1 at OUTPUT SEL.
+
+**Result:** The router output has the source. PGM GAIN changes its level.
+
+#### How to hear programme before it goes out
+
+1. Click OFF at OUTPUT SEL.
+2. Turn SOURCE SEL. to the source.
+3. Turn MON. GAIN up slowly.
+4. Click HDST if you want to use headphones.
+
+**Result:** You hear the source and the line stays silent.
+
+#### How to send a tape down the telephone line
+
+1. Click TAPE and pick the flow of the tape.
+2. Click the word TELCO and pick a router output.
+3. Push the TELCO key until it is lit.
+4. Push the key again at the end.
+
+**Result:** The telephone line has the tape and programme does not.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| Programme is silent with SOURCE SEL. at TAPE. | TELCO is lit, so the tape goes to the telephone line. | Push TELCO again. |
+| The monitor plays, but the line is silent. | OUTPUT SEL. is at OFF, or the line has no router output. | Click 1 or 2, then pick an output at the foot. |
+| The monitor is silent after you load the page. | The browser gives no sound before you touch a control. | Turn MON. GAIN or click HDST. |
+| PGM GAIN changes the monitor but not the line. | The router of an old Audio Tap has no gain. | Install the newest Audio Tap. |
+
+#### Good to know
+
+- This browser keeps the settings of the panel.
+
+### S482 Audio Monitor
+
+#### What it is for
+
+The S482 receives one stream of up to eight channels and makes a stereo mix of it. Use it to listen to a surround programme, or to bring a network stream into the console.
+
+#### How it works
+
+The Audio Tap receives the stream and folds it to left and right with the AMS-81 beside this module. The stereo mix is a flow and also goes out on the network. Four presets keep the stream with all its faders, pans and CH ON keys. There are sixteen monitors, RX 1 to RX 16. When you pick a stream, the monitor starts at once.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Stream screen** | Shows the stream in red. Click it to pick one. You can also type an address and a port, or paste an SDP (Session Description Protocol, a text that describes a stream). |
+| 2 | **Name screen** | Shows your name for the stream in yellow, 8 characters at most. The router and the lists use this name. Click it to write. |
+| 3 | **Audio flux capacitor** | Draws the sound of the eight channels in a circle. The pairs 1/2, 3/4, 5/6 and 7/8 are a quarter turn apart. |
+| 4 | **A, B, C and D** | Are the presets. A tap brings a preset back. A hold of 0.7 s stores the stream, the faders, the pans and the CH ON keys. |
+| 5 | **Lo/Ro** | Selects a fixed stereo fold-down. The faders are then dark. |
+| 6 | **1/2, 3/4, 5/6 and 7/8** | Select one pair of channels to hear alone. |
+| 7 | **CH 8** | Puts this monitor on input CH 8 of the router. Push it again to take it off. One monitor at a time can be there. |
+
+#### How to listen to a stream and store the mix
+
+1. Click the stream screen and pick the stream.
+2. Click the yellow screen and write a short name.
+3. Push A.
+4. Push CH ON on the AMS-81 for the channels that you want.
+5. Set the faders and the pans.
+6. Hold A until it flashes.
+
+**Result:** Preset A brings back the stream and the whole mix at any time.
+
+#### How to send the stream to an output of the router
+
+1. Pick the stream.
+2. Push CH 8.
+3. Go to the router.
+4. Push a key in the row CH 8.
+
+**Result:** The output has the stereo mix of this monitor.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The stream screen has no streams. | The Audio Tap does not run, or no sender announces a stream. | Start the Audio Tap. Then use Address : port… or Paste an SDP… in the list. |
+| The yellow screen blinks with an alarm. | The Tap cannot receive the stream. | Hold the pointer on the screen for the reason. Then pick the stream again. |
+| A preset brings back another stream. | A preset also stores the stream. | Pick the correct stream and hold the preset key to store it again. |
+| CH 8 does nothing. | No stream is picked. | Pick a stream first. |
+
+### AMS-81 Stereo Fold-Down
+
+#### What it is for
+
+The AMS-81 mixes the channels of the S482 beside it to stereo. Each module has two channels, and four modules make the eight channels of one stream.
+
+#### How it works
+
+Each channel has a knob for its place between left and right, a fader for its level and a CH ON key. The faders change the preset that plays, and nothing is stored until you hold the preset key on the S482. When a pair key is on, only the two faders of that pair work. At Lo/Ro all faders are dark, because the mix is fixed.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Pan** | Sets the place of the channel, from L to R. A double-click sets the centre. |
+| 2 | **Fader** | Sets the level. The scale starts at 0 at the top, 15 is unity gain, and ∞ at the bottom is off. A double-click sets 15. The number above it shows the value. |
+| 3 | **Channel meter** | Shows the level of the channel before the fader. |
+| 4 | **CH ON** | Lets the channel into the mix while it is lit. The fader and the pan keep their place when you turn it off. |
+| 5 | **Channel name** | Shows the name from the stream, or the loudspeaker of a surround stream, or CH and the number. |
+
+#### How to fold a surround programme to stereo
+
+1. Pick the stream on the S482 and push A.
+2. Push CH ON for left, right, centre and the two surround channels.
+3. Double-click each fader to set 15.
+4. Turn the pan of left to L and of right to R.
+5. Leave the centre channel at 0.
+6. Turn the left surround to L and the right surround to R.
+7. Hold A on the S482 to store the mix.
+
+**Result:** The stereo mix has all five channels, each on its correct side.
+
+#### How to find a channel with a fault
+
+1. Look at the meters of the eight channels.
+2. Push CH ON off for all channels.
+3. Push CH ON for one channel at a time and listen.
+
+**Result:** You hear each channel alone and know which one is bad.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The faders are dark and do not move. | Lo/Ro is on, or the stream has fewer channels. | Push A on the S482. |
+| Only two faders work. | A pair key is on. | Push a preset key, for example A. |
+| The mix is too loud. | Many channels add up at unity gain. | Pull the faders down by the same amount. |
+
+### TX-8 AES67 Transmitters
+
+#### What it is for
+
+The TX-8 turns the network transmitters of the Audio Tap on and off. AES67 is a standard for sound over a network. One module has eight transmitters.
+
+#### How it works
+
+Each line is one transmitter, with its name on a red screen and a key. The line turns green when the transmitter sends. The module asks the Tap once each second, so it also shows what another person switched. When there are more than eight transmitters, more TX-8 modules come.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Transmitter lines** | Show the name of each transmitter. Push a line to send, and push it again to stop. A green line sends. A yellow alarm is a fault. |
+
+#### How to put a flow on the network
+
+1. Find the line with the name of the flow.
+2. Push its key.
+3. Wait until the line is green.
+4. Pick the stream on the receiver.
+
+**Result:** The receiver has the sound.
+
+#### How to take everything off the network
+
+1. Look for green lines on each TX-8.
+2. Push each green line.
+3. Wait until it is red again.
+
+**Result:** No line is green and the Tap sends nothing from here.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A line shows REFUSED. | The install profile of the Tap does not let it transmit. | Go to PROFILE in SETTINGS. FULL and LAB permit it, but ask your engineer first. |
+| A line is green, but the receiver has no sound. | The flow is silent, or the network does not pass multicast. | Look at the meter of the flow. Then ask the network engineer. |
+| All lines are dark and the keys do nothing. | The Audio Tap does not answer. | Start the Ward-Beck Audio Tap. |
+
+### M498 Sound Server
+
+#### What it is for
+
+This module shows if the Audio Tap can use the sound of the computer. The sound server is the program that shares the sound cards between all programs.
+
+#### How it works
+
+The sound server accepts a limited number of programs, which are called clients. The screen shows how many are in use and how many are possible. When the server is full, a new program gets no sound. The module only shows the state and asks for it every 5 s.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Screen** | Shows CLIENTS with the number in use and the limit, for example 23/64. NO SOUND in yellow is a fault. |
+| 2 | **CONNECTED** | Lights green while the Tap has a connection to the sound server. |
+| 3 | **NEAR LIMIT** | Lights yellow when almost all clients are in use. |
+| 4 | **OTHER TAPS** | Lights yellow when another Audio Tap also runs. |
+
+#### How to check the sound before a show
+
+1. Make sure that CONNECTED is green.
+2. Read the two numbers on the screen.
+3. Make sure that NEAR LIMIT and OTHER TAPS are dark.
+
+**Result:** The Tap has sound and there is room for more programs.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The screen shows NO SOUND. | The Tap cannot connect to the sound server, or the server is almost full. | Hold the pointer on the screen for the reason. Then do what the NO SOUND message of the console tells you. |
+| OTHER TAPS is lit. | An old Audio Tap still runs and uses clients. | Stop the old one. Hold the pointer on the lamp to see how many there are. |
+| A screen shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+### M498 Install Profile
+
+#### What it is for
+
+This module sets what the Audio Tap may do on the network. Use it to keep a computer quiet on a network that is not yours, or to let it send.
+
+#### How it works
+
+LISTEN only takes streams from the network. LOCAL does not use streams of the network at all. FULL takes, sends and announces them, and LAB does the same for a test laboratory. The lamps show what the profile permits now. The Tap accepts a change only from the computer where it runs. A page from the internet asks you to confirm on the own page of the Tap.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Screen** | Shows the profile and the version of the Tap. A yellow alarm tells you about a fault. |
+| 2 | **RECEIVE** | Lights green when the Tap may take streams from the network. |
+| 3 | **TRANSMIT** | Lights green when the Tap may send streams. |
+| 4 | **ANNOUNCE** | Lights green when the Tap may tell the network about its streams. |
+| 5 | **LOOPBACK** | Lights yellow when the Tap answers this computer only. |
+| 6 | **TEST MODE** | Lights green when the test transmitters may go on the network. |
+| 7 | **LISTEN, LOCAL, FULL and LAB** | Select the profile. The key of the profile in use is lit. |
+
+#### How to let the Tap send to the network
+
+1. Ask the network engineer if this computer may send.
+2. Push FULL.
+3. Read the screen.
+4. Start the Tap again if the screen shows RESTART TAP.
+5. Look at TRANSMIT.
+
+**Result:** TRANSMIT is green and the transmitters can work.
+
+#### How to find out why a transmitter is refused
+
+1. Read the profile on the screen.
+2. Look at TRANSMIT.
+3. Push FULL, if your engineer permits it.
+
+**Result:** TRANSMIT is green, and the transmitter starts when you push it again.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The screen shows REFUSED. | You are not at the computer where the Tap runs, or the Tap did not accept the change. | Go to that computer and push the key there. |
+| The screen shows RESTART TAP. | A part of the new profile works only after a new start. | Stop the Audio Tap and start it again. |
+| The screen shows VERSION. | The console and the Tap are from different versions. | Load the page again, or install the newest Tap. |
+| A screen shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->
