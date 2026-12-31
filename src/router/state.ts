@@ -95,7 +95,7 @@ export abstract class RouterState {
    * channel / phase; the reference lock is the unit's, shared. pod33Configuration is the output
    * being played (pod33Out).
    */
-  pod33Outputs: Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTPUTS }, () => ({
+  pod33Outputs: Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps' | 'identity'>[] = Array.from({ length: POD33_OUTPUTS }, () => ({
     freq: DEFAULT_POD33_SETTINGS.freq, levelDb: DEFAULT_POD33_SETTINGS.levelDb, channelMode: DEFAULT_POD33_SETTINGS.channelMode,
   }));
 

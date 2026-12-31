@@ -6,6 +6,8 @@
  * Used by web-router.ts, the module files and the XTM (Ward-Beck XTM console), through index.ts.
  */
 
+import type { StereoIdentity } from '../../src/core/tone-identity';
+
 /** The settings of one POD-33 output. Why: the router, the POD-33 panel and the audio engine share them. */
 export interface Pod33Settings {
   /** 100, 400, 1000, 0 (silence), in hertz. */
@@ -16,6 +18,8 @@ export interface Pod33Settings {
   beep?: number;
   /** Beeps only the left channel (the right stays steady): a stereo ident. */
   beepLeft?: boolean;
+  /** The stereo identity pattern (XTM issue 434); absent = none. With a pattern, the beeps and the pulses do nothing. */
+  identity?: StereoIdentity;
   /** Pulses each second (1, 2, 10): a 10 milliseconds 400 hertz square pulse on each tick of the UTC (Coordinated Universal Time) second; 0 = none. */
   pps?: number;
   /** 0 … −40 decibels full scale; −100 = off. */

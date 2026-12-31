@@ -12,6 +12,13 @@ import { clampDecibels, squareAngle, SQUARE_PIVOT } from '../vu-meter';
 import { isShown } from '../../../src/modules/visible-loop';
 import { INPUTS, OUTPUTS, METERS, OUT_SPEAKERS, OUT_POD33, OUT_POD33_LOW, OUT_BITS, IN_POD33, IN_BITBUDDY, IN_TAB, IN_SOUNDCARD, isPod33Row, ROW_FLOW, ROW_RECEIVER } from '../kit';
 import { RouterRendering } from './rendering';
+import { identityGate, type StereoIdentity } from '../../../src/core/tone-identity';
+
+/** A POD-33 output's level under an identity pattern: each side at `level`, or at the foot of the scale in its gap (XTM issue 434). */
+function pod33IdentityDecibels(identity: StereoIdentity, mode: string, level: number): [number, number] {
+  const [left, right] = identityGate(identity, Date.now() / 1000);
+  return [mode === 'right' || !left ? -60 : level, mode === 'left' || !right ? -60 : level];
+}
 
 /** The router up to here: the meters: the level of each source, the sound card and tab probes, and the needles. Why: see the top of this file. */
 export abstract class RouterMeters extends RouterRendering {
@@ -21,11 +28,12 @@ export abstract class RouterMeters extends RouterRendering {
    * Why: the meters show the generator without the audio.
    */
   protected pod33Decibels(outputIndex = this.pod33Out): [number, number] {
-    const { levelDb: levelDecibels, channelMode: mode, freq: frequency, beep, beepLeft, pps: pulsesPerSecond } = this.pod33Outputs[outputIndex] ?? this.pod33Configuration;
+    const { levelDb: levelDecibels, channelMode: mode, freq: frequency, beep, beepLeft, pps: pulsesPerSecond, identity } = this.pod33Outputs[outputIndex] ?? this.pod33Configuration;
     const cal = frequency === 0 || levelDecibels <= -100 ? -60 : levelDecibels + 18; // dBFS → VU (0 VU = -18 dBFS)
     // A beep: the tone is off for the second half of each 1/beep s, on both sides or the left only (as the TAP makes it)
     // (on the clock, as the TAP counts it: every tick on the UTC (Coordinated Universal Time) second; a pulse-per-second pulse is too short to show, so it flicks)
     const gap = pulsesPerSecond ? ((Date.now() / 1000) * pulsesPerSecond) % 1 >= Math.max(0.1, 0.01 * pulsesPerSecond) : !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
+    if (identity && identity !== 'none') return pod33IdentityDecibels(identity, mode, cal);
     return [mode === 'right' || gap ? -60 : cal, mode === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
 

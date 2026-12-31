@@ -180,11 +180,11 @@ export abstract class RouterGenerators extends RouterState {
 
   /** The output being played, as the TAP's /api/test_tone takes it. Why: each reference control sends it. */
   protected toneBody(settings: Pod33Settings = this.pod33Configuration) {
-    return { freq: settings.freq, freq_r: settings.freqR ?? null, level_db: settings.levelDb, channel: settings.channelMode, beep_hz: settings.beep ?? 0, beep_left: !!settings.beepLeft, pps: settings.pps ?? 0 };
+    return { freq: settings.freq, freq_r: settings.freqR ?? null, level_db: settings.levelDb, channel: settings.channelMode, beep_hz: settings.beep ?? 0, beep_left: !!settings.beepLeft, pps: settings.pps ?? 0, identity: settings.identity ?? 'none' };
   }
 
   /** Update one POD-33 output (0-3); the one playing restarts with it. Why: the POD-33 control changes one output. */
-  setPod33Output(outputIndex: number, patch: Partial<Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
+  setPod33Output(outputIndex: number, patch: Partial<Pick<Pod33Settings, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps' | 'identity'>>): void {
     const out = this.pod33Outputs[outputIndex];
     if (!out) return;
     Object.assign(out, patch);

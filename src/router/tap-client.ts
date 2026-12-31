@@ -299,7 +299,9 @@ export abstract class RouterTapClient extends RouterGenerators {
           if (!sent) return;
           const wrong = !!sent.active !== this.pod33On[outputIndex] || !!sent.listen !== this.listening(outputIndex) || (this.pod33On[outputIndex] && (
             sent.freq !== settings.freq || (sent.freq_r ?? null) !== (settings.freqR ?? null) || sent.level_db !== settings.levelDb || sent.channel !== settings.channelMode
-            || sent.beep_hz !== (settings.beep ?? 0) || !!sent.beep_left !== !!settings.beepLeft || (sent.pps ?? 0) !== (settings.pps ?? 0)));
+            || sent.beep_hz !== (settings.beep ?? 0) || !!sent.beep_left !== !!settings.beepLeft || (sent.pps ?? 0) !== (settings.pps ?? 0)
+            // an older Tap has no `identity` in its reply: it cannot play a pattern, and is not asked again and again
+            || (sent.identity !== undefined && sent.identity !== (settings.identity ?? 'none'))));
           if (wrong) { console.info(`[router] POD-33 REF ${outputIndex + 1} out of step with the TAP: re-sent`); this.sendReference(outputIndex); }
         });
         if (!!st?.active !== this.bitBuddyEngaged) {
