@@ -1,13 +1,14 @@
 {
   "format": 1,
   "interfaceVersion": 1,
-  "path": "WebRouter",
+  "path": "SUB MODULE - WebRouter",
   "shell": {
     "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
-    "commit": "0ea9d304cfc4b52c7be0bf223346b0e8d68f776e"
+    "commit": "d7855b03d3ea590b244603b2b699bb0d1f0e24db"
   },
   "takes": {
     "shell": [
+      "SUB",
       "src/app/api-hover",
       "src/app/foot-line",
       "src/app/recent-changes",
@@ -17,7 +18,9 @@
       "src/core/local-network",
       "src/core/sound-status",
       "src/core/tap-base",
+      "src/core/tap-confirm",
       "src/core/tap-version",
+      "src/modules/ask-text",
       "src/modules/board-parts",
       "src/modules/insert-rack",
       "src/modules/masking-tape",
