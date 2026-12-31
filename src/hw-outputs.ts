@@ -9,7 +9,7 @@
  */
 
 import type { ApiTarget } from '../../src/app/api-hover';
-import { shownEvery, putVar } from '../../src/modules/visible-loop';
+import { shownEvery, putVariable } from '../../src/modules/visible-loop';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
 /** One hardware output in GET /api/hw. Why: the columns of the grid. */
@@ -60,7 +60,7 @@ export class HardwareOutputs {
       const levels = this.levelOf!(bar.dataset.hwBar!);
       bar.querySelectorAll<HTMLElement>('i').forEach((segment, channel) => {
         const level = levels ? levels[channel] : -60;
-        putVar(segment, 'width', `${+Math.max(0, Math.min(100, ((level + 40) / 43) * 100)).toFixed(1)}%`); // −40 … +3 VU
+        putVariable(segment, 'width', `${+Math.max(0, Math.min(100, ((level + 40) / 43) * 100)).toFixed(1)}%`); // −40 … +3 VU
         segment.classList.toggle('hot', level > 0);
       });
     });

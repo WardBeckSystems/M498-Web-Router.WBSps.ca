@@ -252,9 +252,9 @@ function mountReelTapeSwitcher(slot: HTMLElement, daemonUrl: string): void {
     power?.querySelector('.mc-sa-bat')?.setAttribute('d', panel.power ? 'M236 496L236 484' : 'M236 496L236 508');
     const card = slot.querySelector<HTMLElement>('[data-mc-card]');
     const reel = `reel${panel.inputSelect + 1}`;
-    if (card && !card.querySelector('.mtape-in') && card.dataset.reel !== `${reel}|${reelTapes.text[reel] ?? ''}|${reelTapes.col[reel] ?? ''}`) {
-      card.dataset.reel = `${reel}|${reelTapes.text[reel] ?? ''}|${reelTapes.col[reel] ?? ''}`;
-      card.innerHTML = maskingTape(reelTapes, reel, `TAPE ${panel.inputSelect + 1}`, { cls: 'mc-sa-tape' });
+    if (card && !card.querySelector('.mtape-in') && card.dataset.reel !== `${reel}|${reelTapes.text[reel] ?? ''}|${reelTapes.colours[reel] ?? ''}`) {
+      card.dataset.reel = `${reel}|${reelTapes.text[reel] ?? ''}|${reelTapes.colours[reel] ?? ''}`;
+      card.innerHTML = maskingTape(reelTapes, reel, `TAPE ${panel.inputSelect + 1}`, { className: 'mc-sa-tape' });
     }
     // the foot shows the line the lever stands on (line 1 while it is OFF) and picks that line's router output
     const button = slot.querySelector<HTMLElement>('[data-mc-output]');

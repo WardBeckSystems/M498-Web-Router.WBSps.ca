@@ -10,7 +10,7 @@
 import { SPEAKERS, CHANNEL_COLUMNS } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import type { ApiTarget } from '../../src/app/api-hover';
-import { PG_CAP, installPgDefs } from '../../src/modules/pg-fader';
+import { PG_CAP, installPgDefinitions } from '../../src/modules/pg-fader';
 import { elmaKnobSvg, installKnobDefs } from '../../src/modules/insert-rack';
 
 /** The fold-down of an AMS-81 as GET /api/ams81 gives it: the gain of each channel into L and into R (decibels, null = off). Why: the mixer shows it. */
@@ -183,7 +183,7 @@ export interface Ams81Host {
 
 /** Connects the controls of the AMS-81s in the receivers tab `el`: presets (tap, hold), pairs, faders, pans, `CH` ON. Why: mountReceivers calls it one time. */
 export function wireAms81(element: HTMLElement, host: Ams81Host): void {
-  installKnobDefs(); installPgDefs(); // The gradients of the knobs and the fader caps.
+  installKnobDefs(); installPgDefinitions(); // The gradients of the knobs and the fader caps.
   // AMS-81 presets A-D: a tap recalls the preset (its stored faders, `CH` ONs and pans). A hold on the key stores what
   // plays now into it (the key flashes when it took it).
   const HOLD_MILLISECONDS = 700;

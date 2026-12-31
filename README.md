@@ -151,7 +151,7 @@ router.mountReceivers(receiversEl, drawEye, meters);
 new MonitorView(el, { links: router.monitorLinks() });
 
 // every animation frame:
-router.render({ vuDb: [left, right], phaseCorrelation });
+router.render({ vuDecibels: [left, right], phaseCorrelation });
 ```
 
 `render()` and the receivers' meters and eyes run only while on screen.

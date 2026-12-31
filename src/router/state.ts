@@ -400,7 +400,7 @@ export abstract class RouterState {
 
   /** Resumes the audio context. Why: a browser starts the audio context suspended until a hand acts. */
   protected resumeAudio(): void {
-    const context = this.audio?.ctx;
+    const context = this.audio?.audioContext;
     if (context && context.state === 'suspended') context.resume().catch(() => {});
   }
 

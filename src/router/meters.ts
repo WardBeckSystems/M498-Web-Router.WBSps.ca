@@ -284,8 +284,8 @@ export abstract class RouterMeters extends RouterRendering {
   /** Per-frame hook: move needles from the host's live levels. Why: the host calls it on each frame. */
   render(levels?: WebRouterLevels | null): void {
     if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
-    const vuLeft = levels?.vuDb ? levels.vuDb[0] : -60;
-    const vuRight = levels?.vuDb ? levels.vuDb[1] : -60;
+    const vuLeft = levels?.vuDecibels ? levels.vuDecibels[0] : -60;
+    const vuRight = levels?.vuDecibels ? levels.vuDecibels[1] : -60;
     const needles = this.needles;
     if (this.externalSource !== this.wasExternal) { this.wasExternal = this.externalSource; this.refresh(); }
     // on screen as the IntersectionObserver says (no layout read: the frame's other meters write before this runs, so

@@ -146,7 +146,7 @@ export abstract class RouterWires extends RouterApiCard {
     for (const column of GRID_COLUMNS) {
       const tape = wrap.querySelector<HTMLElement>(`#wrOutStrip${column} .mtape`);
       if (!tape) continue;
-      if (outTapes.col[`out${column}`]) continue;
+      if (outTapes.colours[`out${column}`]) continue;
       const rowIndex = INPUTS.findIndex((_, inputIndex) => this.matrix[inputIndex]?.[column] && this.canRoute(inputIndex, column));
       const tag = rowIndex < 0 ? null : wrap.querySelector<HTMLElement>(`#wrInStrip${rowIndex} .wr-strip-tag`);
       const colour = tag ? getComputedStyle(tag).backgroundColor : '';

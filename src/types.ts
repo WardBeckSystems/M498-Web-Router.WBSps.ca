@@ -101,7 +101,7 @@ export interface BrowserTabInformation {
  * Why: the router imports nothing from its host; the XTM passes its engine.
  */
 export interface WebRouterAudio {
-  ctx?: { state: string; resume(): Promise<void> } | null;
+  audioContext?: { state: string; resume(): Promise<void> } | null;
   setMonitor(enabled: boolean, volume?: number | null): void;
   setMonitorVolume(volume: number): void;
   /** Turns the Cue / HP output on or off (XTM: plays into the hardware output 2 bus of the Tap). */
@@ -126,7 +126,7 @@ export interface WebRouterAudio {
 
 /** The meter levels of one frame (decibels for each channel, L then R). Why: `render` takes them. */
 export interface WebRouterLevels {
-  vuDb?: ArrayLike<number>;
+  vuDecibels?: ArrayLike<number>;
   dbfs?: ArrayLike<number>;
   /** The L/R correlation, −1 (out of phase) … +1 (in phase), for the PHASE needles. */
   phaseCorrelation?: number;

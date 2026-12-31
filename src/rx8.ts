@@ -72,7 +72,7 @@ export function renderAlias(element: Element | null, alias: string, error?: stri
 
 /** Opens the dot keyboard for a new alias (`others`: the names already given, offered as words). Why: a click on an alias screen calls it. */
 export function askAlias(title: string, value: string, others: string[], done: (value: string) => void): void {
-  openDotKeyboard({ title, value, max: ALIAS_COLUMNS, words: others.filter(Boolean), done });
+  openDotKeyboard({ title, value, maximum: ALIAS_COLUMNS, words: others.filter(Boolean), done });
 }
 
 /** Gives the RX-8 module: a red picker and a yellow alias on each line. Why: the Tap's own page shows it (src/tap/rx8-host.ts). */

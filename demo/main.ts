@@ -27,7 +27,7 @@ const router = new WebRouter(document.getElementById('router')!, {
 
 const tick = () => {
   const seconds = performance.now() / 1000;
-  router.render({ vuDb: [-12 + 6 * Math.sin(seconds * 2.1), -12 + 6 * Math.sin(seconds * 1.7)] });
+  router.render({ vuDecibels: [-12 + 6 * Math.sin(seconds * 2.1), -12 + 6 * Math.sin(seconds * 1.7)] });
   requestAnimationFrame(tick);
 };
 tick();
