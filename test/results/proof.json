@@ -6,84 +6,84 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-27T02:37:15Z",
-   "fingerprint": "597f4ef9d6ff8bfba8e00b617a8d0a4fe006dacae0b1efa36d51af4368e0004d",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "e54425b8283fe11b5f81e1c4e93ad75a15970552",
+   "date": "2026-12-31T23:12:23Z",
+   "fingerprint": "31d7deffe582ad137920d43de8ff81bc353a18a626012a2cb39b01bfe0c9a4a8",
+   "shellCommit": "9bb08673980c99cb287dc126eb0270bfd82c961c",
+   "moduleCommit": "2daf69211a16423de206e02034f722c44e4d2e02",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "9adb59e8f3c2"
+   "dependencies": "11bf9a68151e"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "pass",
    "why": "1 ran",
-   "date": "2026-12-27T02:37:15Z",
-   "fingerprint": "597f4ef9d6ff8bfba8e00b617a8d0a4fe006dacae0b1efa36d51af4368e0004d",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "e54425b8283fe11b5f81e1c4e93ad75a15970552",
+   "date": "2026-12-31T23:33:55Z",
+   "fingerprint": "31d7deffe582ad137920d43de8ff81bc353a18a626012a2cb39b01bfe0c9a4a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "2daf69211a16423de206e02034f722c44e4d2e02",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "9adb59e8f3c2"
+   "dependencies": "11bf9a68151e"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "4 view(s) as stored",
-   "date": "2026-12-27T02:37:15Z",
-   "fingerprint": "597f4ef9d6ff8bfba8e00b617a8d0a4fe006dacae0b1efa36d51af4368e0004d",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "e54425b8283fe11b5f81e1c4e93ad75a15970552",
+   "date": "2026-12-31T23:33:55Z",
+   "fingerprint": "31d7deffe582ad137920d43de8ff81bc353a18a626012a2cb39b01bfe0c9a4a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "2daf69211a16423de206e02034f722c44e4d2e02",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "9adb59e8f3c2"
+   "dependencies": "11bf9a68151e"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
-   "why": "5 pages, 68 links, external skipped",
-   "date": "2026-12-27T02:37:14Z",
-   "fingerprint": "597f4ef9d6ff8bfba8e00b617a8d0a4fe006dacae0b1efa36d51af4368e0004d",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "e54425b8283fe11b5f81e1c4e93ad75a15970552",
+   "why": "5 pages (built-in check: relative paths; no anchors, no outside hosts)",
+   "date": "2026-12-31T23:33:55Z",
+   "fingerprint": "31d7deffe582ad137920d43de8ff81bc353a18a626012a2cb39b01bfe0c9a4a8",
+   "shellCommit": "882f8b48904169ebe51fdf0a8711e92c3fc41209",
+   "moduleCommit": "2daf69211a16423de206e02034f722c44e4d2e02",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "9adb59e8f3c2"
+   "dependencies": "11bf9a68151e"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-27T02:37:15Z",
-   "fingerprint": "597f4ef9d6ff8bfba8e00b617a8d0a4fe006dacae0b1efa36d51af4368e0004d",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "e54425b8283fe11b5f81e1c4e93ad75a15970552",
+   "date": "2026-12-31T23:12:23Z",
+   "fingerprint": "31d7deffe582ad137920d43de8ff81bc353a18a626012a2cb39b01bfe0c9a4a8",
+   "shellCommit": "9bb08673980c99cb287dc126eb0270bfd82c961c",
+   "moduleCommit": "2daf69211a16423de206e02034f722c44e4d2e02",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "9adb59e8f3c2"
+   "dependencies": "11bf9a68151e"
   }
  },
  "sets": {
-  "9adb59e8f3c2": [
+  "11bf9a68151e": [
    "SUB MODULE - WebRouter/.github/workflows/links.yml",
    "SUB MODULE - WebRouter/.gitignore",
    "SUB MODULE - WebRouter/LICENSE",
@@ -105,6 +105,7 @@
    "SUB MODULE - WebRouter/docs/front.png",
    "SUB MODULE - WebRouter/docs/pcb.png",
    "SUB MODULE - WebRouter/index.html",
+   "SUB MODULE - WebRouter/manual.json",
    "SUB MODULE - WebRouter/midi/README.md",
    "SUB MODULE - WebRouter/midi/profile.json",
    "SUB MODULE - WebRouter/module-interface.json",
