@@ -64,12 +64,12 @@ export function lrToPan(left: number | null, right: number | null): { level: num
  * at 1.2 px/mm (48 × 228 pixels), the scale of the Elma knobs. The scale follows this fader: 0 at the top, then the
  * attenuation, unity at 15, and ∞ (off) at the bottom.
  */
-const PG_TOP = 120, PG_BOT = 630, PG_THUMB = 30;
+const ESCUTCHEON_SLOT_TOP = 120, ESCUTCHEON_SLOT_BOTTOM = 630, ESCUTCHEON_CAP_INSET = 30;
 /** Gives the y of `db` on the escutcheon. Why: the scale marks use it. */
 const programmeVertical = (decibels: number) =>
-  PG_TOP + PG_THUMB + (1 - (decibels - FADER_OFF) / (AMS_HIGHEST - FADER_OFF)) * (PG_BOT - PG_TOP - 2 * PG_THUMB);
+  ESCUTCHEON_SLOT_TOP + ESCUTCHEON_CAP_INSET + (1 - (decibels - FADER_OFF) / (AMS_HIGHEST - FADER_OFF)) * (ESCUTCHEON_SLOT_BOTTOM - ESCUTCHEON_SLOT_TOP - 2 * ESCUTCHEON_CAP_INSET);
 /** The P&G escutcheon art. Why: the faders of the AMS-81 can show it. */
-export const PG_PLATE = (() => {
+export const PENNY_AND_GILES_PLATE = (() => {
   const marks: [number, string][] = [[15, '0'], [10, '5'], [5, '10'], [0, '15'], [-5, '20'], [-10, '25'], [FADER_OFF, '∞']];
   const text = marks.map(([decibels, mark]) => {
     const vertical = programmeVertical(decibels) + 10;
@@ -77,7 +77,7 @@ export const PG_PLATE = (() => {
   }).join('');
   return `<svg class="wr-pg-plate" viewBox="0 0 159 750" preserveAspectRatio="none" aria-hidden="true">`
     // No escutcheon plate and no screws (user, 2026-12-03): the fader is directly on the face of the module.
-    + `<rect x="74" y="${PG_TOP}" width="11" height="${PG_BOT - PG_TOP}" rx="5.5" fill="#000"/>`
+    + `<rect x="74" y="${ESCUTCHEON_SLOT_TOP}" width="11" height="${ESCUTCHEON_SLOT_BOTTOM - ESCUTCHEON_SLOT_TOP}" rx="5.5" fill="#000"/>`
     + `<g fill="#d6d6d6" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="1" text-anchor="middle">${text}</g>`
     + `</svg>`;
 })();
@@ -115,7 +115,7 @@ const ofTop = (faderLevel: number) => String(faderLevel - AMS_HIGHEST).replace('
 /** Gives where the cap is (0 bottom … 1 top) for a fader value. Why: the fader art and the faders of other faces use it. */
 export const programmePosition = (value: number) => (value - FADER_OFF) / (AMS_HIGHEST - FADER_OFF);
 /** Moves the cap of the fader that holds `t`. Why: the fader input moves the fader art. */
-const pgSet = (fraction: HTMLInputElement) => fraction.closest<HTMLElement>('.wr-pg')?.style.setProperty('--pos', String(programmePosition(+fraction.value)));
+const setProgrammeFader = (fraction: HTMLInputElement) => fraction.closest<HTMLElement>('.wr-pg')?.style.setProperty('--pos', String(programmePosition(+fraction.value)));
 
 /**
  * The scale of the AMS-81 fader. The fader is the P&G fader of the M470F and the knob is the knob of the M462 (user,
@@ -248,7 +248,7 @@ export function wireAms81(element: HTMLElement, host: Ams81Host): void {
   element.addEventListener('input', (domEvent) => {
     const fraction = domEvent.target as HTMLInputElement;
     if (!fraction.dataset?.mix) return;
-    if (fraction.dataset.mix === 'lvl') pgSet(fraction); else elmaSet(fraction);
+    if (fraction.dataset.mix === 'lvl') setProgrammeFader(fraction); else elmaSet(fraction);
     window.clearTimeout(mixTimer);
     mixTimer = window.setTimeout(() => sendMix(fraction), 60);
   });
@@ -257,7 +257,7 @@ export function wireAms81(element: HTMLElement, host: Ams81Host): void {
     const fraction = domEvent.target as HTMLInputElement;
     if (!fraction.dataset?.mix) return;
     fraction.value = '0';
-    if (fraction.dataset.mix === 'lvl') pgSet(fraction); else elmaSet(fraction);
+    if (fraction.dataset.mix === 'lvl') setProgrammeFader(fraction); else elmaSet(fraction);
     sendMix(fraction);
   });
   // `CH` ON: the lit lamp passes the channel. Dark mutes it, and keeps the fader and the pan for its return.
@@ -281,7 +281,7 @@ export function wireAms81(element: HTMLElement, host: Ams81Host): void {
       // Back where it was. A fader left at the bottom comes back at 0 decibels.
       const faderLevel = +fader.value <= FADER_OFF ? 0 : +fader.value;
       fader.value = String(faderLevel);
-      pgSet(fader);
+      setProgrammeFader(fader);
       [left, right] = panToLR(faderLevel, +panElement.value);
       delete host.ams81Memory()[memoryKey];
     }
@@ -359,7 +359,7 @@ export function renderAms81(
       const chon = strip.querySelector<HTMLButtonElement>('[data-mix-on]')!;
       fader.value = String(faderLevel);
       panElement.value = String(pan);
-      pgSet(fader);
+      setProgrammeFader(fader);
       elmaSet(panElement);
       fader.disabled = panElement.disabled = chon.disabled = !live;
       chon.classList.toggle('lit', on && live);
