@@ -95,7 +95,8 @@ export const ELMA_GAIN = `<span class="wr-elma ir-knob">${elmaKnobSvg('black', t
  * The silk screens of PAN (or `BAL`), PUSH and PICK, for the .wr-pan that holds the knob: 0, and from it an arc to each side
  * that grows to its full width. PAN has its 0 over the knob, L and R at its sides. PUSH is the same a quarter turn on:
  * its 0 is at the right, F (front, closer) over the knob and B (back, away) under it, so its knob turns by pushRot.
- * PICK has straight arrows from its 0 at the right, up to C under the line of the ceiling and down to F over the line of the floor; it turns as PUSH.
+ * PICK has two arrows from its 0 at the right, one straight up (C, the ceiling) and one straight down (F, the floor; user, 2027-01-02:
+ * "these arrows should be straight up and down"); it turns as PUSH.
  *
  * Why: user, 2026-12-16: "the pan knobs should have this above them", "this is what the push silk screen should look
  * like", "for PICK it should be this", "ceiling and floor", with the drawings (their paths and places, without the hole, the line to the next control and the name). In
@@ -103,7 +104,7 @@ export const ELMA_GAIN = `<span class="wr-elma ir-knob">${elmaKnobSvg('black', t
  */
 export const PAN_LAW = `<svg class="wr-panlaw" viewBox="10 18 100 100" aria-hidden="true"><path d="M52 29C39 30 29 38 24 48H34C38 40 44 33 52 30.5ZM68 29C81 30 91 38 96 48H86C82 40 76 33 68 30.5Z"/><text x="60" y="34">0</text><text x="19" y="74">L</text><text x="101" y="74">R</text></svg>`;
 export const PUSH_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52C110 39 102 29 92 24V34C100 38 107 44 109.5 52ZM111 68C110 81 102 91 92 96V86C100 82 107 76 109.5 68Z"/><text x="108" y="65.5">0</text><text x="72" y="24">F</text><text x="72" y="106">B</text></svg>`;
-export const PICK_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M111 52 108.5 52 95.5 31 92 34 90 23 101 25 97.5 29ZM111 68 108.5 68 95.5 89 92 86 90 97 101 95 97.5 91Z"/><text x="108" y="65.5">0</text><text x="72" y="25">C</text><text x="72" y="105">F</text></svg>`;
+export const PICK_LAW = `<svg class="wr-panlaw" viewBox="22 10 100 100" aria-hidden="true"><path d="M107 52 106 33 102 33 108 22 114 33 110 33 109 52ZM107 68 106 87 102 87 108 98 114 87 110 87 109 68Z"/><text x="108" y="65.5">0</text><text x="72" y="25">C</text><text x="72" y="105">F</text></svg>`;
 /** Gives the knob angle of a PUSH (−1 closer … +1 away) or a PICK (−1 up … +1 down): 0 is at 3 o'clock, as on the silk screen. */
 export const pushRot = (value: number) => 90 + value * 135;
 if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
